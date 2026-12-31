@@ -101,6 +101,21 @@ final class PhotoColorLabelUITest: PhotoColorLabelCase {
         XCTAssertGreaterThanOrEqual(blue.frame.width, 24)
         XCTAssertFalse(star.isSelected)
         XCTAssertTrue(none.isSelected)
+        app.typeKey("3", modifierFlags: .command)
+        XCTAssertTrue(star.isSelected)
+        let imageMenu = app.menuBars.menuBarItems["图像"]
+        imageMenu.click()
+        let ratingMenu = imageMenu.menuItems["评分"]
+        ratingMenu.hover()
+        let clear = ratingMenu.menuItems["清除评分"]
+        XCTAssertTrue(clear.waitForExistence(timeout: 3))
+        XCTAssertEqual(imageMenu.menuItems.matching(identifier: "清除评分").count, 1)
+        clear.click()
+        XCTAssertFalse(star.isSelected)
+        app.typeKey("3", modifierFlags: .command)
+        XCTAssertTrue(star.isSelected)
+        app.typeKey("0", modifierFlags: .command)
+        XCTAssertFalse(star.isSelected)
         captureDesignWindow("asset-inspector-before")
         let bounds = blue.frame
         star.click()

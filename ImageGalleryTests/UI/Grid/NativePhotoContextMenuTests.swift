@@ -5,6 +5,24 @@ import Testing
 
 @MainActor
 struct NativePhotoContextMenuTests {
+    @Test func recycledCellHandsHoverToTheNextCellWithoutAnExit() {
+        let grid = NativePhotoCollectionView()
+        let first = NativePhotoCollectionItemView()
+        let second = NativePhotoCollectionItemView()
+        var firstActive = false
+        var secondActive = false
+        first.onHoverChanged = { firstActive = $0 }
+        second.onHoverChanged = { secondActive = $0 }
+        grid.updateHover(for: first, inside: true)
+        #expect(firstActive)
+        grid.updateHover(for: second, inside: true)
+        #expect(!firstActive && secondActive)
+        grid.updateHover(for: first, inside: false)
+        #expect(secondActive)
+        grid.updateHover(for: second, inside: false)
+        #expect(!secondActive)
+    }
+
     @Test func collectionItemExposesItsContextMenuFromRootAndThumbnailCanvas() throws {
         let (item, _) = makeItem(actions: actions())
         let rootView = try #require(item.view as? NativePhotoCollectionItemView)
@@ -44,6 +62,24 @@ struct NativePhotoContextMenuTests {
         )
     }
 
+    @Test func mixedRatingsCanBeClearedWithoutIndicatingACommonStar() throws {
+        let (_, first) = makeItem(actions: actions())
+        let (_, second) = makeItem(actions: actions())
+        let selection = [first, second]
+        for value in [0, 3, 5] {
+            second.rating = value
+            let common = BatchRatingScope.commonRating(selection)
+            #expect(common == (value == 0 ? 0 : nil))
+            let (item, _) = makeItem(actions: actions(commonSelectionRating: { common }))
+            let menu = try #require(item.makeContextMenu())
+            let ratings = try #require(menu.item(withTitle: Copy.ratingCategory)?.submenu)
+            #expect(ratings.items.allSatisfy { $0.state == .off })
+            #expect(ratings.items.last?.isEnabled == (value != 0))
+        }
+        first.rating = 5
+        #expect(BatchRatingScope.commonRating(selection) == 5)
+    }
+
     @Test func menuContainsNativePhotoActionsAndReflectsCurrentState() throws {
         let albumID = UUID()
         var preparedPhotoID: UUID?
@@ -69,7 +105,9 @@ struct NativePhotoContextMenuTests {
         #expect(menu.items.map(\.title).contains(Copy.delete))
 
         let ratingMenu = try #require(menu.items.first(where: { $0.title == Copy.ratingCategory })?.submenu)
-        #expect(ratingMenu.items.count == 6)
+        #expect(ratingMenu.items.filter { !$0.isSeparatorItem }.map(\.tag) == [1, 2, 3, 4, 5, 0])
+        #expect(ratingMenu.items.dropLast().last?.isSeparatorItem == true)
+        #expect(ratingMenu.items.last?.title == Copy.toolbarRatingClear)
         #expect(ratingMenu.items.first(where: { $0.tag == 3 })?.state == .on)
 
         let albumMenu = try #require(menu.items.first(where: { $0.title == Copy.addToAlbum })?.submenu)

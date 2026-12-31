@@ -194,6 +194,72 @@ struct RecycleBinServiceIntegrationTests {
         }
     }
 
+    @Test func startupPurgeKeepsOriginalReferencedBySurvivingRawPair() async throws {
+        let container = try ModelContainer(
+            for: Photo.self, Folder.self, Tag.self,
+            configurations: ModelConfiguration(isStoredInMemoryOnly: true)
+        )
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: root) }
+        let storage = PhotoStorage(rootDirectory: root)
+        let url = storage.photosDirectory.appendingPathComponent("shared.dng")
+        try Data("raw".utf8).write(to: url)
+        let context = container.mainContext
+        let expired = Photo(filename: "shared.dng", fileURL: url, fileSize: 3, width: 1, height: 1)
+        expired.trashedAt = .distantPast
+        context.insert(expired)
+        for index in 0...520 {
+            let name = "survivor-\(index).jpg"
+            let survivor = Photo(filename: name, fileURL: storage.photosDirectory.appendingPathComponent(name),
+                                 fileSize: 1, width: 1, height: 1)
+            if index == 520 { survivor.rawFileURL = url }
+            context.insert(survivor)
+        }
+        try context.save()
+        let service = RecycleBinService(storage: storage, modelContext: context)
+        let deleted = await service.purgeExpired(retentionDays: 1)
+        #expect(deleted == 1)
+        #expect(try Data(contentsOf: url) == Data("raw".utf8))
+        #expect(try ModelContext(container).fetchCount(FetchDescriptor<Photo>()) == 521)
+    }
+
+    @Test(arguments: [false, true])
+    func startupPurgeRollsBackIfRestoredOrNewRawReferenceAppears(restore: Bool) async throws {
+        let container = try ModelContainer(
+            for: Photo.self, Folder.self, Tag.self,
+            configurations: ModelConfiguration(isStoredInMemoryOnly: true)
+        )
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: root) }
+        let storage = PhotoStorage(rootDirectory: root)
+        let url = storage.photosDirectory.appendingPathComponent("expired.jpg")
+        try Data("original".utf8).write(to: url)
+        let context = container.mainContext
+        let expired = Photo(filename: "expired.jpg", fileURL: url, fileSize: 8, width: 1, height: 1)
+        expired.trashedAt = .distantPast
+        context.insert(expired)
+        try context.save()
+
+        let service = RecycleBinService(storage: storage, modelContext: context, beforeCommit: {
+            let writer = ModelContext(container)
+            if restore {
+                let photo = try #require(writer.fetch(FetchDescriptor<Photo>()).first)
+                photo.trashedAt = nil
+            } else {
+                let other = Photo(filename: "other.jpg", fileURL: root.appendingPathComponent("other.jpg"),
+                                  fileSize: 1, width: 1, height: 1)
+                other.rawFileURL = url
+                writer.insert(other)
+            }
+            try writer.save()
+        })
+        let deleted = await service.purgeExpired(retentionDays: 1)
+        #expect(deleted == 0)
+        #expect(try Data(contentsOf: url) == Data("original".utf8))
+        let rows = try ModelContext(container).fetch(FetchDescriptor<Photo>())
+        #expect(rows.contains { $0.id == expired.id })
+    }
+
     @Test func purgeExpiredDeletesOnlyEligibleManagedRecords() async throws {
         let container = try ModelContainer(
             for: Photo.self, Folder.self, Tag.self,
@@ -218,7 +284,10 @@ struct RecycleBinServiceIntegrationTests {
         try context.save()
 
         let service = RecycleBinService(storage: storage, modelContext: context)
-        await service.purgeExpired(retentionDays: 1)
+        let deleted = await service.purgeExpired(retentionDays: 1)
+        let repeated = await service.purgeExpired(retentionDays: 1)
+        #expect(deleted == 1)
+        #expect(repeated == 0)
 
         let remaining = try context.fetch(FetchDescriptor<Photo>())
         #expect(remaining.map(\.id) == [retained.id])

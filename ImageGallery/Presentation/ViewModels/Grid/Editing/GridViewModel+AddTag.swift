@@ -19,12 +19,13 @@ extension GridViewModel {
     }
 
     @discardableResult
-    func setTagMembership(for photos: [Photo], tag: Tag, shouldContain: Bool) -> Bool {
-        guard !photos.isEmpty, let context = dependencies.state.library.modelContext() else { return false }
-        let previousMembership = photos.map { photo in
-            photo.tags.contains(where: { $0.id == tag.id })
+    func setTagMembership(for candidates: [Photo], tag: Tag, shouldContain: Bool) -> Bool {
+        guard !candidates.isEmpty, let context = dependencies.state.library.modelContext() else { return false }
+        let photos = candidates.filter { photo in
+            photo.tags.contains(where: { $0.id == tag.id }) != shouldContain
         }
-        guard previousMembership.contains(where: { $0 != shouldContain }) else { return true }
+        guard !photos.isEmpty else { return true }
+        let previousMembership = Array(repeating: !shouldContain, count: photos.count)
 
         func apply(_ membership: [Bool]) {
             for (photo, shouldHaveTag) in zip(photos, membership) {

@@ -48,7 +48,7 @@ extension PhotosMainWindowView {
                 .overlay(alignment: .topTrailing) {
                     if model.importVM.sessionState.unreadReportIDs.isEmpty,
                        model.storageErrorMessage != nil || !model.toastQueue.isEmpty || model.importVM.importProgress != nil || model.grid.exportProgress != nil {
-                        Circle().fill(Surface.destructive).frame(width: 6, height: 6)
+                        Circle().fill(messageStatusColor).frame(width: 6, height: 6)
                             .offset(x: 4, y: -4)
                             .allowsHitTesting(false)
                             .accessibilityHidden(true)
@@ -68,16 +68,37 @@ extension PhotosMainWindowView {
         }
         .accessibilityLabel(String(localized: "messageCenterTitle", defaultValue: "消息"))
         .accessibilityValue(messageAccessibilityStatus)
-        .help(String(localized: "messageCenterHelp", defaultValue: "查看操作状态和导入历史"))
+        .help(messageHelp)
         .accessibilityIdentifier("importMessagesButton")
+    }
+
+    private var messageStatusColor: Color {
+        if model.storageErrorMessage != nil { return Surface.error }
+        if model.importVM.importProgress != nil || model.grid.exportProgress != nil { return Surface.activeControl }
+        return model.toastQueue.first?.type.tint ?? Surface.activeControl
+    }
+
+    private var messageHelp: String {
+        if let error = model.storageErrorMessage { return error }
+        if let progress = model.importVM.importProgress { return progress.title }
+        if let toast = model.toastQueue.first { return toast.message }
+        if let report = model.importVM.sessionState.reports.first,
+           model.importVM.sessionState.unreadReportIDs.contains(report.id) {
+            return importMessageSummary(report)
+        }
+        return String(localized: "messageCenterHelp", defaultValue: "查看操作状态和导入历史")
     }
 
     private var messageAccessibilityStatus: String {
         let count = model.importVM.sessionState.unreadReportIDs.count
         if count > 0 {
-            return String.localizedStringWithFormat(String(localized: "messageUnreadCount", defaultValue: "%lld 条未读消息"), count)
+            let unread = String.localizedStringWithFormat(String(localized: "messageUnreadCount", defaultValue: "%lld 条未读消息"), count)
+            return unread + " · " + messageHelp
         }
-        if model.storageErrorMessage != nil || !model.toastQueue.isEmpty || model.importVM.importProgress != nil || model.grid.exportProgress != nil {
+        if model.storageErrorMessage != nil || !model.toastQueue.isEmpty || model.importVM.importProgress != nil {
+            return messageHelp
+        }
+        if model.grid.exportProgress != nil {
             return String(localized: "messageActiveStatus", defaultValue: "有当前操作状态")
         }
         return String(localized: "messageNoUnread", defaultValue: "没有未读消息")
@@ -216,44 +237,23 @@ extension PhotosMainWindowView {
         // second native toolbar slot would add 36pt of empty chrome.
         let selected = model.grid.selectedPhotosInVisible
         PhotosToolbarGroupItem(id: "library.selectionActions") {
-            PhotosToolbarCluster {
-                NativePhotosToolbarSelectionControls(
-                    control: .info,
-                    actions: .make(for: model) {
-                        photoDetailCommands.openBatchInspector += 1
-                    },
-                    selected: selected,
-                    showingInfo: shouldUseBatchInspectorDrawer,
-                    isInDuplicatesMode: model.sidebarSelection == .duplicates,
-                    albums: PhotoSelectionContextPresentation.albums(
-                        folders: model.grid.folders,
-                        albumIDsByPhotoID: model.grid.albumIDsByPhotoID,
-                        selected: selected
-                    ),
-                    tags: PhotoSelectionContextPresentation.tags(
-                        allTags: model.grid.allTags,
-                        selected: selected
-                    )
+            NativePhotosToolbarSelectionControls(
+                actions: .make(for: model) {
+                    photoDetailCommands.openBatchInspector += 1
+                },
+                selected: selected,
+                showingInfo: shouldUseBatchInspectorDrawer,
+                isInDuplicatesMode: model.sidebarSelection == .duplicates,
+                albums: PhotoSelectionContextPresentation.albums(
+                    folders: model.grid.folders,
+                    albumIDsByPhotoID: model.grid.albumIDsByPhotoID,
+                    selected: selected
+                ),
+                tags: PhotoSelectionContextPresentation.tags(
+                    allTags: model.grid.allTags,
+                    selected: selected
                 )
-                NativePhotosToolbarSelectionControls(
-                    control: .more,
-                    actions: .make(for: model) {
-                        photoDetailCommands.openBatchInspector += 1
-                    },
-                    selected: selected,
-                    showingInfo: shouldUseBatchInspectorDrawer,
-                    isInDuplicatesMode: model.sidebarSelection == .duplicates,
-                    albums: PhotoSelectionContextPresentation.albums(
-                        folders: model.grid.folders,
-                        albumIDsByPhotoID: model.grid.albumIDsByPhotoID,
-                        selected: selected
-                    ),
-                    tags: PhotoSelectionContextPresentation.tags(
-                        allTags: model.grid.allTags,
-                        selected: selected
-                    )
-                )
-            }
+            )
         }
     }
 
@@ -301,9 +301,7 @@ extension PhotosMainWindowView {
                 .accessibilityIdentifier("albumOverviewSort")
 
                 Button {
-                    model.grid.newFolderName = ""
-                    model.grid.newFolderParentID = nil
-                    model.grid.showingNewFolderAlert = true
+                    model.grid.beginProjectCreation()
                 } label: {
                     Label(Copy.newAlbum, systemImage: "plus").photosToolbarSymbol()
                 }

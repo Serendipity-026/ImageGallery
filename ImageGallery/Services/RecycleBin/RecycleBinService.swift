@@ -92,7 +92,7 @@ final class RecycleBinService {
     /// database records are gone while the staged files remain available for
     /// a later retry or manual recovery.
     @discardableResult
-    func purgeAll(_ photos: [Photo]) async -> PermanentDeletionTransaction.Success? {
+    func purgeAll(_ photos: [Photo], expiredBefore cutoff: Date? = nil) async -> PermanentDeletionTransaction.Success? {
         guard !photos.isEmpty else {
             return PermanentDeletionTransaction.Success(deletedCount: 0, cleanupErrors: [])
         }
@@ -104,10 +104,10 @@ final class RecycleBinService {
         await PermanentDeletionQueue.acquire(containerID)
         defer { PermanentDeletionQueue.release(containerID) }
         guard !Task.isCancelled else { return nil }
-        return await purgeSelectedIDs(selectedIDs)
+        return await purgeSelectedIDs(selectedIDs, expiredBefore: cutoff)
     }
 
-    private func purgeSelectedIDs(_ selectedIDs: Set<UUID>) async -> PermanentDeletionTransaction.Success? {
+    private func purgeSelectedIDs(_ selectedIDs: Set<UUID>, expiredBefore cutoff: Date?) async -> PermanentDeletionTransaction.Success? {
         guard !LibraryMutationPublication.hasPendingChanges(affecting: selectedIDs, including: modelContext) else {
             reportPermanentDeletionPreflightFailure(
                 PermanentDeletionError(message: Copy.permanentDeletionUnsavedPhoto)
@@ -130,6 +130,10 @@ final class RecycleBinService {
             storedPhotos = try deletionContext.fetch(FetchDescriptor<Photo>(
                 predicate: #Predicate { selectedPhotoIDs.contains($0.id) }
             ))
+            // A restore may have completed while waiting for another window's purge.
+            if let cutoff, Self.itemsEligibleForPurge(among: storedPhotos, cutoffDate: cutoff).count != storedPhotos.count {
+                return nil
+            }
             if modelContext.container.schema.entities.contains(where: { $0.name == "PhotoMetadata" }) {
                 storedMetadata = try deletionContext.fetch(FetchDescriptor<PhotoMetadata>(
                     predicate: #Predicate { selectedPhotoIDs.contains($0.photoID) }
@@ -145,25 +149,13 @@ final class RecycleBinService {
             } else {
                 storedMemberships = []
             }
-            // Several records can reference one managed original (including
-            // path aliases). Only stage files with no surviving record, once.
-            // A RAW-paired photo also owns its archived RAW; both are staged.
-            let allPhotos = try deletionContext.fetch(FetchDescriptor<Photo>())
-            let survivingPaths = Set(allPhotos.filter { !selectedIDs.contains($0.id) }
-                .flatMap { photo in
-                    var paths = [PhotoFileReferenceIndex.path(for: photo.fileURL)]
-                    if let rawURL = photo.rawFileURL {
-                        paths.append(PhotoFileReferenceIndex.path(for: rawURL))
-                    }
-                    return paths
-                })
             var stagedPaths = Set<String>()
             candidates = storedPhotos.flatMap { photo in
                 var photoCandidates: [PermanentDeletionFileTransaction.Candidate] = []
                 let managedFileURLs = [photo.fileURL] + (photo.rawFileURL.map { [$0] } ?? [])
                 for fileURL in managedFileURLs {
                     let path = PhotoFileReferenceIndex.path(for: fileURL)
-                    guard !survivingPaths.contains(path), stagedPaths.insert(path).inserted else { continue }
+                    guard stagedPaths.insert(path).inserted else { continue }
                     photoCandidates.append(
                         PermanentDeletionFileTransaction.Candidate(photoID: photo.id, originalURL: fileURL)
                     )
@@ -182,13 +174,23 @@ final class RecycleBinService {
         }
 
         let storage = storage
-        let expectedURLs = Dictionary(uniqueKeysWithValues: storedPhotos.map { ($0.id, $0.fileURL) })
+        let container = modelContext.container
+        let expected = Dictionary(uniqueKeysWithValues: storedPhotos.map {
+            ($0.id, (url: $0.fileURL, raw: $0.rawFileURL, trash: $0.trashedAt))
+        })
         let purgePublication = LibraryMutationPublication.Purge(
             photos: storedPhotos, metadata: storedMetadata, memberships: storedMemberships
         )
         let stagingResult = await Task.detached(priority: .userInitiated) {
-            Result {
-                try PermanentDeletionFileTransaction.stage(candidates: candidates, storage: storage)
+            do {
+                let unshared = try await LibraryFileScan.shared.read {
+                    try Self.unsharedCandidates(candidates, excluding: selectedIDs, in: container)
+                }
+                return Result {
+                    try PermanentDeletionFileTransaction.stage(candidates: unshared, storage: storage)
+                }
+            } catch {
+                return .failure(error)
             }
         }.value
 
@@ -238,13 +240,22 @@ final class RecycleBinService {
             // existing writer may have relinked a selected row or introduced
             // another reference while files were being moved. Restore files
             // rather than deleting records against that obsolete snapshot.
-            let currentPhotos = try ModelContext(modelContext.container).fetch(FetchDescriptor<Photo>())
+            let currentContext = ModelContext(container)
+            var descriptor = FetchDescriptor<Photo>()
+            descriptor.propertiesToFetch = [\Photo.id, \Photo.fileURL, \Photo.rawFileURL, \Photo.trashedAt]
+            let currentPhotos = try currentContext.fetch(descriptor)
             let currentSelected = currentPhotos.filter { selectedIDs.contains($0.id) }
-            let stagedPaths = Set(candidates.map { PhotoFileReferenceIndex.path(for: $0.originalURL) })
+            let stagedPaths = Set(stagedTransaction.records.map { PhotoFileReferenceIndex.path(for: $0.originalURL) })
             guard currentSelected.count == selectedIDs.count,
-                  currentSelected.allSatisfy({ expectedURLs[$0.id] == $0.fileURL }),
-                  !currentPhotos.contains(where: {
-                      !selectedIDs.contains($0.id) && stagedPaths.contains(PhotoFileReferenceIndex.path(for: $0.fileURL))
+                  currentSelected.allSatisfy({ photo in
+                      guard let original = expected[photo.id] else { return false }
+                      return original.url == photo.fileURL && original.raw == photo.rawFileURL
+                          && original.trash == photo.trashedAt
+                  }),
+                  !currentPhotos.contains(where: { photo in
+                      guard !selectedIDs.contains(photo.id), !stagedPaths.isEmpty else { return false }
+                      if stagedPaths.contains(PhotoFileReferenceIndex.path(for: photo.fileURL)) { return true }
+                      return photo.rawFileURL.map { stagedPaths.contains(PhotoFileReferenceIndex.path(for: $0)) } ?? false
                   }) else {
                 throw PermanentDeletionError(message: Copy.permanentDeletionUnsavedPhoto)
             }
@@ -332,6 +343,28 @@ final class RecycleBinService {
         }
     }
 
+    // Resolve aliases off the UI actor. Only retain paths being considered
+    // for deletion, never an index of every surviving file in the library.
+    private nonisolated static func unsharedCandidates(
+        _ candidates: [PermanentDeletionFileTransaction.Candidate],
+        excluding selectedIDs: Set<UUID>,
+        in container: ModelContainer
+    ) throws -> [PermanentDeletionFileTransaction.Candidate] {
+        let context = ModelContext(container)
+        var descriptor = FetchDescriptor<Photo>()
+        descriptor.propertiesToFetch = [\Photo.id, \Photo.fileURL, \Photo.rawFileURL]
+        let paths = candidates.map { PhotoFileReferenceIndex.path(for: $0.originalURL) }
+        var remaining = Set(paths)
+        try context.enumerate(descriptor, batchSize: 512) { photo in
+            guard !remaining.isEmpty, !selectedIDs.contains(photo.id) else { return }
+            autoreleasepool {
+                _ = remaining.remove(PhotoFileReferenceIndex.path(for: photo.fileURL))
+                if let raw = photo.rawFileURL { remaining.remove(PhotoFileReferenceIndex.path(for: raw)) }
+            }
+        }
+        return zip(candidates, paths).compactMap { remaining.contains($1) ? $0 : nil }
+    }
+
     private func reportPermanentDeletionPreflightFailure(_ error: Error) {
         Logger.swiftData.error(
             "Permanent deletion preflight failed: \(error.localizedDescription, privacy: .private)"
@@ -353,7 +386,8 @@ final class RecycleBinService {
     /// Purges trashed photos older than retentionDays. Uses a database predicate
     /// first, with an in-memory fallback if SwiftData predicate compilation/fetch
     /// fails on this OS/toolchain.
-    func purgeExpired(retentionDays: Int) async {
+    @discardableResult
+    func purgeExpired(retentionDays: Int) async -> Int {
         let now = Date()
         let cutoff = now.addingTimeInterval(-Double(retentionDays) * TimeConstants.secondsPerDay)
         // Flatten optional trashedAt in the predicate so nil values sort after the cutoff.
@@ -390,9 +424,8 @@ final class RecycleBinService {
                 guard let trashedAt = photo.trashedAt else { return false }
                 return trashedAt < cutoff
             }
-            _ = await purgeAll(fallbackEligible)
-            return
+            return await purgeAll(fallbackEligible, expiredBefore: cutoff)?.deletedCount ?? 0
         }
-        _ = await purgeAll(eligible)
+        return await purgeAll(eligible, expiredBefore: cutoff)?.deletedCount ?? 0
     }
 }

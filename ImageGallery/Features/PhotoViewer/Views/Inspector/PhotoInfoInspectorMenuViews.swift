@@ -84,3 +84,29 @@ struct PhotoColorLabelMenuOptions: View {
         }
     }
 }
+
+struct PhotoRatingMenuOptions: View {
+    let current: Int?
+    var usesShortcuts = false
+    let onSet: (Int) -> Void
+
+    var body: some View {
+        ForEach(RatingShortcuts.routes, id: \.rating) { route in
+            let rating = route.rating
+            if rating == 0 { Divider() }
+            Button {
+                onSet(rating)
+            } label: {
+                if rating == 0 {
+                    Text(Copy.toolbarRatingClear)
+                } else if current == rating {
+                    Label(Copy.ratingStars(rating), systemImage: "checkmark")
+                } else {
+                    Text(Copy.ratingStars(rating))
+                }
+            }
+            .disabled(rating == 0 && current == 0)
+            .keyboardShortcut(usesShortcuts ? KeyboardShortcut(route.key, modifiers: route.modifiers) : nil)
+        }
+    }
+}

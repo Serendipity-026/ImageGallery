@@ -74,6 +74,7 @@ extension ImportViewModel {
         beginImportSession(for: [request.imageURL])
         sessionState.webSessionID = sessionID
         importProgress = ImportProgress(
+            phase: .downloading,
             current: 0, total: 0, isImporting: true,
             currentFilename: request.suggestedFilename
         )
@@ -138,6 +139,7 @@ extension ImportViewModel {
         beginImportSession(for: requests.map(\.imageURL))
         sessionState.webSessionID = sessionID
         importProgress = ImportProgress(
+            phase: .downloading,
             current: 0,
             total: requests.count,
             isImporting: true,
@@ -161,7 +163,7 @@ extension ImportViewModel {
                 }
 
                 self.importProgress = ImportProgress(
-                    current: index + 1,
+                    phase: .downloading, current: index,
                     total: requests.count,
                     isImporting: true,
                     currentFilename: request.suggestedFilename

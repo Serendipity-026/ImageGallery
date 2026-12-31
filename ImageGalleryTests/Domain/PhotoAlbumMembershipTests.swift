@@ -23,6 +23,25 @@ struct PhotoAlbumMembershipTests {
         )
     }
 
+    @Test func projectAndMembershipsRollBackTogetherOnFailure() throws {
+        let container = try makeContainer()
+        let photo = makePhoto("sample.md")
+        container.mainContext.insert(photo)
+        try container.mainContext.save()
+        let album = Folder(name: "Review")
+        enum Failure: Error { case save }
+        #expect(throws: Failure.self) {
+            _ = try PhotoAlbumMembershipService.setMembership(
+                photoIDs: [photo.id], albumID: album.id, shouldBelong: true,
+                in: container, inserting: album, beforeSave: { throw Failure.save }
+            )
+        }
+        let check = ModelContext(container)
+        #expect(try check.fetchCount(FetchDescriptor<Folder>()) == 0)
+        #expect(try check.fetchCount(FetchDescriptor<PhotoAlbumMembership>()) == 0)
+        #expect(try check.fetch(FetchDescriptor<Photo>()).first?.folder == nil)
+    }
+
     @Test func backfillIsIdempotentAndPreservesLegacyAssignment() throws {
         let container = try makeContainer()
         let context = container.mainContext
@@ -42,6 +61,30 @@ struct PhotoAlbumMembershipTests {
         #expect(memberships.count == 1)
         #expect(memberships[0].photoID == photo.id)
         #expect(memberships[0].albumID == album.id)
+    }
+
+    @Test func backfillAcrossBatchesKeepsAdditionalAlbumsAndRemovesOnlyOrphans() throws {
+        let container = try makeContainer()
+        let context = container.mainContext
+        let primary = Folder(name: "Primary")
+        let extra = Folder(name: "Extra")
+        context.insert(primary)
+        context.insert(extra)
+        for index in 0..<520 {
+            let photo = makePhoto("photo-\(index).jpg")
+            photo.folder = primary
+            context.insert(photo)
+            context.insert(PhotoAlbumMembership(photoID: photo.id, albumID: extra.id))
+        }
+        context.insert(PhotoAlbumMembership(photoID: UUID(), albumID: primary.id))
+        try context.save()
+        let first = try PhotoAlbumMembershipService.backfillLegacyAssignments(in: context)
+        #expect(first.inserted == 520)
+        #expect(first.removedOrphans == 1)
+        let second = try PhotoAlbumMembershipService.backfillLegacyAssignments(in: context)
+        #expect(second.inserted == 0)
+        #expect(second.removedOrphans == 0)
+        #expect(try context.fetchCount(FetchDescriptor<PhotoAlbumMembership>()) == 1040)
     }
 
     @Test func currentStoreBackfillsLegacyAlbumAssignmentAfterReopen() throws {
@@ -142,7 +185,7 @@ struct PhotoAlbumMembershipTests {
         context.insert(second)
         var memberships: [PhotoAlbumMembership] = []
 
-        #expect(try PhotoAlbumMembershipService.add([photo], to: first, memberships: &memberships, in: context) == 1)
+        #expect(try PhotoAlbumMembershipService.add([photo, photo], to: first, memberships: &memberships, in: context) == 1)
         #expect(try PhotoAlbumMembershipService.add([photo], to: second, memberships: &memberships, in: context) == 1)
         #expect(try PhotoAlbumMembershipService.add([photo], to: first, memberships: &memberships, in: context) == 0)
         #expect(Set(memberships.map(\.albumID)) == [first.id, second.id])

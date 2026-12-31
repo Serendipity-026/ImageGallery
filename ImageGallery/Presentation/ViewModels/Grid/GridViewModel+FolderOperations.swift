@@ -7,44 +7,43 @@ import SwiftData
 import SwiftUI
 
 extension GridViewModel {
+    func beginProjectCreation(parentID: UUID? = nil) {
+        guard !showingNewFolderAlert, !showingNewTagAlert else { return }
+        newFolderName = ""
+        newFolderParentID = parentID
+        showingNewFolderAlert = true
+    }
+
     func batchMove(to folder: Folder?) {
-        let photosToMove = selectedPhotosInVisible
+        let photosToMove = selectedPhotosInVisible.filter { $0.folder?.id != folder?.id }
         guard !photosToMove.isEmpty, let modelContext = dependencies.state.library.modelContext() else { return }
         let oldFolders = photosToMove.map { $0.folder }
         let count = photosToMove.count
         let folderName = folder?.name ?? Copy.folderNameUnfiledFallback
 
-        undoManager.registerAction(
+        let destinations = Array(repeating: folder, count: count)
+        func apply(_ grid: GridViewModel?, _ folders: [Folder?], destination: String?) -> Bool {
+            guard let grid else { return false }
+            let previous = photosToMove.map(\.folder)
+            for (photo, target) in zip(photosToMove, folders) { photo.folder = target }
+            guard modelContext.saveWithLog(onError: { error in
+                grid.dependencies.actions.presentError(GalleryError.photoFolderMoveFailed(
+                    operation: .assign, folderName: destination, underlying: error
+                ))
+            }) else {
+                for (photo, target) in zip(photosToMove, previous) { photo.folder = target }
+                return false
+            }
+            grid.invalidatePhotoData()
+            grid.reconcileSelectionToVisiblePhotos()
+            return true
+        }
+        guard apply(self, destinations, destination: folderName) else { return }
+        undoManager.registerUndoOnlyResult(
             description: Copy.undoMoveToFolder(count, folderName: folderName),
             affectedPhotoIDs: Set(photosToMove.map(\.id)),
-            action: { [weak self] in
-                for photo in photosToMove { photo.folder = folder }
-                self?.invalidatePhotoData()
-                modelContext.saveWithLog { [weak self] error in
-                    self?.dependencies.actions.presentError(GalleryError.photoFolderMoveFailed(
-                        operation: .assign,
-                        folderName: folder?.name ?? Copy.folderNameUnfiledFallback,
-                        underlying: error
-                    ))
-                }
-                self?.reconcileSelectionToVisiblePhotos()
-            },
-            undo: { [weak self] in
-                for (photo, oldFolder) in zip(photosToMove, oldFolders) {
-                    photo.folder = oldFolder
-                }
-                self?.invalidatePhotoData()
-                self?.reconcileSelectionToVisiblePhotos()
-                modelContext.saveWithLog { [weak self] error in
-                    self?.dependencies.actions.presentError(GalleryError.photoFolderMoveFailed(
-                        operation: .assign,
-                        folderName: nil,
-                        underlying: error
-                    ))
-                }
-                _ = self
-            },
-            coalesceId: "move"
+            undo: { [weak self] in apply(self, oldFolders, destination: nil) },
+            redo: { [weak self] in apply(self, destinations, destination: folderName) }
         )
         let undoAction = undoManager.undoActionForCurrentEntry()
         dependencies.actions.enqueueToast(
@@ -107,23 +106,30 @@ extension GridViewModel {
         )
     }
 
+    func createAlbum(_ album: Folder, including photos: [Photo]) -> Bool {
+        changeAlbumMembership(photos: photos, album: album, shouldBelong: true, createAlbum: true)
+    }
+
+    @discardableResult
     private func changeAlbumMembership(
         photos: [Photo],
         album: Folder,
         shouldBelong: Bool,
-        clearsSelection: Bool = false
-    ) {
+        clearsSelection: Bool = false,
+        createAlbum: Bool = false
+    ) -> Bool {
         let actionablePhotos = actionableAlbumMembershipPhotos(photos, album: album, shouldBelong: shouldBelong)
-        guard !actionablePhotos.isEmpty, let modelContext = dependencies.state.library.modelContext() else { return }
+        guard !actionablePhotos.isEmpty, let modelContext = dependencies.state.library.modelContext() else { return false }
         let photoIDs = Set(actionablePhotos.map(\.id))
         let albumID = album.id
+        let albumName = album.name
         let container = modelContext.container
-        let apply: @MainActor (Bool) -> Bool = { [weak self] membership in
+        let apply: @MainActor (Bool, Folder?) -> Bool = { [weak self] membership, newAlbum in
             guard let self else { return false }
             do {
                 let memberships = try PhotoAlbumMembershipService.setMembership(
                     photoIDs: photoIDs, albumID: albumID,
-                    shouldBelong: membership, in: container
+                    shouldBelong: membership, in: container, inserting: newAlbum
                 )
                 self.replaceAlbumMemberships(memberships)
                 if clearsSelection {
@@ -135,7 +141,7 @@ extension GridViewModel {
             } catch {
                 self.dependencies.actions.presentError(GalleryError.photoFolderMoveFailed(
                     operation: membership ? .assign : .remove,
-                    folderName: album.name,
+                    folderName: albumName,
                     underlying: error
                 ))
                 return false
@@ -143,22 +149,23 @@ extension GridViewModel {
         }
 
         let verb = shouldBelong ? Copy.addToAlbum : Copy.removeFromFolder
-        let description = "\(verb) \(album.name)"
-        guard apply(shouldBelong) else { return }
+        let description = "\(verb) \(albumName)"
+        guard apply(shouldBelong, createAlbum ? album : nil) else { return false }
         undoManager.registerUndoOnlyResult(
             description: description,
             affectedPhotoIDs: photoIDs,
-            undo: { apply(!shouldBelong) },
-            redo: { apply(shouldBelong) }
+            undo: { apply(!shouldBelong, nil) },
+            redo: { apply(shouldBelong, nil) }
         )
         let undoAction = undoManager.undoActionForCurrentEntry()
         dependencies.actions.enqueueToast(
-            Copy.toastAlbumMembership(actionablePhotos.count, albumName: album.name, isAdded: shouldBelong),
+            Copy.toastAlbumMembership(actionablePhotos.count, albumName: albumName, isAdded: shouldBelong),
             .success,
             .normal,
             undoAction,
-            coalescingKey: "batch.albumMembership:\(album.id)"
+            coalescingKey: "batch.albumMembership:\(albumID)"
         )
+        return true
     }
 
     private func actionableAlbumMembershipPhotos(

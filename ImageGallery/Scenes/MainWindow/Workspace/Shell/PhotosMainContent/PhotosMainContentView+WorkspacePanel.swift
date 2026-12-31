@@ -10,13 +10,23 @@ extension PhotosMainContentView {
                     .onTapGesture { dismissWorkspacePanel() }
                 VStack(alignment: .leading, spacing: Spacing.md) {
                     if model.grid.showingNewFolderAlert {
-                        Text(Copy.newFolder).font(Typography.panelHeading)
-                        Text(Copy.newFolderPrompt).font(Typography.caption).foregroundStyle(Surface.textSecondary)
+                        Text(Copy.newAlbum).font(Typography.panelHeading)
                         TextField(formPrompt: Copy.folderNamePlaceholder, text: Binding(
                             get: { model.grid.newFolderName }, set: { model.grid.newFolderName = $0 }
                         ))
                         .formField(focus: $isCreationFocused)
                         .onSubmit { confirmWorkspaceCreation() }
+                        let candidates = projectCandidates
+                        if !candidates.isEmpty {
+                            Toggle(isOn: Binding(
+                                get: { !newProjectMembers.isEmpty && newProjectMembers == candidates },
+                                set: { newProjectMembers = $0 ? candidates : [] }
+                            )) {
+                                Text(Copy.addToAlbum + " · " + Copy.selectedCount(candidates.count))
+                            }
+                            .toggleStyle(.checkbox)
+                            .accessibilityIdentifier("includeSelectionInProject")
+                        }
                         creationButtons
                     } else if model.grid.showingNewTagAlert {
                         Text(Copy.newTag).font(Typography.panelHeading)
@@ -52,12 +62,25 @@ extension PhotosMainContentView {
         }
     }
 
+    private var projectCandidates: Set<UUID> {
+        guard model.sidebarSelection != .recentlyDeleted,
+              !WorkspaceSubtitlePolicy.isCollectionOverview(model.sidebarSelection) else { return [] }
+        if isViewerPresented, let id = model.grid.immersivePhotoID { return [id] }
+        return model.grid.selection.selectedIDs
+    }
+
+    private var canCreate: Bool {
+        let name = model.grid.showingNewFolderAlert ? model.grid.newFolderName : model.grid.newTagName
+        return !name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+    }
+
     private var creationButtons: some View {
         AppDialogActions {
             Button(Copy.cancel) { dismissWorkspacePanel() }
                 .sheetSecondaryActionStyle()
                 .keyboardShortcut(.cancelAction)
             Button(Copy.create) { confirmWorkspaceCreation() }
+                .disabled(!canCreate)
                 .sheetPrimaryActionStyle()
                 .keyboardShortcut(.defaultAction)
         }
@@ -73,14 +96,35 @@ extension PhotosMainContentView {
         showingSearch = false
     }
 
+    func restoreBrowsingFocusAfterCreation() {
+        isCreationFocused = false
+        Task { @MainActor in
+            await Task.yield()
+            guard !isViewerPresented, !showingSearch, !model.grid.showingNewFolderAlert,
+                  !model.grid.showingNewTagAlert, !model.grid.selection.isEmpty,
+                  let window = NSApp.keyWindow, window.identifier == MainWindowScenePolicy.windowIdentifier,
+                  window.attachedSheet == nil, NSApp.modalWindow == nil else { return }
+            if let grid = model.grid.nativeGridLayoutState.gridView, grid.window === window {
+                window.makeFirstResponder(grid)
+            } else {
+                model.grid.keyboardFocusedPhotoID = model.grid.selection.activationTarget(in: model.grid.visiblePhotos)?.id
+            }
+        }
+    }
+
     private func confirmWorkspaceCreation() {
+        guard canCreate else { return }
         if model.grid.showingNewFolderAlert {
+            guard newProjectMembers.isEmpty || newProjectMembers == projectCandidates else {
+                newProjectMembers = []
+                return
+            }
+            guard model.createFolderFromAlert(including: newProjectMembers) else { return }
             model.grid.showingNewFolderAlert = false
-            model.createFolderFromAlert()
             model.grid.newFolderName = ""
         } else if model.grid.showingNewTagAlert {
+            guard model.createTagFromName(model.grid.newTagName) else { return }
             model.grid.showingNewTagAlert = false
-            model.createTagFromAlert()
             model.grid.newTagName = ""
         }
     }

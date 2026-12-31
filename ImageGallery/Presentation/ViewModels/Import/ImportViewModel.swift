@@ -74,7 +74,11 @@ final class ImportViewModel {
     /// 导入进度。
     var importProgress: ImportProgress? {
         get { sessionState.progress }
-        set { sessionState.progress = newValue }
+        set {
+            // A late progress callback cannot turn a cancellation back into a running job.
+            guard sessionState.progress?.isCancelling != true || newValue == nil else { return }
+            sessionState.progress = newValue
+        }
     }
     var importDuplicateCheck: ImageImporter.DuplicateCheckResult? {
         get { sessionState.duplicateCheck }

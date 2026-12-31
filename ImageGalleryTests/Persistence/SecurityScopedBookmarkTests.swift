@@ -53,6 +53,21 @@ struct SecurityScopedBookmarkTests {
 
     // MARK: - create + resolve 正常路径
 
+    @Test func defaultImportFolderOnlyPositionsPickerEvenWhenItContainsFiles() throws {
+        let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString, isDirectory: true)
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        try Data("# Note".utf8).write(to: directory.appendingPathComponent("sample.md"))
+        let settings = Self.freshSettings()
+        settings.importLocationBookmark = try SecurityScopedBookmark.create(url: directory)
+        let model = ContentViewModel(settings: settings)
+        var visits: [URL?] = []
+        model.importVM.startImport { visits.append($0?.resolvingSymlinksInPath()) }
+        #expect(visits == [directory.resolvingSymlinksInPath()])
+        #expect(model.importVM.importProgress == nil)
+        #expect(model.importVM.lastImportReport == nil)
+    }
+
     @Test func create_then_resolve_roundtrip() throws {
         // V6.95.2: 临时目录 URL → bookmarkData → resolve 回来, 路径应一致
         let tmpDir = FileManager.default.temporaryDirectory

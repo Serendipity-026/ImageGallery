@@ -12,21 +12,31 @@ import SwiftData
 
 extension ContentViewModel {
 
-    /// ⌘N 触发的创建文件夹
-    func createFolderFromAlert() {
-        let trimmed = grid.newFolderName.trimmingCharacters(in: .whitespaces)
-        guard !trimmed.isEmpty, let modelContext else { return }
+    /// Only an explicit opt-in adds files. Keep browsing in place in that case.
+    @discardableResult
+    func createFolderFromAlert(including memberIDs: Set<UUID> = []) -> Bool {
+        let trimmed = grid.newFolderName.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty, let modelContext else { return false }
+        let members = memberIDs.isEmpty ? [] : grid.visiblePhotos.filter { memberIDs.contains($0.id) && !$0.isInTrash }
+        guard members.count == memberIDs.count else { return false }
         let nextOrder = (grid.folders.map(\.order).max() ?? -1) + 1
         let folder = Folder(name: trimmed, order: nextOrder)
         folder.parentID = grid.newFolderParentID.flatMap { id in grid.folders.contains(where: { $0.id == id }) ? id : nil }
+        if members.isEmpty {
+            modelContext.insert(folder)
+            guard modelContext.saveWithLog(onError: { [weak self] error in
+                self?.present(GalleryError.folderOperationFailed(operation: .create, underlying: error))
+            }) else {
+                modelContext.delete(folder)
+                return false
+            }
+            sidebarSelection = .folder(folder.id)
+        } else {
+            guard grid.createAlbum(folder, including: members) else { return false }
+        }
         grid.newFolderParentID = nil
-        modelContext.insert(folder)
-        let saved = modelContext.saveWithLog(onError: { [weak self] error in
-            self?.present(GalleryError.folderOperationFailed(operation: .create, underlying: error))
-        })
-        guard saved else { return }
-        sidebarSelection = .folder(folder.id)
         Logger.app.info("createFolderFromAlert \(trimmed, privacy: .private) — order \(nextOrder)")
+        return true
     }
 
     /// Creates a folder from an explicit name, bypassing alert UI state.

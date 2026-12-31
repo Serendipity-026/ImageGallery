@@ -43,28 +43,31 @@ extension ImportViewModel {
         importer.webSources = sessionState.webSources
         let result = await importer.importURLs(urls)
         guard isCurrentImportOperation(operationID) else { return }
-        let failuresByURL = result.failures.reduce(into: [URL: String]()) {
-            $0[$1.url] = $1.error.localizedDescription
+        // The importer expands directories and pairs RAW sidecars. Report its
+        // actual outcomes, preserving each occurrence even for repeated URLs.
+        func filename(_ url: URL) -> String {
+            sessionState.webSources[url]?.suggestedFilename ?? url.lastPathComponent
         }
-        let importedURLs = Set(result.importedURLs)
-        let knownSkipped = Set(knownSkippedURLs)
-        let entries = (urls + knownSkippedURLs).map { url -> ImportReport.Entry in
-            let filename = sessionState.webSources[url]?.suggestedFilename ?? url.lastPathComponent
-            if knownSkipped.contains(url) {
-                return .init(filename: filename, outcome: .skipped)
-            }
-            if let reason = failuresByURL[url] {
-                return .init(filename: filename, outcome: .failed, reason: reason, retryRequest: sessionState.webSources[url])
-            }
-            if importedURLs.contains(url) {
-                return .init(filename: filename, outcome: .imported)
-            }
-            if result.cancelledURLs.contains(url) {
-                return .init(filename: filename, outcome: .cancelled)
-            }
-            return .init(filename: filename, outcome: .skipped)
+        var entries = sessionState.downloadFailures
+        for (url, error) in result.failures {
+            entries.append(.init(filename: filename(url), outcome: .failed,
+                                 reason: error.localizedDescription, retryRequest: sessionState.webSources[url]))
         }
-        lastImportReport = ImportReport(startedAt: startedAt, entries: sessionState.downloadFailures + entries, isWebImport: sessionState.isWebImport)
+        for url in result.importedURLs {
+            entries.append(.init(filename: filename(url), outcome: .imported))
+        }
+        for url in result.skippedURLs + knownSkippedURLs {
+            entries.append(.init(filename: filename(url), outcome: .skipped))
+        }
+        // Explicitly chosen unsupported files are filtered before processing.
+        for url in urls where !importer.supportedExtensions.contains(url.pathExtension.lowercased())
+            && !url.hasDirectoryPath && (try? url.resourceValues(forKeys: [.isDirectoryKey]).isDirectory) != true {
+            entries.append(.init(filename: filename(url), outcome: .skipped))
+        }
+        for url in result.cancelledURLs {
+            entries.append(.init(filename: filename(url), outcome: .cancelled))
+        }
+        lastImportReport = ImportReport(startedAt: startedAt, entries: entries, isWebImport: sessionState.isWebImport)
         importProgress = nil
         clearImportSessionContext()
         if result.wasCancelled || Task.isCancelled { return }

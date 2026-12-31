@@ -14,7 +14,7 @@ extension ContentView {
         return ZStack {
             mainLayout(mode: mode)
             .environment(\.dynamicTypeSize, (FontScale(rawValue: model.settings.fontScale) ?? .default).dynamicTypeSize)
-            .navigationTitle(mode.title)
+            .navigationTitle(model.sidebarSelection?.isDiskFolder == true ? model.diskViewerURL?.lastPathComponent ?? mode.title : mode.title)
             .navigationSubtitle(workspaceSubtitle(mode: mode))
             .toolbarTitleDisplayMode(.inline)
             .contentBodyModifiers(makeMainWindowModifierConfiguration())

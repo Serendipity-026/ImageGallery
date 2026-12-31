@@ -52,7 +52,6 @@ struct MainWindowFocusedActions: Sendable {
     var resetFilters: () -> Void
     var setRating: (Int) -> Void
     var toggleSortDirection: () -> Void
-    var clearRating: () -> Void
 
     var canBatchRename: Bool
     var canExport: Bool
@@ -74,7 +73,7 @@ struct MainWindowFocusedActions: Sendable {
     var canResetZoom: Bool
     var canActualSize: Bool
     var canSetRating: Bool
-    var canClearRating: Bool
+    var currentRating: Int?
     var albumMenuItems: [MainWindowAlbumCommandItem]
 }
 

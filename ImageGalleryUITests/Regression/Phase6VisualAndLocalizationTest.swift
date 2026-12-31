@@ -3,7 +3,7 @@ import XCTest
 final class Phase6LocalizationSmokeTest: BaseUITestCase {
     func test_mainSceneAndCommandsLaunchInEverySupportedLanguage() {
         let cases: [(language: String, appleLanguages: String, fileMenu: String, emptyHint: String, importAction: String)] = [
-            ("zh-Hans", "(zh-Hans)", "文件", "拖入文件或按 ⌘O 导入。文件会复制到图库，原文件留在原处。", "导入媒体"),
+            ("zh-Hans", "(zh-Hans)", "文件", "拖入文件或文件夹，也可按 ⌘O 导入。\n图库保存副本，原文件不变。", "导入文件"),
             ("zh-Hant", "(zh-Hant)", "檔案", "拖入檔案或按 ⌘O 匯入。檔案會複製到圖庫，原始檔案會留在原處。", "匯入媒體"),
             ("en", "(en)", "File", "Drag files here or press ⌘O. Files are copied into the library. Originals stay in place.", "Import Media"),
         ]

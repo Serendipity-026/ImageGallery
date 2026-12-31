@@ -193,6 +193,39 @@ struct ContentViewModelSelectionTests {
         #expect(model.grid.canNext)
     }
 
+    @Test func returnOpensTheBatchAnchorAndRestoresOnlyVisibleMembers() {
+        let model = makeModelWithPhotos(4)
+        let photos = model.grid.visiblePhotos
+        let ids: Set<UUID> = [photos[0].id, photos[2].id]
+        model.grid.selection = SelectionState(selectedIDs: ids, lastSelectedID: photos[2].id)
+        model.grid.enterImmersiveFromSelection()
+        #expect(model.grid.immersivePhotoID == photos[2].id)
+        #expect(model.grid.selection.singleSelectedID == photos[2].id)
+        model.grid.goNext()
+        model.grid.exitImmersive()
+        #expect(model.grid.selection.selectedIDs == ids)
+        #expect(model.grid.keyboardFocusedPhotoID == photos[2].id)
+        model.grid.enterImmersiveFromSelection()
+        model.grid.allPhotos = Array(photos.dropFirst())
+        model.grid.exitImmersive()
+        #expect(model.grid.selection.singleSelectedID == photos[2].id)
+        #expect(model.grid.viewerReturnSelection == nil)
+    }
+
+    @Test func selectAllOpensInDisplayOrderAndSingleOpenDoesNotRestoreOldBatch() {
+        let model = makeModelWithPhotos(4)
+        let photos = model.grid.visiblePhotos
+        model.grid.selection = .empty.settingAll(in: photos)
+        model.grid.enterImmersiveFromSelection()
+        #expect(model.grid.immersivePhotoID == photos[0].id)
+        model.grid.exitImmersive()
+        #expect(model.grid.selection.selectedIDs.count == 4)
+        model.grid.selection = .empty.selectingSingle(photos[1].id)
+        model.grid.enterImmersiveFromSelection()
+        model.grid.exitImmersive()
+        #expect(model.grid.selection.singleSelectedID == photos[1].id)
+    }
+
     @Test func multiSelectionPreservesItsLastClickedPhotoAsTheSharedReturnAnchor() {
         let model = makeModelWithPhotos(4)
         let photos = model.grid.visiblePhotos

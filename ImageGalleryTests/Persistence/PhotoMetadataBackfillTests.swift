@@ -5,6 +5,34 @@ import Testing
 
 @MainActor
 struct PhotoMetadataBackfillTests {
+    @Test func relationRefreshAcrossBatchesKeepsOrderAndRejectsCancelledReplacement() async throws {
+        let container = try ModelContainer(
+            for: PhotoMetadata.self, PhotoAlbumMembership.self,
+            configurations: ModelConfiguration(isStoredInMemoryOnly: true)
+        )
+        let context = container.mainContext
+        let album = UUID()
+        let ids = (0..<520).map { _ in UUID() }
+        for index in ids.indices.reversed() {
+            let date = Date(timeIntervalSince1970: Double(index))
+            context.insert(PhotoMetadata(photoID: ids[index], capturedAt: date, captureDateSource: .importTime))
+            context.insert(PhotoAlbumMembership(photoID: ids[index], albumID: album, createdAt: date))
+        }
+        try context.save()
+        let state = MainWindowRelationSnapshotState()
+        await state.refresh(in: context)
+        #expect(Set(state.metadata.map(\.photoID)) == Set(ids))
+        #expect(state.memberships.map(\.photoID) == ids)
+        context.insert(PhotoAlbumMembership(photoID: UUID(), albumID: album))
+        try context.save()
+        let refresh = Task { @MainActor in await state.refresh(in: context) }
+        refresh.cancel()
+        await refresh.value
+        #expect(state.memberships.count == ids.count)
+        await state.refresh(in: context)
+        #expect(state.memberships.count == ids.count + 1)
+    }
+
     /// Current-baseline round trip: write with the shipped schema, reopen, then
     /// backfill missing metadata exactly once.
     @Test func currentStoreReopensAndBackfillsLegacyDates() throws {

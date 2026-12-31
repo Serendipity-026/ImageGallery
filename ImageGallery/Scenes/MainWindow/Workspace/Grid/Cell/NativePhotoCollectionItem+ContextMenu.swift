@@ -53,14 +53,20 @@ extension NativePhotoCollectionItem {
     private func ratingMenuItem(selectedRating: Int?) -> NSMenuItem {
         let parent = menuItem(Copy.ratingCategory, symbol: "star", action: #selector(ignoreMenuAction(_:)))
         let submenu = NSMenu(title: Copy.ratingCategory)
-        for rating in 0...5 {
-            let title = rating == 0 ? Copy.detailNoRating : Copy.ratingStars(rating)
-            let symbol = rating == 0 ? "star.slash" : "star"
-            let item = menuItem(title, symbol: symbol, action: #selector(setRating(_:)))
+        for rating in 1...5 {
+            let item = NSMenuItem(title: Copy.ratingStars(rating), action: #selector(setRating(_:)), keyEquivalent: "")
+            item.target = self
             item.tag = rating
             item.state = selectedRating == rating ? .on : .off
             submenu.addItem(item)
         }
+        submenu.addItem(.separator())
+        let clear = NSMenuItem(title: Copy.toolbarRatingClear, action: #selector(setRating(_:)), keyEquivalent: "")
+        clear.target = self
+        clear.tag = 0
+        submenu.autoenablesItems = false
+        clear.isEnabled = selectedRating != 0
+        submenu.addItem(clear)
         parent.submenu = submenu
         return parent
     }

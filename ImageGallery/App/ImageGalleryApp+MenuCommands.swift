@@ -134,18 +134,10 @@ struct RatingMenuItems: View {
 
     var body: some View {
         Menu(Copy.ratingCategory) {
-            ForEach(RatingShortcuts.routes, id: \.rating) { route in
-                Button(ratingTitle(route.rating)) {
-                    actions?.setRating(route.rating)
-                }
-                .keyboardShortcut(route.key, modifiers: route.modifiers)
-                .disabled(actions?.canSetRating != true)
+            PhotoRatingMenuOptions(current: actions?.currentRating, usesShortcuts: true) { rating in
+                actions?.setRating(rating)
             }
         }
         .disabled(actions?.canSetRating != true)
-    }
-
-    private func ratingTitle(_ rating: Int) -> String {
-        rating == 0 ? Copy.clearRating : "\(rating)"
     }
 }

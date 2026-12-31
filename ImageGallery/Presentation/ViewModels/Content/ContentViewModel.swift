@@ -55,6 +55,7 @@ final class ContentViewModel {
 
     // MARK: - Core UI State
 
+    var diskViewerURL: URL?
     /// Current sidebar selection restored from settings during startup.
     var sidebarSelection: SidebarSelection? = nil
     var filterState = FilterState()
@@ -169,6 +170,10 @@ final class ContentViewModel {
         self.grid = ownedModels.grid
         self.importVM = ownedModels.importModel
 
+        undoManager.onUndoTargetChanged = { [weak self] in
+            guard let self, let toast = self.toastQueue.first, toast.usesEditHistory else { return }
+            self.scheduleDismissToast(id: toast.id)
+        }
         self.configureSubmodelCollaboration()
         self.observeLibraryMutations()
     }

@@ -28,12 +28,40 @@ final class MultiAlbumUITest: BaseUITestCase {
         }
     }
 
+    func test_sidebarMoveMenuReflectsNewHierarchy() throws {
+        let child = "Child-\(UUID().uuidString.prefix(6))"
+        let parent = "Parent-\(UUID().uuidString.prefix(6))"
+        try createAlbum(named: child)
+        try createAlbum(named: parent)
+        let sidebar = app.scrollViews.containing(.button, identifier: "sidebar-allAlbums").firstMatch
+        let menu = app.windows["ImageGallery.MainWindow"].menuItems["移动项目至"]
+        func openMenu(_ name: String) {
+            let row = sidebar.descendants(matching: .any)
+                .matching(NSPredicate(format: "label CONTAINS %@", name)).firstMatch
+            XCTAssertTrue(row.waitForExistence(timeout: 5))
+            if !row.isHittable { sidebar.scroll(byDeltaX: 0, deltaY: -300) }
+            row.rightClick()
+            XCTAssertTrue(menu.waitForExistence(timeout: 3))
+            menu.hover()
+            XCTAssertTrue(menu.menuItems["顶层"].waitForExistence(timeout: 3))
+        }
+        openMenu(child)
+        XCTAssertFalse(menu.menuItems[child].exists)
+        XCTAssertTrue(menu.menuItems[parent].waitForExistence(timeout: 3))
+        menu.menuItems[parent].click()
+        openMenu(parent)
+        XCTAssertFalse(menu.menuItems[child].exists)
+        XCTAssertFalse(menu.menuItems[parent].exists)
+        app.typeKey(.escape, modifierFlags: [])
+        app.typeKey(.escape, modifierFlags: [])
+    }
+
     private func createAlbum(named name: String) throws {
         app.menuBars.menuBarItems["文件"].click()
         let newAlbum = app.menuItems["新建项目…"]
         XCTAssertTrue(newAlbum.waitForExistence(timeout: 3))
         newAlbum.click()
-        let field = app.textFields["文件夹名称"]
+        let field = app.textFields["项目名称"]
         XCTAssertTrue(field.waitForExistence(timeout: 3))
         field.typeText(name)
         field.typeKey(.return, modifierFlags: [])

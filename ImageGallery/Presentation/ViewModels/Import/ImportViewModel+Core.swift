@@ -35,6 +35,11 @@ extension ImportViewModel {
 
     /// 启动导入；优先用 security-scoped bookmark，失败时 fallback 到 NSOpenPanel。
     func startImport() {
+        startImport(pick: chooseFilesForImport)
+    }
+
+    func startImport(pick: (URL?) -> Void) {
+        guard importProgress == nil, importDuplicateCheck == nil else { return }
         // XCUITest launch arg bypasses NSOpenPanel.
         if let dir = uitestImportDirectory {
             let urls = collectImageURLs(in: dir)
@@ -48,19 +53,12 @@ extension ImportViewModel {
         // Sandbox import locations must use bookmark access; absolute paths are fallback-only.
         if let bookmarkData = settings.importLocationBookmark {
             do {
-                let urls = try SecurityScopedBookmark.withAccess(bookmarkData) { url in
-                    collectImageURLs(in: url.path)
+                // The bookmark sets the starting directory, not the import selection.
+                try SecurityScopedBookmark.withAccess(bookmarkData) { url in
+                    settings.importLocationResolvedPath = url.path
+                    pick(url)
                 }
-                if !urls.isEmpty {
-                    // Cache resolved path for SettingsView display.
-                    if let resolved = try? SecurityScopedBookmark.resolve(data: bookmarkData) {
-                        settings.importLocationResolvedPath = resolved.url.path
-                    }
-                    importProgress = ImportProgress(current: 0, total: 0, isImporting: true)
-                    runImportWithDuplicateCheck(urls: urls)
-                    return
-                }
-                // 目录存在但无图片 — 走 NSOpenPanel 让用户选别的
+                return
             } catch let error as SecurityScopedBookmarkError {
                 handleBookmarkError(error)
             } catch {
@@ -72,13 +70,14 @@ extension ImportViewModel {
             dependencies.feedback.presentError(GalleryError.importLocationUnavailable(reason: .missing))
         }
 
-        chooseFilesForImport()
+        pick(nil)
     }
 
     /// An explicit re-selection must never re-import the saved default directory.
-    func chooseFilesForImport() {
+    func chooseFilesForImport(startingAt directory: URL? = nil) {
         guard importProgress == nil, importDuplicateCheck == nil else { return }
         let panel = NSOpenPanel()
+        if let directory { panel.directoryURL = directory }
         panel.title = Copy.importPanelTitle
         panel.allowsMultipleSelection = true
         panel.canChooseDirectories = true

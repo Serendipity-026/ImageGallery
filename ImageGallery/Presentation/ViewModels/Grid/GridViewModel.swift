@@ -173,13 +173,44 @@ final class GridViewModel {
     var renameSmartFolderName = ""
     var renameSmartFolderID: UUID?
     /// 沉浸式大图状态；UUID 可作为 NavigationStack path element。
-    var immersivePhotoID: UUID? = nil
+    @ObservationIgnored var viewerReturnSelection: SelectionState?
+    var immersivePhotoID: UUID? = nil {
+        didSet {
+            if immersivePhotoID == nil {
+                viewerReturnSelection = nil
+                photoCache.viewerSequence = nil
+            }
+        }
+    }
     /// The sequence currently used by Viewer navigation follows the visible
     /// collection order, so browsing remains consistent across grid and list.
     /// Web links open externally. Images, audio, video and documents share navigation.
     var immersivePhotos: [Photo] {
-        visiblePhotos.filter { LibraryMediaKind.isRenderableInViewer($0.fileURL) }
+        let visible = visiblePhotos
+        if let sequence = photoCache.viewerSequence { return sequence }
+        let sequence = Self.viewerSequence(from: visible)
+        if immersivePhotoID != nil { photoCache.viewerSequence = sequence }
+        return sequence
     }
+
+    // Reading a SwiftData URL can create temporary Foundation objects. Drain
+    // them in batches before the viewer starts decoding its first preview.
+    static func viewerSequence(from visible: [Photo]) -> [Photo] {
+        var links = IndexSet()
+        for start in stride(from: 0, to: visible.count, by: 512) {
+            autoreleasepool {
+                for index in start..<min(start + 512, visible.count)
+                where !LibraryMediaKind.isRenderableInViewer(visible[index].fileURL) {
+                    links.insert(index)
+                }
+            }
+        }
+        guard !links.isEmpty else { return visible }
+        var sequence = visible
+        sequence.remove(atOffsets: links)
+        return sequence
+    }
+
     /// 从 immersivePhotoID + 当前查看器顺序派生当前沉浸式照片。
     var immersivePhoto: Photo? {
         guard let id = immersivePhotoID else { return nil }
@@ -190,10 +221,40 @@ final class GridViewModel {
         guard let id = immersivePhotoID else { return 0 }
         return immersivePhotos.firstIndex(where: { $0.id == id }) ?? 0
     }
-    /// 滚动锚点 photo ID，持久化到 settings。
-    var scrollAnchorPhotoID: String? = nil {
-        didSet { settings.scrollAnchorPhotoID = scrollAnchorPhotoID }
+    // Keep the live position available to navigation immediately. Only the
+    // published value invalidates SwiftUI and writes window restoration state.
+    @ObservationIgnored private(set) var pendingGridAnchor: String?
+    @ObservationIgnored private var anchorPublication: Task<Void, Never>?
+    private(set) var publishedScrollAnchor: String?
+    var scrollAnchorPhotoID: String? {
+        get {
+            let published = publishedScrollAnchor
+            return pendingGridAnchor ?? published
+        }
+        set {
+            anchorPublication?.cancel()
+            anchorPublication = nil
+            pendingGridAnchor = nil
+            publishedScrollAnchor = newValue
+            settings.scrollAnchorPhotoID = newValue
+        }
     }
+
+    func recordGridScroll(_ id: UUID) {
+        pendingGridAnchor = id.uuidString
+        guard anchorPublication == nil else { return }
+        anchorPublication = Task { [weak self] in
+            try? await Task.sleep(for: .milliseconds(150))
+            guard !Task.isCancelled else { return }
+            self?.publishGridScroll()
+        }
+    }
+
+    func publishGridScroll() {
+        guard let pendingGridAnchor else { return }
+        scrollAnchorPhotoID = pendingGridAnchor
+    }
+
     /// 搜索自动建议用的最近搜索词。
     var recentSearches: [String] = []
     /// selectedPhotosInVisible cache。

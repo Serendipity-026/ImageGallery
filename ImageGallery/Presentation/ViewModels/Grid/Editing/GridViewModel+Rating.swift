@@ -11,10 +11,10 @@ import SwiftData
 
 extension GridViewModel {
     func batchSetColorLabel(_ color: String?) {
-        let photos = selectedPhotosInVisible
+        let selected = selectedPhotosInVisible
+        let photos = selected.filter { $0.colorLabel != color }
         guard !photos.isEmpty, let context = dependencies.state.library.modelContext() else { return }
         let previous = photos.map(\.colorLabel)
-        guard previous.contains(where: { $0 != color }) else { return }
         let updated = Array(repeating: color, count: photos.count)
         func apply(_ values: [String?]) -> Bool {
             for (photo, value) in zip(photos, values) { photo.colorLabel = value }
@@ -49,7 +49,7 @@ extension GridViewModel {
                 return true
             }
         )
-        guard photos.count > 1 else { return }
+        guard selected.count > 1 else { return }
         dependencies.actions.enqueueToast(
             Copy.toastColorLabel(photos.count, colorName: color.map { PhotoColorLabelPresentation.name(for: $0) }),
             .success,
@@ -60,10 +60,10 @@ extension GridViewModel {
     }
     /// 批量评分完成后提供可恢复失败的撤销与重做。
     func batchSetRating(_ rating: Int) {
-        let photosToRate = selectedPhotosInVisible
+        let selected = selectedPhotosInVisible
+        let photosToRate = selected.filter { $0.rating != rating }
         guard !photosToRate.isEmpty, let modelContext = dependencies.state.library.modelContext() else { return }
         let originalRatings = photosToRate.map { $0.rating }
-        guard originalRatings.contains(where: { $0 != rating }) else { return }
         let updatedRatings = Array(repeating: rating, count: photosToRate.count)
 
         func apply(_ values: [Int]) -> Bool {
@@ -106,7 +106,7 @@ extension GridViewModel {
         // A single photo's rating is already visible in the grid and the
         // inspector, so a success toast would only add noise. Batch changes
         // stay toasted because the affected photos may be scrolled away.
-        guard photosToRate.count > 1 else { return }
+        guard selected.count > 1 else { return }
         dependencies.actions.enqueueToast(
             Copy.toastRated(photosToRate.count, rating: rating),
             .success,

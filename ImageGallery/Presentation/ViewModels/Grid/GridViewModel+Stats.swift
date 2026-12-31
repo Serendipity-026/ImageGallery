@@ -20,7 +20,12 @@ extension GridViewModel {
         if selectedInVisibleCacheValid && key == cachedSelectedInVisibleKey {
             return cachedSelectedInVisible
         }
-        let computed = selection.selectedPhotos(in: currentPhotos)
+        let computed: [Photo]
+        if selection.singleSelectedID != nil {
+            computed = resolvedSingle.map { [$0.photo] } ?? []
+        } else {
+            computed = selection.selectedPhotos(in: currentPhotos)
+        }
         cachedSelectedInVisible = computed
         cachedSelectedInVisibleKey = key
         selectedInVisibleCacheValid = true
@@ -36,8 +41,8 @@ extension GridViewModel {
         return hasher.finalize()
     }
 
-    /// 回收站视图 count + size。
-    var trashedCount: Int { PhotoStats.trashed(allPhotos).count }
+    /// Menu availability follows the same data revision as the sidebar.
+    var trashedCount: Int { libraryStats.trashedCount }
 
     // Library stats cache invalidates on count or content fingerprint changes.
     private var libraryStatsCurrentKey: Int {
@@ -49,6 +54,11 @@ extension GridViewModel {
         let key = libraryStatsCurrentKey
         if let cached = cachedLibraryStats, libraryStatsCacheKey == key {
             return cached
+        }
+        let recorder = PerformanceMetricsRecorder.shared
+        let first = !allPhotos.isEmpty && recorder.startupMilestone("FirstLibraryStatsStart")
+        defer {
+            if first { recorder.startupMilestone("FirstLibraryStatsEnd") }
         }
         let snapshot = PhotoStatsSnapshot.compute(
             allPhotos,

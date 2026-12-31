@@ -3,6 +3,134 @@ import Testing
 @testable import ImageGallery
 
 struct NativePhotoGridInteractionPolicyTests {
+    @Test func browsingRestorationOnlyChecksTheCurrentScopeCandidate() {
+        let legacy = UUID(), stored = UUID()
+        var checked: [UUID] = []
+        func restore(_ value: String?, hasContexts: Bool) -> String? {
+            BrowsingAnchorRestorationPolicy.restoredAnchor(
+                storedAnchor: value, legacyAnchor: legacy.uuidString, hasStoredContexts: hasContexts,
+                isVisible: { checked.append($0); return $0 == legacy }
+            )
+        }
+        #expect(restore(nil, hasContexts: true) == nil)
+        #expect(restore("invalid", hasContexts: true) == nil)
+        #expect(checked.isEmpty)
+        #expect(restore(stored.uuidString, hasContexts: true) == nil)
+        #expect(restore(nil, hasContexts: false) == legacy.uuidString)
+        #expect(checked == [stored, legacy])
+    }
+
+    @Test func prefetchStartsAtNearestRowAndClampsJumps() {
+        let plan = NativeGridPrefetchPolicy.indices
+        #expect(plan(20, 35, 100, 4, 12, 160) == Array(36...43))
+        #expect(plan(20, 35, 100, 4, -12, 160) == Array((12...19).reversed()))
+        #expect(plan(20, 35, 100, 4, -900, 160) == [19, 18, 17, 16])
+        #expect(plan(20, 35, 100, 24, 1, 160).count == 12)
+        #expect(plan(1, 16, 100, 4, -1, 160) == [0])
+        #expect(plan(20, 35, 37, 4, 1, 160) == [36])
+        #expect(plan(20, 35, 12, 4, 1, 160).isEmpty)
+        #expect(plan(0, 0, 0, 4, -1, 160).isEmpty)
+    }
+
+    @MainActor
+    @Test func failedPromotionKeepsPreviewAndReuseClearsIt() async {
+        let url = FileManager.default.temporaryDirectory.appendingPathComponent("\(UUID()).jpg")
+        let photo = Photo(filename: "missing.jpg", fileURL: url, fileSize: 1, width: 20, height: 20)
+        let item = NativePhotoCollectionItem()
+        _ = item.view
+        let preview = NSImage(size: NSSize(width: 20, height: 20))
+        ThumbnailCache.shared.set(preview, url: url, maxPixelSize: 256)
+        defer { ThumbnailCache.shared.invalidate(url: url) }
+        item.apply(photo: photo, configuration: .init(
+            cornerRadius: 8, showFilename: false, showKindBadges: true, showImageKindBadges: false,
+            thumbnailCacheQuality: .medium, thumbnailRefreshToken: 0, isUnavailable: false,
+            contextMenuActions: .disabled, onOpen: { _ in }, onRelink: { _ in }
+        ))
+        #expect(item.displayedThumbnailImage === preview)
+        await item.imageTask?.value
+        #expect(item.displayedThumbnailImage === preview)
+        item.prepareForReuse()
+        #expect(item.displayedThumbnailImage == nil)
+    }
+
+    @MainActor
+    @Test func reusedRatingControlsFollowTheNewFileAndLayoutTracksFocus() {
+        let url = FileManager.default.temporaryDirectory.appendingPathComponent("\(UUID()).jpg")
+        let a = Photo(filename: "a.jpg", fileURL: url, fileSize: 1, width: 40, height: 20)
+        let b = Photo(filename: "b.jpg", fileURL: url, fileSize: 1, width: 40, height: 20)
+        let item = NativePhotoCollectionItem()
+        _ = item.view
+        item.thumbnailCanvasView.frame = CGRect(x: 0, y: 0, width: 160, height: 160)
+        let config = NativePhotoCollectionItem.Configuration(
+            cornerRadius: 8, showFilename: true, showKindBadges: true, showImageKindBadges: false,
+            thumbnailCacheQuality: .medium, thumbnailRefreshToken: 0, isUnavailable: false,
+            contextMenuActions: .disabled, onOpen: { _ in }, onRelink: { _ in }
+        )
+        defer { item.prepareForReuse() }
+        item.apply(photo: a, configuration: config)
+        let icon = item.ratingButtons[0].image
+        item.thumbnailCanvasView.alphaValue = 0
+        item.prepareForReuse()
+        #expect(item.thumbnailCanvasView.alphaValue == 1)
+        #expect(item.lastLayout == nil)
+        item.apply(photo: b, configuration: config)
+        #expect(item.ratingButtons[0].image === icon)
+        #expect(item.ratingButtons[0].accessibilityLabel()?.contains("b.jpg") == true)
+        #expect(item.ratingButtons[0].accessibilityIdentifier() == "photoRating-\(b.id.uuidString)-1")
+        #expect(item.filenameLabel.stringValue == b.filename)
+        let layout = item.lastLayout
+        b.rating = 3
+        item.apply(photo: b, configuration: config)
+        #expect(item.ratingCompactButton.attributedTitle.string == "3★")
+        #expect(item.lastLayout == layout)
+        item.setKeyboardFocused(true)
+        #expect(item.focusRingView.frame == item.thumbnailView.frame)
+        item.isSelected = true
+        #expect(item.focusRingView.frame.width < item.thumbnailView.frame.width)
+        item.thumbnailCanvasView.frame.size = CGSize(width: 80, height: 80)
+        item.layoutPhotoContent()
+        #expect(!item.ratingCompactButton.isHidden)
+        #expect(item.ratingButtons[0].isHidden)
+    }
+
+    @Test func surroundingCacheReadsAreBoundedAndExcludePrimaryRows() {
+        let ids = (0..<120).map { _ in UUID() }
+        let surrounding = NativePhotoGridPageTransitionPolicy.cachedSurroundingIDs
+        #expect(surrounding(ids, ids[0..<25], 20, 512) == Array(ids[25..<60]))
+        #expect(surrounding(ids, ids[95..<120], 20, 512) == Array(ids[60..<95].reversed()))
+        let middle = surrounding(ids, ids[40..<65], 20, 512)
+        #expect(middle.count == 35)
+        #expect(Set(middle).isDisjoint(with: ids[40..<65]))
+        #expect(surrounding(ids, ids[0..<8], 20, 1024).isEmpty)
+        #expect(surrounding(ids, ids[85..<117], 60, 256).count == 28)
+    }
+
+    @Test func stagedPageCoversVisibleRowsAndKeepsTheRestoredItemInBudget() {
+        let ids = (0..<100).map { _ in UUID() }
+        let page = NativePhotoGridPageTransitionPolicy.transitionIDs
+        #expect(page(ids, ids[4], 0...19, 5, 512) == ids.prefix(25))
+        #expect(page(ids, ids[54], 0...19, 5, 512) == ids[35..<60])
+        #expect(page(ids, ids[42], 40...59, 5, 512) == ids[40..<65])
+        #expect(page(ids, ids.last, 0...19, 5, 512) == ids.suffix(25))
+        #expect(page(ids, nil, nil, 5, 512) == ids.prefix(8))
+        #expect(page(ids, nil, 0...79, 20, 256).count == 32)
+        let large = page(ids, ids[48], 0...59, 12, 1024)
+        #expect(large.count == 8)
+        #expect(large.contains(ids[48]))
+        #expect(page([], nil, 0...19, 5, 512).isEmpty)
+    }
+
+    @Test func initialThumbnailBatchTracksViewportAndStaysBounded() {
+        let ids = (0..<40).map { _ in UUID() }
+        let batch = NativePhotoGridPageTransitionPolicy.viewportIDs
+        #expect(batch([], nil).isEmpty)
+        #expect(batch(ids, nil) == ids.prefix(8))
+        #expect(batch(ids, UUID()) == ids.prefix(8))
+        #expect(batch(ids, ids[20]) == ids[20..<28])
+        #expect(batch(ids, ids.last) == ids.suffix(8))
+        #expect(batch(Array(ids.prefix(3)), ids[2]) == ids.prefix(3))
+    }
+
     @Test func metadataFollowsTheActualPhotoAndKeepsFilenameBelowStars() {
         let image = CGRect(x: 15, y: 40, width: 180, height: 90)
         let rated = NativePhotoContentGeometry.metadataFrames(imageFrame: image, showsRating: true)
@@ -89,6 +217,29 @@ struct NativePhotoGridInteractionPolicyTests {
     }
 
     @MainActor
+    @Test func supersededWarmupCannotReplaceTheInstalledGrid() {
+        let grid = NativePhotosCollectionGrid.Coordinator()
+        let photo = Photo(filename: "a.jpg", fileURL: URL(fileURLWithPath: "/tmp/a.jpg"), fileSize: 1, width: 1, height: 1)
+        let replacement = Photo(filename: "b.jpg", fileURL: URL(fileURLWithPath: "/tmp/b.jpg"), fileSize: 1, width: 1, height: 1)
+        replacement.id = photo.id
+        grid.install(dataMap: NativePhotoGridDataMap(photos: [photo]), revision: 1)
+        #expect(grid.alreadyDisplays([photo]))
+        #expect(!grid.alreadyDisplays([replacement]))
+        #expect(!grid.alreadyDisplays([]))
+        let task = Task<Void, Never> {}
+        grid.pageTransitionTask = task
+        grid.pendingTransitionRevision = 2
+        #expect(!grid.acceptPageUpdate(revision: 2))
+        #expect(!task.isCancelled)
+        #expect(grid.acceptPageUpdate(revision: 3))
+        #expect(task.isCancelled)
+        grid.finishPageTransition(dataMap: NativePhotoGridDataMap(photos: [replacement]), revision: 2,
+                                  presentation: NativePhotoGridPresentation())
+        #expect(grid.alreadyDisplays([photo]))
+        #expect(grid.pendingTransitionRevision == nil)
+    }
+
+    @MainActor
     @Test func gridDataMapPreservesSnapshotOrderAndIndexes() throws {
         let photos = (0..<128).map { index in
             Photo(
@@ -166,6 +317,8 @@ struct NativePhotoGridInteractionPolicyTests {
         let secondRowFrame = try #require(
             layout.layoutAttributesForItem(at: IndexPath(item: columns, section: 0))
         ).frame
+        #expect(layout.visibleRange(in: firstFrame) == 0...(columns - 1))
+        #expect(layout.visibleRange(in: secondRowFrame)?.lowerBound == columns)
         let narrowColumnMarquee = NSRect(
             x: firstFrame.minX + 8,
             y: firstFrame.minY + 8,

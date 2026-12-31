@@ -1,6 +1,7 @@
 import Foundation
 
 struct NativePhotosToolbarActions {
+    let createProject: (() -> Void)?
     let mergeDuplicates: () -> Void
     let setSelectionRating: (Int) -> Void
     let setSelectionAlbumMembership: (UUID, Bool) -> Void
@@ -21,6 +22,7 @@ extension NativePhotosToolbarActions {
         showSelectionInfo: @escaping () -> Void = {}
     ) -> Self {
         Self(
+            createProject: model.sidebarSelection == .recentlyDeleted ? nil : { model.grid.beginProjectCreation() },
             mergeDuplicates: { model.sidebarSelection = .duplicates },
             setSelectionRating: { model.grid.batchSetRating($0) },
             setSelectionAlbumMembership: { folderID, shouldBelong in

@@ -31,6 +31,7 @@ extension MainWindowFocusedActions {
             thumbnailSize: model.grid.thumbnailSize,
             viewerKind: viewerKind
         )
+        let selected = model.grid.immersivePhoto.map { [$0] } ?? model.grid.selectedPhotosInVisible
         return Self(
             importPhotos: actions.onImport,
             exportPhotos: actions.onExport,
@@ -120,7 +121,6 @@ extension MainWindowFocusedActions {
                 }
             },
             toggleSortDirection: actions.onToggleSortDirection,
-            clearRating: { model.grid.batchSetRating(0) },
             canBatchRename: !model.grid.selectedPhotosInVisible.isEmpty,
             canExport: !model.grid.selectedPhotosInVisible.isEmpty,
             canShare: !model.grid.selectedPhotosInVisible.isEmpty || model.grid.singleSelectedPhoto != nil,
@@ -145,9 +145,8 @@ extension MainWindowFocusedActions {
             canResetZoom: readerZoom || zoomAvailability.reset,
             canActualSize: viewerKind == .image,
             canSetRating: !model.grid.selectedPhotosInVisible.isEmpty || model.grid.immersivePhotoID != nil,
-            canClearRating: !model.grid.selectedPhotosInVisible.isEmpty,
+            currentRating: BatchRatingScope.commonRating(selected),
             albumMenuItems: folders.map { album in
-                let selected = model.grid.immersivePhoto.map { [$0] } ?? model.grid.selectedPhotosInVisible
                 let memberCount = selected.lazy.filter {
                     model.grid.albumIDsByPhotoID[$0.id]?.contains(album.id) == true
                 }.count

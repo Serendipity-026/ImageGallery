@@ -23,7 +23,8 @@ extension View {
                 actions: pipeline.lifecycleActions
             )
             .gridInputHandling(
-                actions: pipeline.inputActions
+                actions: pipeline.inputActions,
+                browsingDisk: configuration.state.sidebarSelection?.isDiskFolder == true
             )
             .batchActionDialogs(
                 configuration: pipeline.dialogConfiguration

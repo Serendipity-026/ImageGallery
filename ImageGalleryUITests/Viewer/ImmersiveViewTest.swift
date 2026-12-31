@@ -57,11 +57,20 @@ final class ImmersiveViewTest: BaseUITestCase {
         assertMessagesAnchored(to: button)
         app.typeKey(.escape, modifierFlags: [])
         XCTAssertTrue(heading.waitForNonExistence(timeout: 3))
+        XCTAssertTrue(app.buttons["viewerToolbarBack"].exists)
+        XCTAssertFalse(app.descendants(matching: .any)["messageCenterSurface"].exists)
         zoomMainWindowForToolbarProbe()
-        XCTAssertTrue(button.waitForExistence(timeout: 3))
+        XCTAssertTrue(button.wait(for: \.isHittable, toEqual: true, timeout: 3))
         button.click()
         XCTAssertTrue(heading.waitForExistence(timeout: 5))
         assertMessagesAnchored(to: button)
+        app.typeKey(.escape, modifierFlags: [])
+        XCTAssertTrue(heading.waitForNonExistence(timeout: 3))
+        XCTAssertTrue(app.buttons["viewerToolbarBack"].exists)
+        button.click()
+        XCTAssertTrue(heading.waitForExistence(timeout: 5))
+        app.buttons["messageCenterClose"].click()
+        XCTAssertTrue(heading.waitForNonExistence(timeout: 3))
     }
 
     func test_zoomAndNavigationStayInSync() throws {

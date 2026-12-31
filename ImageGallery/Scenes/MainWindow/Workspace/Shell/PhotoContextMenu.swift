@@ -20,16 +20,8 @@ struct PhotoContextMenu: View {
         }
 
         Menu {
-            ForEach(0...5, id: \.self) { rating in
-                Button {
-                    perform { actions.setSelectionRating(rating) }
-                } label: {
-                    if commonRating == rating {
-                        Label(rating == 0 ? Copy.detailNoRating : Copy.ratingStars(rating), systemImage: "checkmark")
-                    } else {
-                        Label(rating == 0 ? Copy.detailNoRating : Copy.ratingStars(rating), systemImage: rating == 0 ? "star.slash" : "star")
-                    }
-                }
+            PhotoRatingMenuOptions(current: commonRating) { rating in
+                perform { actions.setSelectionRating(rating) }
             }
         } label: {
             Label(Copy.ratingCategory, systemImage: "star")

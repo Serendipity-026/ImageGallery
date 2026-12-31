@@ -31,6 +31,9 @@ import Observation
 @Observable
 final class ImageGalleryUndoManager {
     // UndoManager 状态（@Observable 自动追踪）
+    /// A window can retire its undo prompt when the matching operation leaves the top.
+    @ObservationIgnored var onUndoTargetChanged: (() -> Void)?
+    @ObservationIgnored private var lastUndoID: UUID?
     private(set) var canUndo: Bool = false
     private(set) var canRedo: Bool = false
     private(set) var undoDescription: String = ""
@@ -123,6 +126,10 @@ final class ImageGalleryUndoManager {
 
     // 更新发布状态
     func updateState() {
+        if lastUndoID != undoStack.last?.id {
+            lastUndoID = undoStack.last?.id
+            onUndoTargetChanged?()
+        }
         canUndo = !isPerformingAsyncOperation && !undoStack.isEmpty
         canRedo = !isPerformingAsyncOperation && !redoStack.isEmpty
         undoDescription = undoStack.last?.description ?? ""

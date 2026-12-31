@@ -267,8 +267,7 @@ struct BatchPhotoInfoSummary: Equatable {
         albumIDsByPhotoID: [UUID: Set<UUID>]
     ) {
         count = photos.count
-        let ratings = Set(photos.map(\.rating))
-        rating = ratings.count == 1 ? ratings.first : nil
+        rating = BatchRatingScope.commonRating(photos)
         colorLabel = PhotoSelectionColorLabel.from(photos.map(\.colorLabel))
         let dates = Set(photos.map { metadataByPhotoID[$0.id]?.capturedAt ?? $0.importedAt })
         captureDate = dates.count == 1 ? dates.first : nil

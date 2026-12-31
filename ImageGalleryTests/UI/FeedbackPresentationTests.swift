@@ -45,6 +45,17 @@ struct FeedbackPresentationTests {
         #expect(!OperationFeedbackPolicy.requiresAcknowledgment(type: .success, hasUndoAction: false, hasFollowUpAction: false))
     }
 
+    @Test func importReasonOnlyOmitsTheSameTrailingFilename() {
+        func displayed(_ reason: String?) -> String? {
+            ImportReport.Entry(filename: "a.md", outcome: .failed, reason: reason).detailReason
+        }
+        #expect(displayed("Read failed: a.md") == "Read failed")
+        #expect(displayed("Read failed：a.md") == "Read failed")
+        #expect(displayed("Read failed: b.md") == "Read failed: b.md")
+        #expect(displayed("Read failed: a.md (permission)") == "Read failed: a.md (permission)")
+        #expect(displayed(nil) == nil)
+    }
+
     @Test func deletionTitleIncludesSelectionCount() {
         #expect(Copy.alertDeleteNPhotos(1).contains("1"))
         #expect(Copy.alertDeleteNPhotos(23).contains("23"))

@@ -12,7 +12,7 @@ extension ContentView {
     func makeMainWindowBodyActions() -> MainWindowBodyActions {
         MainWindowBodyActions(
             onImport: { model.importVM.startImport() },
-            onNewFolder: { model.grid.newFolderName = ""; model.grid.newFolderParentID = nil; model.grid.showingNewFolderAlert = true },
+            onNewFolder: { model.grid.beginProjectCreation() },
             onCreateFolder: { model.createFolderFromAlert() },
             onNewTag: { model.grid.newTagName = ""; model.grid.showingNewTagAlert = true },
             onCreateTag: { model.createTagFromAlert() },

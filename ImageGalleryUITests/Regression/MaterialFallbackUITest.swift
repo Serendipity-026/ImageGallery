@@ -62,6 +62,11 @@ class MaterialFallbackTestCase: BaseUITestCase {
         XCTAssertTrue(undo.waitForExistence(timeout: 5))
         let panel = app.descendants(matching: .any)["messageCenterSurface"]
         XCTAssertTrue(panel.waitForExistence(timeout: 4))
+        let dismiss = panel.buttons["toastDismiss"]
+        XCTAssertTrue(dismiss.waitForExistence(timeout: 3))
+        XCTAssertGreaterThanOrEqual(undo.frame.height, 28)
+        XCTAssertGreaterThanOrEqual(undo.frame.width, 48)
+        XCTAssertEqual(undo.frame.midY, dismiss.frame.midY, accuracy: 1)
         let item = XCTAttachment(screenshot: panel.screenshot())
         item.name = "design-" + name + "-messages"
         item.lifetime = .keepAlways

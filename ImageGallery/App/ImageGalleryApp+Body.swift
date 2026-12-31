@@ -289,6 +289,7 @@ extension ImageGalleryApp {
                     title: Copy.zoomPopoverFit,
                     isEnabled: { $0.canResetZoom }
                 ) { $0.resetZoom() }
+                .keyboardShortcut(ZoomShortcuts.fit.key, modifiers: ZoomShortcuts.fit.modifiers)
                 FocusedMainWindowCommandButton(
                     title: Copy.zoomPopoverActualSize,
                     isEnabled: { $0.canActualSize }
@@ -325,14 +326,6 @@ extension ImageGalleryApp {
                 Divider()
                 FocusedMainWindowCommandButton(title: Copy.menuToggleSortDirection) { $0.toggleSortDirection() }
                 .keyboardShortcut("s", modifiers: [.command, .shift])
-                Divider()
-                // ⌘0 already clears the rating (RatingShortcuts). ⌘Delete is
-                // left to the system .onDeleteCommand so it means "delete" as
-                // it does in Finder/Mail; never bind it to a non-destructive edit.
-                FocusedMainWindowCommandButton(
-                    title: Copy.clearRating,
-                    isEnabled: { $0.canClearRating }
-                ) { $0.clearRating() }
             }
             // Help 菜单提供快捷键速查和 crash log 定位。
             CommandGroup(replacing: .help) {

@@ -8,14 +8,14 @@ struct MainWindowInputActions {
     let delete: () -> Void
     let moveSelection: (GridSelectionMove) -> Void
     let escape: () -> Void
-    let selectAll: () -> Void
+    let selectAll: (() -> Void)?
     let zoomIn: () -> Void
     let zoomOut: () -> Void
     let resetZoom: () -> Void
     let export: () -> Void
     let returnKey: () -> Void
 
-    let copy: () -> Void
+    let copy: (() -> Void)?
 }
 
 extension MainWindowInputActions {
@@ -38,7 +38,9 @@ extension MainWindowInputActions {
         bodyActions: MainWindowBodyActions,
         photoDetailCommands: Binding<PhotoDetailCommandTokens>
     ) -> Self {
-        Self(
+        // Leave the reader's native text selection in charge of Copy and Select All.
+        let reading = model.grid.immersivePhoto.map { DocumentReadingSession.supports($0.fileURL) } ?? false
+        return Self(
             canMoveSelection: !model.grid.visiblePhotos.isEmpty,
             hasSelection: !selection.isEmpty,
             delete: bodyActions.onDelete,
@@ -52,13 +54,13 @@ extension MainWindowInputActions {
                     bodyActions.onSelectionEscape()
                 }
             },
-            selectAll: bodyActions.onSelectAll,
+            selectAll: reading ? nil : bodyActions.onSelectAll,
             zoomIn: bodyActions.onZoomIn,
             zoomOut: bodyActions.onZoomOut,
             resetZoom: bodyActions.onResetZoom,
             export: bodyActions.onExport,
             returnKey: bodyActions.onReturn,
-            copy: bodyActions.onCopy
+            copy: reading ? nil : bodyActions.onCopy
         )
     }
 }

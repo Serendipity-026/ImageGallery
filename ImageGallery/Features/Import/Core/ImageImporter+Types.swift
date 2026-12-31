@@ -11,6 +11,8 @@ import Foundation
 // inserted: 成功导入数（不含 unsupported format skip）
 // failureCount: 失败数（导入保存返回 Error 的）
 struct ImportProgress: Equatable, Sendable {
+    enum Phase: Sendable { case preparing, downloading, checkingDuplicates, importing }
+    var phase: Phase = .importing
     var current: Int = 0
     var total: Int = 0
     var inserted: Int = 0
@@ -62,15 +64,23 @@ struct ImportReport: Identifiable, Equatable, Sendable {
         self.finishedAt = finishedAt
         self.entries = entries
         self.isWebImport = isWebImport
+        for entry in entries {
+            switch entry.outcome {
+            case .imported: importedCount += 1
+            case .skipped: skippedCount += 1
+            case .failed: failedCount += 1
+            case .cancelled: cancelledCount += 1
+            }
+        }
     }
 
-    var importedCount: Int { entries.count { $0.outcome == .imported } }
-    var skippedCount: Int { entries.count { $0.outcome == .skipped } }
-    var failedCount: Int { entries.count { $0.outcome == .failed } }
+    private(set) var importedCount = 0
+    private(set) var skippedCount = 0
+    private(set) var failedCount = 0
+    private(set) var cancelledCount = 0
     var offersFileReselection: Bool {
         !isWebImport && entries.contains { $0.outcome == .failed && $0.retryRequest == nil }
     }
-    var cancelledCount: Int { entries.count { $0.outcome == .cancelled } }
 }
 
 /// 导入结果。

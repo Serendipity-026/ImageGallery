@@ -11,7 +11,6 @@ enum PhotoTableSelection {
             return SelectionState(selectedIDs: [id], lastSelectedID: id, selectedPhotoID: id)
         }
         let anchor = previous.lastSelectedID.flatMap { selectedIDs.contains($0) ? $0 : nil }
-            ?? selectedIDs.first
         return SelectionState(selectedIDs: selectedIDs, lastSelectedID: anchor, selectedPhotoID: nil)
     }
 }
@@ -40,6 +39,26 @@ struct PhotoListView: View {
     @Environment(PhotoListTransitionSources.self) private var transitionSources: PhotoListTransitionSources?
 
     var body: some View {
+        ScrollViewReader { proxy in
+            table
+                .task {
+                    // Table may not apply an initial scrollPosition binding.
+                    // Reveal only the nearest edge, keeping visible rows still.
+                    let target = selection.singleSelectedID ?? scrollAnchorPhotoID
+                    await Task.yield()
+                    guard !Task.isCancelled else { return }
+                    if let target { proxy.scrollTo(target) }
+                    focusTableIfAllowed()
+                }
+                .onChange(of: keyboardFocusRestoreID) { _, id in
+                    guard let id, selection.contains(id) || id == selection.singleSelectedID else { return }
+                    proxy.scrollTo(id)
+                    focusTableIfAllowed()
+                }
+        }
+    }
+
+    private var table: some View {
         Table(photos, selection: tableSelection) {
             TableColumn(String(localized: "tableColumnName", defaultValue: "名称")) { photo in
                 HStack(spacing: Spacing.sm) {
@@ -189,17 +208,6 @@ struct PhotoListView: View {
         .onKeyPress(keys: [.return]) { keyPress in
             openSelectedPhoto(for: keyPress)
         }
-        .task {
-            // The view-mode menu can restore the removed grid as responder
-            // after Table's synchronous appearance callback. Wait for that
-            // transition to finish, then focus the newly mounted surface.
-            await Task.yield()
-            guard !Task.isCancelled else { return }
-            focusTableIfAllowed()
-        }
-        .onChange(of: keyboardFocusRestoreID) { _, _ in
-            restoreKeyboardFocusIfNeeded()
-        }
         .onDisappear {
             hoverWarmupTask?.cancel()
             // 整个列表被换掉（切成网格、清空筛选）时，登记的行都已经不在屏幕上了。
@@ -245,19 +253,9 @@ struct PhotoListView: View {
         guard PhotoBrowsingActivationPolicy.shouldOpen(modifiers: keyPress.modifiers) else {
             return .ignored
         }
-        guard let id = selection.singleSelectedID,
-              let photo = photos.first(where: { $0.id == id })
-        else { return .ignored }
+        guard let photo = selection.activationTarget(in: photos) else { return .ignored }
         onDoubleTap(photo)
         return .handled
-    }
-
-    /// Space deliberately has no binding here: the Quick Look panel is no
-    /// longer reachable from the list. Return keeps opening the full viewer.
-    private func restoreKeyboardFocusIfNeeded() {
-        guard let keyboardFocusRestoreID,
-              keyboardFocusRestoreID == selection.singleSelectedID else { return }
-        focusTableIfAllowed()
     }
 
     private func focusTableIfAllowed() {
@@ -345,6 +343,7 @@ private struct PhotoTableThumbnail: View {
     /// 列表没有可查询的可见行，缩略图自己把位置和位图登记上来，
     /// 转场的两端都用这一份，反向才落得回原处。
     @Environment(PhotoListTransitionSources.self) private var transitionSources: PhotoListTransitionSources?
+    @Environment(PhotoViewerTransitionState.self) private var transition: PhotoViewerTransitionState?
     @State private var lastScreenRect: CGRect = .zero
 
     private struct Source: Hashable {
@@ -372,6 +371,8 @@ private struct PhotoTableThumbnail: View {
                     }
             }
         }
+        // Keep the row mounted so the current screen rect stays registered.
+        .opacity(transition?.coveredPaperID == photo.id ? 0 : 1)
         .frame(width: LayoutMetrics.tableThumbnail, height: LayoutMetrics.tableThumbnail)
         .clipShape(RoundedRectangle(cornerRadius: Radius.thumb, style: .continuous))
         .background {
@@ -414,7 +415,10 @@ private struct PhotoTableThumbnail: View {
         }
         if kind == .document {
             renderedSource = requestedSource
-            image = nil
+            // A grid cover is already typeset. Keep those same pixels for
+            // the row and its flight instead of rendering a smaller copy.
+            image = cachedDocumentCover(for: requestedSource.url)
+            if image != nil { return }
             let thumbnail = await DocumentThumbnailGenerator.image(
                 at: requestedSource.url,
                 maxPixelSize: maxPixelSize
@@ -469,8 +473,12 @@ private struct PhotoTableThumbnail: View {
                 screenRect: lastScreenRect,
                 cornerRadius: Radius.thumb,
                 fillsFrame: true
-            ), url: photo.fileURL
+            ), url: kind == .image ? photo.fileURL : nil
         )
+    }
+
+    private func cachedDocumentCover(for url: URL) -> NSImage? {
+        ThumbnailCache.shared.bestAvailablePreview(url: url, targetPixelSize: ThumbnailPixelTiers.medium)
     }
 
     /// A Table host may recycle this SwiftUI view before its next `.task`
@@ -478,6 +486,9 @@ private struct PhotoTableThumbnail: View {
     /// matching cached rendition immediately, or the neutral placeholder.
     private var displayedImage: NSImage? {
         guard renderedSource == source else {
+            if LibraryMediaKind.candidate(for: photo.fileURL) == .document {
+                return cachedDocumentCover(for: photo.fileURL)
+            }
             return ThumbnailCache.shared.bestAvailablePreview(
                 url: photo.fileURL,
                 targetPixelSize: LayoutMetrics.tableThumbnail * 2

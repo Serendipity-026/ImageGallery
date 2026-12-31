@@ -19,23 +19,25 @@ final class LongTextUITest: BaseUITestCase {
         let original = name.label
         XCTAssertTrue(original.hasSuffix("import-fixture.png"))
         XCTAssertGreaterThan(original.count, 70)
-        let full = path.value as? String ?? path.label
-        XCTAssertTrue(full.hasSuffix(original))
-        let collapsed = path.frame
+        XCTAssertFalse(path.exists)
+        XCTAssertEqual(toggle.label, "展开")
         let controlY = toggle.frame.midY
         XCTAssertLessThan(app.windows["ImageGallery.MainWindow"].frame.width, 850)
         XCTAssertTrue(panel.buttons["photoInfoPathCopy"].isHittable)
         captureDesignWindow("path-short")
         toggle.click()
-        XCTAssertGreaterThan(path.frame.height, collapsed.height)
+        XCTAssertTrue(path.waitForExistence(timeout: 3))
+        let full = path.value as? String ?? path.label
+        XCTAssertTrue(full.hasSuffix(original))
+        XCTAssertEqual(toggle.label, "收起")
         XCTAssertLessThanOrEqual(path.frame.maxX, panel.frame.maxX)
-        XCTAssertEqual(path.value as? String ?? path.label, full)
         XCTAssertTrue(toggle.isHittable)
         XCTAssertEqual(toggle.frame.midY, controlY, accuracy: 1)
         XCTAssertTrue(panel.buttons["photoInfoPathCopy"].isHittable)
         captureDesignWindow("path-expanded")
         toggle.click()
-        XCTAssertEqual(path.frame.height, collapsed.height, accuracy: 1)
+        XCTAssertTrue(path.waitForNonExistence(timeout: 3))
+        XCTAssertEqual(toggle.frame.midY, controlY, accuracy: 1)
     }
 
     func test_libraryLocationsExposeOnlyRealPaths() {

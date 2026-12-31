@@ -1,8 +1,6 @@
 import SwiftUI
 
 struct NativePhotosToolbarSelectionControls: View {
-    enum Control { case info, more }
-    let control: Control
     let actions: NativePhotosToolbarActions
     let selected: [Photo]
     private var selectedCount: Int { selected.count }
@@ -22,23 +20,20 @@ struct NativePhotosToolbarSelectionControls: View {
     /// available actions stay discoverable while the selection is empty.
     var body: some View {
         PhotosToolbarCluster {
-            if control == .info {
             Button(action: actions.showSelectionInfo) {
-                Label(Copy.contextMenuShowInfo, systemImage: "info.circle")
+                Label(Copy.batchInfoTitle, systemImage: "info.circle")
                     .photosToolbarSymbol()
             }
             .photosToolbarButtonControl(isActive: showingInfo)
             .activeToolMark(showingInfo)
             .accessibilityAddTraits(showingInfo ? .isSelected : [])
             .disabled(!isBatchInfoEnabled)
-            .help(Copy.contextMenuShowInfo)
-            .accessibilityLabel(Copy.contextMenuShowInfo)
+            .help(isBatchInfoEnabled ? Copy.batchInfoShowHelp : Copy.batchInfoSelectionRequired)
+            .accessibilityLabel(Copy.batchInfoTitle)
             .accessibilityIdentifier("libraryToolbarSelectionInfo")
 
-            } else {
             Menu {
                 selectionActions
-                    .disabled(!isEnabled)
             } label: {
                 Label(Copy.toolbarMoreLabel, systemImage: "ellipsis")
                     .photosToolbarSymbol()
@@ -49,7 +44,6 @@ struct NativePhotosToolbarSelectionControls: View {
             .accessibilityLabel(Copy.toolbarMoreLabel)
             .accessibilityValue(isEnabled ? Copy.selectedCount(selectedCount) : Copy.toolbarSelectionRequired)
             .help(isEnabled ? Copy.toolbarMoreLabel : Copy.toolbarSelectionRequired)
-            }
         }
     }
 
@@ -58,44 +52,46 @@ struct NativePhotosToolbarSelectionControls: View {
         Button(action: actions.shareSelection) {
             Label(Copy.toolbarShareLabel, systemImage: "square.and.arrow.up")
         }
-        Button(action: actions.showSelectionInfo) {
-            Label(Copy.contextMenuShowInfo, systemImage: "info.circle")
-        }
-        .disabled(!isBatchInfoEnabled)
 
         Divider()
-        Menu(Copy.addToAlbum) {
-            ForEach(albums, id: \.id) { album in
-                Button {
-                    actions.setSelectionAlbumMembership(album.id, album.membershipState.shouldContainAfterToggle)
-                } label: {
-                    Label(album.name, systemImage: album.membershipState == .all ? "checkmark" : album.iconName)
+        if !albums.isEmpty {
+            Menu(Copy.addToAlbum) {
+                ForEach(albums, id: \.id) { album in
+                    Button {
+                        actions.setSelectionAlbumMembership(album.id, album.membershipState.shouldContainAfterToggle)
+                    } label: {
+                        Label(album.name, systemImage: album.membershipState == .all ? "checkmark" : album.iconName)
+                    }
+                }
+                if let create = actions.createProject {
+                    Divider()
+                    Button(Copy.menuNewAlbum + "…", action: create)
+                }
+            }
+        } else if let create = actions.createProject {
+            Button(Copy.menuNewAlbum + "…", action: create)
+        }
+        if !tags.isEmpty {
+            Menu(Copy.addTag) {
+                ForEach(tags, id: \.id) { tag in
+                    Button {
+                        actions.setSelectionTagMembership(tag.id, tag.membershipState.shouldContainAfterToggle)
+                    } label: {
+                        Label(tag.name, systemImage: tag.membershipState == .all ? "checkmark" : "tag")
+                    }
                 }
             }
         }
-        .disabled(albums.isEmpty)
-        Menu(Copy.addTag) {
-            ForEach(tags, id: \.id) { tag in
-                Button {
-                    actions.setSelectionTagMembership(tag.id, tag.membershipState.shouldContainAfterToggle)
-                } label: {
-                    Label(tag.name, systemImage: tag.membershipState == .all ? "checkmark" : "tag")
-                }
-            }
-        }
-        .disabled(tags.isEmpty)
         Menu(Copy.ratingCategory) {
-            ForEach(0...5, id: \.self) { rating in
-                Button(action: { actions.setSelectionRating(rating) }) {
-                    Label(rating == 0 ? Copy.detailNoRating : Copy.ratingStars(rating), systemImage: rating == 0 ? "star.slash" : "star")
-                }
-            }
+            PhotoRatingMenuOptions(current: BatchRatingScope.commonRating(selected), onSet: actions.setSelectionRating)
         }
 
         Divider()
         if selected.contains(where: { LibraryMediaKind.candidate(for: $0.fileURL) == .image }) {
-            Button(action: actions.rotateSelectionLeft) { Label(Copy.contextMenuRotateLeft, systemImage: "rotate.left") }
-            Button(action: actions.rotateSelectionRight) { Label(Copy.contextMenuRotateRight, systemImage: "rotate.right") }
+            Menu(Copy.viewerToolbarRotateLabel) {
+                Button(action: actions.rotateSelectionLeft) { Label(Copy.contextMenuRotateLeft, systemImage: "rotate.left") }
+                Button(action: actions.rotateSelectionRight) { Label(Copy.contextMenuRotateRight, systemImage: "rotate.right") }
+            }
             if selectedCount == 1 {
                 Button(action: actions.markupSelection) { Label(Copy.toolbarMarkupLabel, systemImage: "pencil.tip.crop.circle") }
             }
@@ -110,8 +106,6 @@ struct NativePhotosToolbarSelectionControls: View {
             Label(Copy.toolbarMoveToRecycleBin, systemImage: "trash")
         }
     }
-
-
 }
 
 nonisolated enum BatchInfoPresentationPolicy {

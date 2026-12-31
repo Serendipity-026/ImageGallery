@@ -141,6 +141,7 @@ struct PhotosMainWindowView: View {
             }
         }
         .onChange(of: model.sidebarSelection) { _, selection in
+            if selection?.isDiskFolder == true { libraryDrawer = nil }
             searchStartedInGrid = false
             filterScrollMemory = PanelScrollMemory()
             filterShowsAllTags = false
@@ -213,6 +214,7 @@ struct PhotosMainWindowView: View {
                         .position(x: min(max(0, messagesAnchorX ?? geometry.size.width), geometry.size.width), y: 0)
                 }
             }
+            .environment(\.messageCenterPresentation, $showingMessages)
             .environment(\.viewerZoomBridge, viewerZoom)
             .environment(workspaceToolbarState)
             .background {

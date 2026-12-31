@@ -36,6 +36,21 @@ struct ContentViewModelBatchTests {
         try container.mainContext.save()
         model.grid.allPhotos = [first, second]
         model.grid.selection = .empty.settingAll(in: [first, second])
+        model.grid.batchSetColorLabel("blue")
+        #expect(model.undoManager.undoStack.last?.affectedPhotoIDs == [second.id])
+        #expect(model.toastQueue.first?.message == Copy.toastColorLabel(1, colorName: PhotoColorLabelPresentation.name(for: "blue")))
+        model.undoManager.undo()
+        #expect(model.toastQueue.isEmpty)
+        model.undoManager.redo()
+        #expect(model.toastQueue.isEmpty)
+        model.undoManager.undo()
+        first.rating = 3
+        model.grid.batchSetRating(3)
+        #expect(model.undoManager.undoStack.last?.affectedPhotoIDs == [second.id])
+        #expect(model.toastQueue.first?.message == Copy.toastRated(1, rating: 3))
+        model.toastQueue.first?.undoAction?()
+        #expect(first.rating == 3 && second.rating == 0)
+        #expect(model.toastQueue.isEmpty)
         model.grid.batchSetColorLabel("red")
         #expect(first.colorLabel == "red" && second.colorLabel == "red")
         #expect(model.toastQueue.first?.message == Copy.toastColorLabel(2, colorName: PhotoColorLabelPresentation.name(for: "red")))
@@ -96,7 +111,17 @@ struct ContentViewModelBatchTests {
         model.grid.allPhotos = [p1, p2]
         model.grid.selection = .empty.settingAll(in: [p1, p2])
 
+        p1.folder = folder
+        try context.save()
         model.grid.batchMove(to: folder)
+        #expect(model.undoManager.undoStack.last?.affectedPhotoIDs == [p2.id])
+        #expect(model.toastQueue.first?.message == Copy.toastMovedToFolder(1, folderName: folder.name))
+        model.grid.batchMove(to: folder)
+        #expect(model.undoManager.undoStack.count == 1)
+        model.undoManager.undo()
+        #expect(p1.folder?.id == folder.id && p2.folder == nil)
+        model.undoManager.redo()
+
 
         #expect(p1.folder?.id == folder.id, "p1 应被移到 Vacation folder")
         #expect(p2.folder?.id == folder.id, "p2 应被移到 Vacation folder")
@@ -847,6 +872,8 @@ struct ContentViewModelBatchTests {
         model.grid.selection = .empty.settingAll(in: [p1, p2])
 
         #expect(model.grid.batchSetTagMembership(tag, shouldContain: true))
+        #expect(model.undoManager.undoStack.last?.affectedPhotoIDs == [p2.id])
+        #expect(model.toastQueue.first?.message == Copy.toastTagMembership(1, tagName: tag.name, isAdded: true))
         #expect(p1.tags.contains(where: { $0.id == tag.id }))
         #expect(p2.tags.contains(where: { $0.id == tag.id }))
 

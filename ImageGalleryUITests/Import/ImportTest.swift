@@ -69,9 +69,27 @@ final class ImportTest: BaseUITestCase {
         let heading = app.staticTexts["消息"]
         XCTAssertTrue(heading.waitForExistence(timeout: 5))
         assertMessagesAnchored(to: button)
-        XCTAssertTrue(app.staticTexts["importMessageSummary"].waitForExistence(timeout: 10))
+        let panel = app.descendants(matching: .any)["messageCenterSurface"]
+        XCTAssertFalse(panel.staticTexts["当前状态"].exists)
+        let toggle = panel.disclosureTriangles["importResultDetails"]
+        XCTAssertTrue(toggle.waitForExistence(timeout: 3))
+        XCTAssertTrue((toggle.label + (toggle.value as? String ?? "")).contains("已导入 1 项"))
+        XCTAssertFalse(panel.buttons["importMessageRemove"].exists)
+        toggle.click()
+        XCTAssertTrue(panel.staticTexts["import-fixture.png"].waitForExistence(timeout: 3))
+        let shot = XCTAttachment(screenshot: panel.screenshot())
+        shot.name = "design-safety-import"
+        shot.lifetime = .keepAlways
+        add(shot)
+        toggle.click()
         app.buttons["清除历史"].click()
         XCTAssertTrue(app.staticTexts["暂无历史消息"].waitForExistence(timeout: 3))
+        XCTAssertFalse(panel.buttons["清除历史"].exists)
+        XCTAssertFalse(panel.staticTexts["导入历史"].exists)
+        let empty = XCTAttachment(screenshot: panel.screenshot())
+        empty.name = "design-panel-empty"
+        empty.lifetime = .keepAlways
+        add(empty)
         app.buttons["messageCenterClose"].click()
         XCTAssertTrue(heading.waitForNonExistence(timeout: 3))
     }
@@ -132,6 +150,38 @@ final class ImportTest: BaseUITestCase {
     }
 
     func test_photoRenameDialogSupportsKeyboardConfirmation() throws {
+        renameFixture("Renamed fixture", captureDialog: true)
+    }
+
+    func test_longFilenameKeepsMessageActionsReachable() throws {
+        let name = "Archive-2026-December-collection-architecture-observations-annotated-final-018"
+        renameFixture(name, captureDialog: false)
+        let cell = firstPhotoCell()
+        XCTAssertEqual(cell.label, name + ".png")
+        cell.click()
+        app.typeKey(.delete, modifierFlags: [])
+        let confirm = try XCTUnwrap(destructiveConfirmButton(
+            identifier: "confirmRecycleDelete", titles: ["移到最近删除"]
+        ))
+        confirm.click()
+        XCTAssertTrue(cell.waitForNonExistence(timeout: 4))
+        app.buttons["importMessagesButton"].click()
+        let panel = app.descendants(matching: .any)["messageCenterSurface"]
+        let filename = panel.staticTexts[name + ".png"]
+        XCTAssertTrue(filename.waitForExistence(timeout: 4))
+        let undo = panel.buttons["toastUndoAction"]
+        XCTAssertTrue(undo.isHittable)
+        XCTAssertLessThanOrEqual(filename.frame.maxX, panel.frame.maxX)
+        let shot = XCTAttachment(screenshot: panel.screenshot())
+        shot.name = "design-safety-long-name"
+        shot.lifetime = .keepAlways
+        add(shot)
+        undo.click()
+        XCTAssertTrue(firstPhotoCell().waitForExistence(timeout: 5))
+        XCTAssertEqual(firstPhotoCell().label, name + ".png")
+    }
+
+    private func renameFixture(_ name: String, captureDialog: Bool) {
         let cell = firstPhotoCell()
         XCTAssertTrue(cell.waitForExistence(timeout: 10))
         cell.rightClick()
@@ -142,8 +192,8 @@ final class ImportTest: BaseUITestCase {
         XCTAssertTrue(field.waitForExistence(timeout: 3))
         field.click()
         field.typeKey("a", modifierFlags: .command)
-        field.typeText("Renamed fixture")
-        captureDesignWindow("rename-one")
+        field.typeText(name)
+        if captureDialog { captureDesignWindow("rename-one") }
         field.typeKey(.return, modifierFlags: [])
         XCTAssertTrue(field.waitForNonExistence(timeout: 3))
         XCTAssertTrue(firstPhotoCell().exists)
@@ -159,7 +209,7 @@ final class FailedImportRecoveryUITest: BaseUITestCase {
         XCTAssertTrue(firstPhotoCell().waitForExistence(timeout: 10))
         let messages = app.buttons["importMessagesButton"]
         messages.click()
-        let summary = app.staticTexts["importMessageSummary"]
+        let summary = app.disclosureTriangles["importFailureDetails"]
         XCTAssertTrue(summary.waitForExistence(timeout: 5))
         let text = summary.label + (summary.value as? String ?? "")
         XCTAssertTrue(text.contains("已导入 1 项") && text.contains("1 项失败"), text)
@@ -183,6 +233,6 @@ final class FailedImportRecoveryUITest: BaseUITestCase {
         XCTAssertEqual(photoCellCount(), 1)
         messages.click()
         XCTAssertTrue(summary.waitForExistence(timeout: 4))
-        XCTAssertEqual(app.staticTexts.matching(identifier: "importMessageSummary").count, 1)
+        XCTAssertEqual(app.disclosureTriangles.matching(identifier: "importFailureDetails").count, 1)
     }
 }

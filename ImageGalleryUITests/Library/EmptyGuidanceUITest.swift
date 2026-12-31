@@ -2,9 +2,12 @@ import XCTest
 
 final class EmptyImportGuidanceUITest: BaseUITestCase {
     func test_importOpensPickerAndCancelKeepsEntry() {
-        let start = app.buttons["导入媒体"]
+        let start = app.buttons["导入文件"]
         XCTAssertTrue(start.waitForExistence(timeout: 6))
         XCTAssertTrue(app.staticTexts["图库中还没有素材"].exists)
+        XCTAssertTrue(app.staticTexts["拖入文件或文件夹，也可按 ⌘O 导入。\n图库保存副本，原文件不变。"].exists)
+        XCTAssertEqual(app.buttons["全部素材"].firstMatch.value as? String, "0")
+        captureDesignWindow("default-empty")
         start.click()
         let cancel = app.buttons["取消"].firstMatch
         XCTAssertTrue(cancel.waitForExistence(timeout: 5))
@@ -44,7 +47,7 @@ final class EmptyResultsGuidanceUITest: BaseUITestCase {
         XCTAssertTrue(app.staticTexts[hint].exists)
         XCTAssertEqual(app.buttons["清除搜索"].firstMatch.exists, search)
         XCTAssertEqual(app.buttons["清除筛选"].firstMatch.exists, filter)
-        XCTAssertFalse(app.buttons["导入媒体"].exists)
+        XCTAssertFalse(app.buttons["导入文件"].exists)
         captureDesignWindow("guidance-" + name)
     }
 

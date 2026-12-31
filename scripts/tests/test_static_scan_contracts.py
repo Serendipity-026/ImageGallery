@@ -821,13 +821,16 @@ class NativeWindowChromeContractTests(unittest.TestCase):
         """
         window = self.window_toolbar_source()
         self.assertIn('id: "library.selectionActions"', window)
-        self.assertIn("NativePhotosToolbarSelectionControls(", window)
-        self.assertIn("control: .info", window)
-        self.assertIn("control: .more", window)
+        self.assertEqual(window.count("NativePhotosToolbarSelectionControls("), 1)
         self.assertNotIn("if selectedCount > 0", window)
         controls = (self.workspace_root / "Toolbar" /
                     "NativePhotosToolbarSelectionControls.swift").read_text(encoding="utf-8")
-        self.assertIn("PhotosToolbarCluster", controls)
+        body = controls.split("var body: some View {", 1)[1].split("@ViewBuilder", 1)[0]
+        self.assertIn("PhotosToolbarCluster", body)
+        self.assertIn('accessibilityIdentifier("libraryToolbarSelectionInfo")', body)
+        self.assertIn('accessibilityIdentifier("libraryToolbarSelectionActions")', body)
+        self.assertNotIn("if ", body)
+        self.assertIn("disabled(!isBatchInfoEnabled)", body)
         # Disable, never unmount, while the selection is empty.
         self.assertIn("disabled(!isEnabled)", controls)
         self.assertNotIn("Text(Copy.toolbarSelectionRequired)", controls)

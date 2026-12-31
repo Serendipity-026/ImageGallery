@@ -183,7 +183,7 @@ struct PhotoInfoInspectorView: View {
                     InspectorSection(title: Copy.inspectorSectionLocation, divided: true, rowSpacing: rowSpacing) {
                         if let photo {
                             inspectorControlRow(label: Copy.inspectorLabelPath) {
-                                FilePathReadout(path: photo.fileURL.path, label: Copy.inspectorLabelPath, identifier: "photoInfoPath")
+                                FilePathReadout(path: photo.fileURL.path, label: Copy.inspectorLabelPath, identifier: "photoInfoPath", startsCollapsed: true)
                                     .font(Typography.panelFieldValue)
                                     .foregroundStyle(Surface.textPrimary)
                             }

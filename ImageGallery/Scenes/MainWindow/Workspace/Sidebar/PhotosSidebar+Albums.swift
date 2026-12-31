@@ -58,11 +58,9 @@ extension PhotosSidebar {
             }
             Menu(Copy.albumMoveToParent) {
                 Button(Copy.albumFolderTopLevel) { onMoveAlbum(folder, nil) }
-                ForEach(folders.filter { canMove(folder, under: $0) }) { parent in
-                    Button(parent.name) {
-                        expandedAlbumFolderIDs.insert(parent.id)
-                        onMoveAlbum(folder, parent.id)
-                    }
+                AlbumMoveDestinations(source: folder, folders: folders) { parent in
+                    expandedAlbumFolderIDs.insert(parent.id)
+                    onMoveAlbum(folder, parent.id)
                 }
             }
             Button { onRenameAlbum(folder) } label: {
@@ -72,16 +70,6 @@ extension PhotosSidebar {
                 Label(Copy.deleteAlbum, systemImage: "trash")
             }
         }
-    }
-
-    func canMove(_ folder: Folder, under candidate: Folder) -> Bool {
-        var current: UUID? = candidate.id
-        var visited: Set<UUID> = []
-        while let id = current {
-            guard visited.insert(id).inserted, id != folder.id else { return false }
-            current = folders.first(where: { $0.id == id })?.parentID
-        }
-        return true
     }
 
     func expansionBinding(for id: UUID) -> Binding<Bool> {
@@ -95,5 +83,43 @@ extension PhotosSidebar {
                 }
             }
         )
+    }
+}
+
+// Resolve candidate ancestry in the menu content, not while constructing
+// every sidebar row. Read parent links once and preserve the displayed order.
+private struct AlbumMoveDestinations: View {
+    let source: Folder
+    let folders: [Folder]
+    let move: (Folder) -> Void
+
+    var body: some View {
+        let _ = PerformanceMetricsRecorder.shared.recordEvent("SidebarMoveMenuBuild")
+        let destinations = SidebarAlbumMovePolicy.destinations(for: source, in: folders)
+        ForEach(destinations) { parent in
+            Button(parent.name) { move(parent) }
+        }
+    }
+}
+
+enum SidebarAlbumMovePolicy {
+    static func destinations(for source: Folder, in folders: [Folder]) -> [Folder] {
+        var parents: [UUID: UUID] = [:]
+        for folder in folders { parents[folder.id] = folder.parentID }
+        var allowed = [source.id: false]
+        return folders.filter { candidate in
+            var current = candidate.id
+            var path = Set<UUID>()
+            while allowed[current] == nil, let parent = parents[current] {
+                guard path.insert(current).inserted else {
+                    allowed[current] = false
+                    break
+                }
+                current = parent
+            }
+            let result = allowed[current] ?? true
+            for id in path { allowed[id] = result }
+            return result
+        }
     }
 }

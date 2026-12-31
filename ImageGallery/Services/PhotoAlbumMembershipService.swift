@@ -18,6 +18,7 @@ enum PhotoAlbumMembershipService {
         albumID: UUID,
         shouldBelong: Bool,
         in container: ModelContainer,
+        inserting newAlbum: Folder? = nil,
         beforeSave: () throws -> Void = {}
     ) throws -> [PhotoAlbumMembershipSnapshot] {
         let context = ModelContext(container)
@@ -27,9 +28,17 @@ enum PhotoAlbumMembershipService {
                 predicate: #Predicate { photoIDs.contains($0.id) }
             ))
             let albums = try context.fetch(FetchDescriptor<Folder>())
-            guard photos.count == photoIDs.count,
-                  let album = albums.first(where: { $0.id == albumID }) else {
-                throw ChangeError.missingRecords
+            guard photos.count == photoIDs.count else { throw ChangeError.missingRecords }
+            let album: Folder
+            if let newAlbum {
+                guard shouldBelong, !photos.isEmpty, photos.allSatisfy({ !$0.isInTrash }),
+                      newAlbum.id == albumID, newAlbum.modelContext == nil,
+                      !albums.contains(where: { $0.id == albumID }) else { throw ChangeError.missingRecords }
+                context.insert(newAlbum)
+                album = newAlbum
+            } else {
+                guard let existing = albums.first(where: { $0.id == albumID }) else { throw ChangeError.missingRecords }
+                album = existing
             }
             let publication = LibraryMutationPublication.Transaction(photos: photos)
             var memberships = try context.fetch(FetchDescriptor<PhotoAlbumMembership>())
@@ -53,30 +62,34 @@ enum PhotoAlbumMembershipService {
     /// Converts the released single-folder relation into additive memberships.
     /// Re-running is idempotent and also removes links whose endpoint vanished.
     static func backfillLegacyAssignments(in context: ModelContext) throws -> BackfillResult {
-        let photos = try context.fetch(FetchDescriptor<Photo>())
-        let albums = try context.fetch(FetchDescriptor<Folder>())
-        let memberships = try context.fetch(FetchDescriptor<PhotoAlbumMembership>())
-        let photoIDs = Set(photos.map(\.id))
-        let albumIDs = Set(albums.map(\.id))
-
-        var byID = Dictionary(uniqueKeysWithValues: memberships.map { ($0.id, $0) })
-        var removedOrphans = 0
-        for membership in memberships
-        where !photoIDs.contains(membership.photoID) || !albumIDs.contains(membership.albumID) {
-            context.delete(membership)
-            byID[membership.id] = nil
-            removedOrphans += 1
+        // Startup must not hold both full SwiftData result sets at once.
+        // Collect only identifiers and defer all edits until both scans succeed.
+        let albumIDs = try Set(context.fetch(FetchDescriptor<Folder>()).lazy.map(\.id))
+        var photoIDs = Set<UUID>()
+        var missing: [String: (photoID: UUID, albumID: UUID)] = [:]
+        try autoreleasepool {
+            try context.enumerate(FetchDescriptor<Photo>(), batchSize: 512) { photo in
+                let id = photo.id
+                photoIDs.insert(id)
+                guard let album = photo.folder?.id else { return }
+                missing[PhotoAlbumMembership.identifier(photoID: id, albumID: album)] = (id, album)
+            }
         }
-
-        var inserted = 0
-        for photo in photos {
-            guard let albumID = photo.folder?.id else { continue }
-            let id = PhotoAlbumMembership.identifier(photoID: photo.id, albumID: albumID)
-            guard byID[id] == nil else { continue }
-            let membership = PhotoAlbumMembership(photoID: photo.id, albumID: albumID)
-            context.insert(membership)
-            byID[id] = membership
-            inserted += 1
+        var orphans: [PhotoAlbumMembership] = []
+        try autoreleasepool {
+            try context.enumerate(FetchDescriptor<PhotoAlbumMembership>(), batchSize: 512) { membership in
+                if photoIDs.contains(membership.photoID), albumIDs.contains(membership.albumID) {
+                    missing.removeValue(forKey: membership.id)
+                } else {
+                    orphans.append(membership)
+                }
+            }
+        }
+        let removedOrphans = orphans.count
+        let inserted = missing.count
+        for orphan in orphans { context.delete(orphan) }
+        for pair in missing.values {
+            context.insert(PhotoAlbumMembership(photoID: pair.photoID, albumID: pair.albumID))
         }
 
         if inserted > 0 || removedOrphans > 0 {
@@ -93,12 +106,11 @@ enum PhotoAlbumMembershipService {
         in context: ModelContext,
         beforeSave: () throws -> Void = {}
     ) throws -> Int {
-        let existing = Set(memberships.map(\.id))
+        var existing = Set(memberships.map(\.id))
         var inserted = 0
         for photo in photos {
             let id = PhotoAlbumMembership.identifier(photoID: photo.id, albumID: album.id)
-            guard !existing.contains(id),
-                  !memberships.contains(where: { $0.id == id }) else { continue }
+            guard existing.insert(id).inserted else { continue }
             let membership = PhotoAlbumMembership(photoID: photo.id, albumID: album.id)
             context.insert(membership)
             memberships.append(membership)

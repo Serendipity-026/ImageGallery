@@ -242,6 +242,7 @@ private struct DuplicateCandidateCard: View {
             let loaded: NSImage?
             switch LibraryMediaKind.candidate(for: url) {
             case .image: loaded = await ImageLoader.loadImageAsync(at: url, maxPixelSize: 360)
+            case .audio: loaded = await AudioThumbnailGenerator.image(at: url, maxPixelSize: 360)
             case .video: loaded = await VideoThumbnailGenerator.image(at: url, maxPixelSize: 360)
             default: loaded = nil
             }

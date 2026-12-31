@@ -49,3 +49,27 @@ struct PhotosSidebarWidthPolicyTests {
         #expect(UserSettings(defaults: defaults).filterInspectorWidth == 320)
     }
 }
+
+@MainActor
+struct SidebarAlbumMovePolicyTests {
+    @Test func preservesOrderAndRejectsDescendantsAndCycles() {
+        let source = Folder(name: "Source")
+        let child = Folder(name: "Child")
+        let grandchild = Folder(name: "Grandchild")
+        let first = Folder(name: "First")
+        let second = Folder(name: "Second")
+        let cycle = Folder(name: "Cycle")
+        let other = Folder(name: "Other")
+        child.parentID = source.id
+        grandchild.parentID = child.id
+        first.parentID = second.id
+        cycle.parentID = other.id
+        other.parentID = cycle.id
+        let folders = [grandchild, first, source, child, cycle, second, other]
+        let result = SidebarAlbumMovePolicy.destinations(for: source, in: folders)
+        #expect(result.map(\.id) == [first.id, second.id])
+        child.parentID = second.id
+        let moved = SidebarAlbumMovePolicy.destinations(for: source, in: folders)
+        #expect(moved.map(\.id) == [grandchild.id, first.id, child.id, second.id])
+    }
+}

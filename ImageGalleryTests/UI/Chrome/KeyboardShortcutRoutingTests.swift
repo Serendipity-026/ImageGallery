@@ -38,10 +38,9 @@ struct KeyboardShortcutRoutingTests {
         #expect(keys.sorted() == ["0", "1", "2", "3", "4", "5"])
     }
 
-    @Test func routesAreOrderedByRating() {
-        // 按 rating 升序排列——Image menu Commands 渲染顺序确定
+    @Test func ratingMenuEndsWithClear() {
         let ratings = RatingShortcuts.routes.map(\.rating)
-        #expect(ratings == [0, 1, 2, 3, 4, 5])
+        #expect(ratings == [1, 2, 3, 4, 5, 0])
     }
 
     @Test func ratingAndZoomCommandShortcutsDoNotConflict() {

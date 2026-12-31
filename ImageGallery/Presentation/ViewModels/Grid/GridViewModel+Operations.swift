@@ -19,7 +19,7 @@ extension GridViewModel {
     func enterImmersive(_ photo: Photo) -> Bool {
         guard visiblePhotos.contains(where: { $0.id == photo.id }) else { return false }
         if LibraryMediaKind.candidate(for: photo.fileURL) == .webLink {
-            selection = selection.selectingSingle(photo.id)
+            if !selection.contains(photo.id) { selection = selection.selectingSingle(photo.id) }
             let opener = ExternalMediaOpener()
             let result = opener.openWebLocation(at: photo.fileURL)
             switch result {
@@ -28,6 +28,9 @@ extension GridViewModel {
                 dependencies.actions.presentError(GalleryError.externalMediaOpenFailed(filename: photo.filename))
                 return false
             }
+        }
+        if immersivePhotoID == nil {
+            viewerReturnSelection = selection.isMultiSelect && selection.contains(photo.id) ? selection : nil
         }
         PerformanceSignposts.viewerRequested()
         keyboardFocusedPhotoID = nil
@@ -40,7 +43,27 @@ extension GridViewModel {
     /// 退出沉浸式查看。
     func exitImmersive() {
         let returningPhotoID = immersivePhotoID
+        let batch = viewerReturnSelection
         immersivePhotoID = nil
+        if let batch {
+            // Recheck visibility after edits, filtering or deletion in Viewer.
+            let remaining = batch.selectedPhotos(in: visiblePhotos)
+            if let first = remaining.first {
+                let ids = Set(remaining.map(\.id))
+                let anchor = returningPhotoID.flatMap { ids.contains($0) ? $0 : nil }
+                    ?? batch.lastSelectedID.flatMap { ids.contains($0) ? $0 : nil }
+                    ?? first.id
+                selection = ids.count == 1 ? .empty.selectingSingle(anchor)
+                    : SelectionState(selectedIDs: ids, lastSelectedID: anchor)
+                keyboardFocusedPhotoID = anchor
+                return
+            }
+            if !visiblePhotos.contains(where: { $0.id == returningPhotoID }) {
+                selection = .empty
+                keyboardFocusedPhotoID = nil
+                return
+            }
+        }
         if let returningPhotoID {
             selection = selection.selectingSingle(returningPhotoID)
             scrollAnchorPhotoID = returningPhotoID.uuidString
@@ -52,9 +75,8 @@ extension GridViewModel {
         }
     }
 
-    /// 从当前单选进入沉浸式查看。
     func enterImmersiveFromSelection() {
-        guard let photo = singleSelectedPhoto else { return }
+        guard let photo = selection.activationTarget(in: visiblePhotos) else { return }
         enterImmersive(photo)
     }
 

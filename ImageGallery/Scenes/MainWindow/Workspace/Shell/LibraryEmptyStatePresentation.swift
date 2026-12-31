@@ -104,7 +104,7 @@ enum LibraryEmptyStateResolver {
             return smartFolderNoResults(name: smartFolderName)
         case .media(let kind):
             return mediaNoResults(kind)
-        case .all, .albums, .tags, .duplicates, .recentlyDeleted, .none:
+        case .diskFolder, .all, .albums, .tags, .duplicates, .recentlyDeleted, .none:
             return .init(
                 icon: IconNames.photoOnRectangleAngled,
                 title: Copy.emptyNoPhotosYet,

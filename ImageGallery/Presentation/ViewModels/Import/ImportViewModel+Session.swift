@@ -25,7 +25,7 @@ extension ImportViewModel {
         WebImageDownloadService.removeTemporaryFiles(in: importSessionSourceURLs.filter { !retained.contains($0) })
         importDuplicateCheck = nil
         pendingImportURLs = []
-        importProgress = ImportProgress(current: 0, total: 0, isImporting: true)
+        sessionState.progress = ImportProgress(phase: .preparing, isImporting: true)
         importSessionSourceURLs = urls
         importSessionStartedAt = .now
         if !preservingDownloadFailures {

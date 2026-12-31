@@ -25,7 +25,7 @@ class WorkflowBaselineCase: BaseUITestCase {
             ("备注", ["photoInfoNoteEditor"]), ("文件名", ["photoInfoRename"]),
             ("文件类型", []), ("素材日期", ["photoCaptureDateEditor", "photoInfoDateSource"]),
             ("尺寸", []), ("比例", []), ("文件大小", []),
-            ("路径", ["photoInfoPath", "photoInfoPathToggle", "photoInfoPathCopy"]),
+            ("路径", ["photoInfoPathToggle", "photoInfoPathCopy"]),
             ("文件夹", ["photoInfoRevealInFinder"])
         ]
         return try rows.compactMap { name, controls in

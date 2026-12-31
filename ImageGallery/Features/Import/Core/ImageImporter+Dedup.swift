@@ -63,6 +63,7 @@ extension ImageImporter {
             return Array(innerBatches[start..<end])
         }
         for outerBatch in outerBatches {
+            if Task.isCancelled { break }
             let batchResults: [(Int, URL?, String?)] = await withTaskGroup(of: (Int, URL?, String?).self) { group in
                 for innerBatch in outerBatch {
                     for index in innerBatch {

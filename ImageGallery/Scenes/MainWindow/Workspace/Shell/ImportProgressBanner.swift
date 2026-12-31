@@ -22,8 +22,15 @@ struct ImportProgressBanner: View {
     }
 }
 
-private extension ImportProgress {
+extension ImportProgress {
     var title: String {
+        if isCancelling { return Copy.importProgressCancelling }
+        switch phase {
+        case .preparing: return Copy.importProgressPreparing
+        case .checkingDuplicates: return String(localized: "importProgressChecking", defaultValue: "正在检查重复文件")
+        case .downloading: return String(localized: "importProgressDownloading", defaultValue: "正在下载文件")
+        case .importing: break
+        }
         guard total > 0 else { return Copy.importProgressPreparing }
         return Copy.importProgressSummary(current: current, total: total)
     }

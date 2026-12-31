@@ -46,6 +46,21 @@ struct ContentViewModelToastQueueTests {
     // MARK: - 已有正确行为 (回归保护)
 
     /// 初始: queue 空, toast dismiss task nil
+    @Test func failedUndoKeepsItsActionUntilTheTargetChanges() throws {
+        let model = Self.isolatedModel()
+        var attempts = 0
+        model.undoManager.registerUndoOnlyResult(description: "edit", undo: { attempts += 1; return false })
+        model.enqueueToast("edited", undoAction: model.undoManager.undoActionForCurrentEntry())
+        let original = try #require(model.toastQueue.first)
+        original.undoAction?()
+        #expect(attempts == 1)
+        #expect(model.toastQueue.first?.id == original.id)
+        model.undoManager.registerUndoOnlyResult(description: "next", undo: { true })
+        #expect(model.toastQueue.isEmpty)
+        original.undoAction?()
+        #expect(model.undoManager.undoDescription == "next")
+    }
+
     @Test func initialStateIsEmpty() {
         let model = Self.isolatedModel()
         #expect(model.toastQueue.isEmpty)

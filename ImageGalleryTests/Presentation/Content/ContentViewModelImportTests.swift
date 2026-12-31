@@ -225,6 +225,9 @@ struct ContentViewModelImportTests {
 
         model.importVM.cancelImport()
 
+        model.importVM.importProgress = ImportProgress(current: 2, total: 2, isImporting: true)
+        #expect(model.importVM.importProgress?.current == 1)
+        #expect(model.importVM.importProgress?.title == Copy.importProgressCancelling)
         #expect(task.isCancelled)
         #expect(model.importVM.currentImportTask != nil)
         #expect(model.importVM.activeImportOperationID == operationID)
@@ -295,6 +298,30 @@ struct ContentViewModelImportTests {
         #expect(!ImportReport(startedAt: .now, entries: [local], isWebImport: true).offersFileReselection)
     }
 
+    @Test func directoryReportListsIndividualOutcomes() async throws {
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: root) }
+        let folder = root.appendingPathComponent("input", isDirectory: true)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        try Data("broken".utf8).write(to: folder.appendingPathComponent("bad.png"))
+        let source = folder.appendingPathComponent("download.png")
+        // Keep the fixture in the test host: reading a Desktop source path can
+        // stall on macOS privacy authorization before the test even starts.
+        let png = try #require(Data(base64Encoded: "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGP4z8AAAAMBAQDJ/pLvAAAAAElFTkSuQmCC"))
+        try png.write(to: source)
+        let container = try ModelContainer(for: Schema(versionedSchema: ImageGalleryCurrentSchema.self), configurations: ModelConfiguration(isStoredInMemoryOnly: true))
+        let dependencies = ImportViewModel.Dependencies(context: .init(modelContext: { container.mainContext }, currentFolder: { nil }), feedback: .disconnected)
+        let model = ImportViewModel(settings: UserSettings(defaults: FakeUserDefaults()), photoStorage: PhotoStorage(rootDirectory: root.appendingPathComponent("library")), dependencies: dependencies)
+        await model.importPhotos(urls: [folder])
+        let report = try #require(model.lastImportReport)
+        #expect(report.entries.count == 2)
+        #expect(report.entries.first { $0.outcome == .imported }?.filename == "download.png")
+        #expect(report.entries.first { $0.outcome == .failed }?.filename == "bad.png")
+        #expect(report.skippedCount == 0)
+        #expect(report.offersFileReselection)
+    }
+
     @Test func mixedWebBatchKeepsSuccessAndFailure() async throws {
         let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
@@ -354,10 +381,11 @@ struct ContentViewModelImportTests {
         }
         model.importWebImages([failed, pending])
         for _ in 0..<500 {
-            if model.importProgress?.current == 2 { break }
+            if model.importProgress?.currentFilename == pending.suggestedFilename { break }
             try await Task.sleep(for: .milliseconds(10))
         }
-        #expect(model.importProgress?.current == 2)
+        #expect(model.importProgress?.phase == .downloading)
+        #expect(model.importProgress?.fraction == 0.5)
         model.cancelImport()
         for _ in 0..<500 {
             if model.currentImportTask == nil { break }

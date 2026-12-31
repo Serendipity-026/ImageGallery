@@ -66,8 +66,9 @@ extension ContentViewModel {
         }
         Task { @MainActor [weak self] in
             defer { PerformanceSignposts.endStartupRecyclePurge(signpost) }
-            await service.purgeExpired(retentionDays: days.rawValue)
-            self?.grid.invalidatePhotoData()
+            if await service.purgeExpired(retentionDays: days.rawValue) > 0 {
+                self?.grid.invalidatePhotoData()
+            }
         }
     }
 }

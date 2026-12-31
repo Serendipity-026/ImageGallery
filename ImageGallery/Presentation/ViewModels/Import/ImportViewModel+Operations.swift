@@ -35,12 +35,18 @@ extension ImportViewModel {
         urls: [URL],
         operationID: UUID
     ) async {
+        guard isCurrentImportOperation(operationID) else { return }
+        importProgress = ImportProgress(phase: .checkingDuplicates, total: urls.count, isImporting: true)
         let check = await ImageImporter.checkDuplicatesAsync(
             newURLs: urls,
             in: modelContext
         ) { [weak self] current, total in
             guard let self, self.isCurrentImportOperation(operationID) else { return }
-            self.importProgress = ImportProgress(current: current, total: total, isImporting: true)
+            let url = current > 0 && current <= urls.count ? urls[current - 1] : nil
+            self.importProgress = ImportProgress(
+                phase: .checkingDuplicates, current: current, total: total, isImporting: true,
+                currentFilename: url.map { self.sessionState.webSources[$0]?.suggestedFilename ?? $0.lastPathComponent }
+            )
         }
         guard isCurrentImportOperation(operationID) else { return }
         guard !Task.isCancelled else {

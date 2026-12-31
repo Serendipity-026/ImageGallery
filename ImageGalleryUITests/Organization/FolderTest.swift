@@ -48,7 +48,7 @@ final class FolderTest: BaseUITestCase {
         XCTAssertFalse(app.buttons["albumOverviewSearchButton"].exists)
         XCTAssertTrue(app.buttons["libraryToolbarSearchButton"].exists)
         app.buttons["albumOverviewCreate"].click()
-        let name = app.textFields["文件夹名称"]
+        let name = app.textFields["项目名称"]
         XCTAssertTrue(name.waitForExistence(timeout: 3))
         let window = app.windows["ImageGallery.MainWindow"]
         let sidebarRow = app.descendants(matching: .any)["sidebar-allPhotos"]
@@ -91,7 +91,7 @@ final class FolderTest: BaseUITestCase {
         XCTAssertTrue(newAlbumItem.waitForExistence(timeout: 3))
         newAlbumItem.click()
 
-        let nameField = app.textFields["文件夹名称"]
+        let nameField = app.textFields["项目名称"]
         XCTAssertTrue(nameField.waitForExistence(timeout: 3))
         nameField.typeText(longName)
         captureDesignWindow("create-album")

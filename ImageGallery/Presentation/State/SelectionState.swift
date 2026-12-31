@@ -77,6 +77,17 @@ extension SelectionState {
 // MARK: - 批量过滤
 
 extension SelectionState {
+    /// Return follows the range anchor, or display order for an unanchored batch.
+    @MainActor
+    func activationTarget(in photos: [Photo]) -> Photo? {
+        if let id = singleSelectedID ?? lastSelectedID,
+           (singleSelectedID == id || contains(id)),
+           let photo = photos.first(where: { $0.id == id }) {
+            return photo
+        }
+        return photos.first { contains($0.id) }
+    }
+
     /// 在 photos 中查找当前选中的 Photo，保持输入顺序
     /// - Parameter photos: 可见图片列表（已按 sort 排好序）
     /// - Returns: photos ∩ selectedIDs（顺序与 photos 一致）

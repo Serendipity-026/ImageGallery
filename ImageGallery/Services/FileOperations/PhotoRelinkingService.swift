@@ -6,7 +6,26 @@ import os
 /// Failure cannot dirty the window context or silently lose the orphan journal.
 @MainActor
 enum PhotoRelinkingService {
-    enum ChangeError: Error { case stalePhoto, changedFile }
+    enum ChangeError: LocalizedError {
+        case stalePhoto, changedFile, incompatibleType
+
+        var errorDescription: String? {
+            switch self {
+            case .stalePhoto: "图库记录已更改或原文件已恢复，请检查后再试。"
+            case .changedFile: "文件在操作期间发生变化，请重新选择。"
+            case .incompatibleType: "所选文件类型与原文件不符，请重新选择。"
+            }
+        }
+    }
+
+    // Preserve the viewer and document format while allowing equivalent
+    // extensions such as .md/.markdown and different image encodings.
+    nonisolated static func acceptsReplacement(for original: URL, candidate: URL) -> Bool {
+        let kind = LibraryMediaKind.viewerKind(for: original)
+        guard LibraryMediaKind.candidate(for: candidate) == kind else { return false }
+        if kind != .document { return true }
+        return DocumentFormat.allCases.contains { $0.matches(original) && $0.matches(candidate) }
+    }
 
     struct Result {
         let photoID: UUID
@@ -57,6 +76,10 @@ enum PhotoRelinkingService {
                 + "." + canonicalExtension.lowercased()
         } else {
             filename = sourceURL.lastPathComponent
+        }
+        let validatedURL = sourceURL.deletingLastPathComponent().appendingPathComponent(filename)
+        guard acceptsReplacement(for: expectedURL, candidate: validatedURL) else {
+            throw ChangeError.incompatibleType
         }
         // Book the journaled destination only after the final name is known.
         let destination = try storage.makeImportDestination(

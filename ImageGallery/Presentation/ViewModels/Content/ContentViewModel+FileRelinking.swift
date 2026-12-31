@@ -15,14 +15,21 @@ extension ContentViewModel {
     func relinkUnavailablePhoto(_ photo: Photo) {
         guard isPhotoFileUnavailable(photo) else { return }
         let panel = NSOpenPanel()
-        panel.message = Copy.relinkPanelMessage
+        panel.message = "\(Copy.relinkPanelMessage) · \(photo.filename)"
         panel.prompt = Copy.relinkPanelPrompt
         panel.canChooseFiles = true
         panel.canChooseDirectories = false
         panel.allowsMultipleSelection = false
-        // Match the picker to the photo's media kind: a video cannot be
-        // replaced by an image, and vice versa.
-        panel.allowedContentTypes = LibraryMediaKind.candidate(for: photo.fileURL) == .image ? [.image] : []
+        if LibraryMediaKind.viewerKind(for: photo.fileURL) == .image {
+            panel.allowedContentTypes = [.image]
+        } else {
+            panel.allowedContentTypes = ImageImporter.supportedFileExtensions.sorted().compactMap { ext in
+                let candidate = photo.fileURL.deletingPathExtension().appendingPathExtension(ext)
+                guard PhotoRelinkingService.acceptsReplacement(for: photo.fileURL, candidate: candidate)
+                else { return nil }
+                return UTType(filenameExtension: ext)
+            }
+        }
         guard panel.runModal() == .OK, let sourceURL = panel.url else { return }
 
         Task { @MainActor [weak self] in

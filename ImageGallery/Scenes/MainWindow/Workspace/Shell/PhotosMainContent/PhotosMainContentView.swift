@@ -22,6 +22,7 @@ struct PhotosMainContentView: View {
     @Binding var showingSearch: Bool
     @Binding var isSearchFocused: Bool
     @FocusState var isCreationFocused: Bool
+    @State var newProjectMembers: Set<UUID> = []
     @Environment(\.accessibilityReduceMotion) private var environmentReduceMotion
     var reduceMotion: Bool { environmentReduceMotion || reduceMotionOverride }
 
@@ -40,6 +41,7 @@ struct PhotosMainContentView: View {
     @State private var showingRename = false
     @State var isSearchComposing = false
     @State var selectedSuggestionID: String?
+    @State private var playbackSound = PlaybackSoundSettings()
     @State var readingSession = DocumentReadingSession()
     @State var sharedTransition = PhotoViewerTransitionState()
     @State var sharedTransitionTask: Task<Void, Never>?
@@ -70,6 +72,7 @@ struct PhotosMainContentView: View {
                 }
                 .environment(sharedTransition)
                 .environment(readingSession)
+                .environment(playbackSound)
         }
         .sheet(isPresented: $showingRename, onDismiss: { renameTarget = nil }) {
             AppTextEntryDialog(
@@ -98,7 +101,7 @@ struct PhotosMainContentView: View {
         #if DEBUG
         .overlay(alignment: .bottomTrailing) {
             if AppRuntimeEnvironment.isUITesting() {
-                Text(verbatim: "source=\(sharedTransition.source != nil),destination=\(sharedTransition.hasDestination),overlay=\(sharedTransition.uiTestOverlayRendered),frame=\(sharedTransition.uiTestSawIntermediateFrame),reverse=\(sharedTransition.uiTestReverseStarted),generation=\(sharedTransition.generation),returning=\(sharedTransition.isReversing),moving=\(flightProgress > 0 && flightProgress < 1),pastHalf=\(flightProgress > 0.5),visible=\(overlayOpacity > 0),resumed=\(sharedTransition.uiTestResumed),captured=\(sharedTransition.uiTestDocumentCaptured),painted=\(sharedTransition.documentPainted),pdfReuse=\(sharedTransition.uiTestReusedPDF)")
+                Text(verbatim: "source=\(sharedTransition.source != nil),destination=\(sharedTransition.hasDestination),overlay=\(sharedTransition.uiTestOverlayRendered),frame=\(sharedTransition.uiTestSawIntermediateFrame),reverse=\(sharedTransition.uiTestReverseStarted),generation=\(sharedTransition.generation),returning=\(sharedTransition.isReversing),moving=\(flightProgress > 0 && flightProgress < 1),pastHalf=\(flightProgress > 0.5),visible=\(overlayOpacity > 0),resumed=\(sharedTransition.uiTestResumed),captured=\(sharedTransition.uiTestDocumentCaptured),painted=\(sharedTransition.documentPainted),pdfReuse=\(sharedTransition.uiTestReusedPDF),sharp=\(sharedTransition.openingPaper != nil),sharpLanding=\(sharedTransition.uiTestSharpAtLanding)")
                     .font(.system(size: 1))
                     .opacity(0.01)
                     .accessibilityIdentifier("uiTestSharedTransitionState")
@@ -120,10 +123,18 @@ struct PhotosMainContentView: View {
             }
         }
         .onChange(of: model.grid.showingNewFolderAlert) { _, isPresented in
-            if isPresented { isSearchFocused = false; showingSearch = false; isCreationFocused = true }
+            newProjectMembers = []
+            if isPresented {
+                isSearchFocused = false
+                showingSearch = false
+                isCreationFocused = true
+            } else {
+                restoreBrowsingFocusAfterCreation()
+            }
         }
         .onChange(of: model.grid.showingNewTagAlert) { _, isPresented in
             if isPresented { isSearchFocused = false; showingSearch = false; isCreationFocused = true }
+            else { restoreBrowsingFocusAfterCreation() }
         }
         .onChange(of: model.grid.immersivePhotoID) { _, photoID in
             // 翻页或点胶片带：上一张的飞行图必须立刻退场，否则会盖在新照片上。
@@ -139,8 +150,14 @@ struct PhotosMainContentView: View {
         }
         .onAppear {
             restoreBrowsingAnchorIfNeeded()
+            if PerformanceMetricsRecorder.shared.beginMemorySession() {
+                Task { await runMemorySession() }
+            }
         }
-        .onChange(of: model.sidebarSelection) { _, newSelection in
+        .onChange(of: model.sidebarSelection) { oldSelection, newSelection in
+            if let pending = model.grid.pendingGridAnchor {
+                storeBrowsingAnchor(pending, for: oldSelection)
+            }
             restoreBrowsingAnchor(for: newSelection)
             // 反向飞行途中换了侧栏：那一格已经被别的照片占据，继续飞过去
             // 会落在别人身上。
@@ -154,12 +171,14 @@ struct PhotosMainContentView: View {
             guard let id = model.grid.selection.singleSelectedID,
                   let photo = model.grid.visiblePhotos.first(where: { $0.id == id }) else { return }
             let url = photo.fileURL
+            guard ImageLoader.shouldPrefetchImage(url) else { return }
             try? await Task.sleep(nanoseconds: 250_000_000)
             guard !Task.isCancelled else { return }
             _ = await ImageLoader.loadImageAsync(at: url,
                 maxPixelSize: PhotoViewerImageRequest.maxPixelSize, priority: .prefetch)
         }
-        .onChange(of: model.grid.scrollAnchorPhotoID) { _, newValue in
+        .onDisappear { model.grid.publishGridScroll() }
+        .onChange(of: model.grid.publishedScrollAnchor) { _, newValue in
             guard let newValue else { return }
             storeBrowsingAnchor(newValue, for: model.sidebarSelection)
         }
@@ -307,9 +326,7 @@ struct PhotosMainContentView: View {
                 onClearSearch: { model.grid.setSearchTextImmediately("") },
                 onOpenAlbum: { model.sidebarSelection = .folder($0) },
                 onCreateAlbum: {
-                    model.grid.newFolderName = ""
-                    model.grid.newFolderParentID = nil
-                    model.grid.showingNewFolderAlert = true
+                    model.grid.beginProjectCreation()
                 },
                 onRenameAlbum: { model.prepareRenameFolder($0) }
             )

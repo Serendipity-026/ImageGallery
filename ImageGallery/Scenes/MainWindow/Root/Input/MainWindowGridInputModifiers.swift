@@ -10,15 +10,16 @@ import SwiftUI
 
 extension View {
     func gridInputHandling(
-        actions: MainWindowInputActions
+        actions: MainWindowInputActions,
+        browsingDisk: Bool
     ) -> some View {
         self
-            .onDeleteCommand(perform: actions.delete)
+            .onDeleteCommand(perform: browsingDisk ? nil : actions.delete)
             // Participate in the AppKit responder chain instead of installing
             // global hidden-button shortcuts. NSTextView handles these first
             // while editing; the photo surface handles them when it has focus.
-            .onCommand(#selector(NSText.copy(_:)), perform: actions.copy)
-            .onCommand(#selector(NSText.selectAll(_:)), perform: actions.selectAll)
+            .onCommand(#selector(NSText.copy(_:)), perform: browsingDisk ? nil : actions.copy)
+            .onCommand(#selector(NSText.selectAll(_:)), perform: browsingDisk ? nil : actions.selectAll)
             .focusable()
             .onKeyPress(.leftArrow) { MainWindowGridKeyDispatch.move(.left, actions: actions) }
             .onKeyPress(.rightArrow) { MainWindowGridKeyDispatch.move(.right, actions: actions) }
@@ -28,11 +29,11 @@ extension View {
             // gone, so claim the key here and do nothing: letting it fall
             // through would end in AppKit's unhandled-key alert.
             .onKeyPress(.space) {
-                guard !MainWindowKeyboardFocusPolicy.isTextInputActive else { return .ignored }
+                guard !browsingDisk, !MainWindowKeyboardFocusPolicy.isTextInputActive else { return .ignored }
                 return .handled
             }
             .onKeyPress(.return) {
-                guard !MainWindowKeyboardFocusPolicy.isTextInputActive else { return .ignored }
+                guard !browsingDisk, !MainWindowKeyboardFocusPolicy.isTextInputActive else { return .ignored }
                 guard actions.hasSelection else { return .ignored }
                 actions.returnKey()
                 return .handled
