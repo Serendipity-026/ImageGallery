@@ -57,6 +57,41 @@ enum PhotoViewerTransitionGeometry {
         return container.intersects(source)
     }
 
+    /// Preserve the list's centered square crop at the source, then reveal
+    /// the page from the top. Interpolate image bounds, not fit/fill scales
+    /// computed from a changing aspect ratio.
+    static func pageFrame(image: CGSize, source: CGSize, target: CGSize, fillsSource: Bool, progress: CGFloat) -> CGRect {
+        let w = max(1, image.width)
+        let h = max(1, image.height)
+        let start = fillsSource ? max(source.width / w, source.height / h) : min(source.width / w, source.height / h)
+        let end = max(target.width / w, target.height / h)
+        let from = CGRect(x: (source.width - w * start) / 2, y: (source.height - h * start) / 2,
+                          width: w * start, height: h * start)
+        let to = CGRect(x: (target.width - w * end) / 2, y: 0, width: w * end, height: h * end)
+        return lerp(from, to, progress)
+    }
+
+    // Start at the cell's exact crop. Before blending in the viewport,
+    // make both layers cover the moving clip, including its bottom edge.
+    static func openingFrame(cover: CGRect, landed: CGRect, target: CGSize,
+                             clip: CGSize, progress: CGFloat) -> CGRect {
+        let factor = max(clip.width / max(1, target.width), clip.height / max(1, target.height))
+        let filled = CGRect(x: (clip.width - landed.width * factor) / 2, y: 0,
+                            width: landed.width * factor, height: landed.height * factor)
+        return lerp(cover, filled, MotionTiming.easedProgress(elapsed: progress, duration: 0.28))
+    }
+
+    // The PDF viewport includes gutters. Map the measured page, rather
+    // than the whole PDFView, onto the flying rectangle without stretching.
+    static func previewFrame(viewport: CGRect, page: CGRect, cover: CGRect, landedCover: CGRect) -> CGRect {
+        // The outer clip changes aspect during flight. Follow the full
+        // paper's transform so text and edges coincide throughout the blend.
+        let scale = cover.width / max(1, landedCover.width)
+        return CGRect(x: cover.midX + (viewport.minX - page.midX) * scale,
+                      y: cover.minY + (viewport.minY - page.minY) * scale,
+                      width: viewport.width * scale, height: viewport.height * scale)
+    }
+
     /// 线性插值两个矩形。飞行进度由覆盖层自己的 @State 承载，
     /// 每帧按这个函数算出当前 rect，交给 SwiftUI 渲染。
     static func lerp(_ a: CGRect, _ b: CGRect, _ t: CGFloat) -> CGRect {
@@ -132,6 +167,40 @@ final class PhotoViewerTransitionState {
     /// 用于判断查看器是否就绪，并在返回时提供清晰的起始画面。
     private(set) var destinationImage: NSImage?
     @ObservationIgnored private var documentSnapshot: (@MainActor () -> NSImage?)?
+    struct OpeningPaper {
+        let image: NSImage
+        let viewport: CGRect
+        let page: CGRect
+        let preparedAt = ContinuousClock.now
+
+        func opacity(progress: CGFloat) -> Double {
+            // Late PDF rasterization cannot suddenly replace the cover.
+            let elapsed = preparedAt.duration(to: .now)
+            let age = Double(elapsed.components.seconds) + Double(elapsed.components.attoseconds) / 1e18
+            return min(MotionTiming.easedProgress(elapsed: age, duration: 0.08),
+                       MotionTiming.easedProgress(elapsed: progress - 0.28, duration: 0.32))
+        }
+    }
+
+    private(set) var openingPaper: OpeningPaper?
+    var needsOpeningPaper: Bool {
+        isFlying && !isReversing && cropsDocument && resumedPaper == nil && openingPaper == nil
+    }
+
+    func offerOpeningPaper(_ image: NSImage, viewport: CGRect, id: UUID, generation: Int) {
+        guard needsOpeningPaper, self.generation == generation, source?.photoID == id,
+              snapshotViewport == viewport, let page = destinationGlobalRect,
+              viewport.width > 1, viewport.height > 1, page.intersects(viewport) else { return }
+        openingPaper = OpeningPaper(image: image, viewport: viewport, page: page)
+    }
+
+    // Keep the reader slice separate from the original list/grid cover.
+    // Reversing direction must preserve both crops and their blend.
+    private var resumedPaper: NSImage?
+    var usesPaperSnapshot: Bool {
+        resumedPaper != nil || (isReversing && snapshotViewport != nil && destinationImage != nil)
+    }
+    private(set) var coveredPaperID: UUID?
     var documentSnapshotAvailable: Bool { documentSnapshot != nil }
     private(set) var cropsDocument = false
     private var snapshotViewport: CGRect?
@@ -147,8 +216,9 @@ final class PhotoViewerTransitionState {
         guard source?.photoID == photoID, !isReversing, !isDissolving else { return }
         publishDestination(rect, image: nil, photoID: photoID)
         documentSnapshot = snapshot
+        if snapshotViewport != viewport { openingPaper = nil }
         snapshotViewport = viewport
-        cropsDocument = viewport != nil
+        cropsDocument = viewport != nil && resumedPaper == nil
     }
 
     private(set) var destinationLoadFailed = false
@@ -169,6 +239,7 @@ final class PhotoViewerTransitionState {
     private(set) var uiTestOverlayRendered = false
     private(set) var uiTestSawIntermediateFrame = false
     var uiTestReusedPDF = false
+    private(set) var uiTestSharpAtLanding = false
     private(set) var uiTestDocumentCaptured = false
     private(set) var uiTestReverseStarted = false
     private(set) var uiTestResumed = false
@@ -200,20 +271,35 @@ final class PhotoViewerTransitionState {
     /// 反向（大图 → 缩略图）与原地淡出必须用最终图：反向起点就是终点（大图），
     /// 覆盖层得先画出那张清晰的图再缩小，否则缩略图放大到满屏又缩回去，全程糊。
     var displayedImage: NSImage? {
-        (isDissolving || (isReversing && !reverseUsesThumbnail))
+        if let resumedPaper { return resumedPaper }
+        return (isDissolving || (isReversing && !reverseUsesThumbnail))
             ? (destinationImage ?? source?.image) : source?.image
     }
 
+    // The returning paper is the only visible copy until it lands. Never
+    // retain an AppKit cell while the collection is free to recycle it.
+    @ObservationIgnored private weak var coveredCanvas: NSView?
+
+    private func revealCanvas() {
+        coveredCanvas?.alphaValue = 1
+        coveredCanvas = nil
+        coveredPaperID = nil
+    }
+
     func begin(_ source: PhotoViewerTransitionSource) {
+        revealCanvas()
         #if DEBUG
         uiTestOverlayRendered = false
         uiTestSawIntermediateFrame = false
         uiTestReusedPDF = false
+        uiTestSharpAtLanding = false
         uiTestDocumentCaptured = false
         uiTestReverseStarted = false
         uiTestResumed = false
         #endif
         self.source = source
+        openingPaper = nil
+        resumedPaper = nil
         destinationGlobalRect = nil
         destinationImage = nil
         documentPainted = false
@@ -233,10 +319,15 @@ final class PhotoViewerTransitionState {
     func resumeOpening(photoID: UUID) -> Bool {
         guard isReversing, let source, source.photoID == photoID,
               let rect = destinationGlobalRect, let image = displayedImage else { return false }
-        begin(PhotoViewerTransitionSource(
-            photoID: photoID, image: image, screenRect: source.screenRect,
-            cornerRadius: source.cornerRadius, fillsFrame: source.fillsFrame
-        ))
+        if usesPaperSnapshot {
+            begin(source)
+            resumedPaper = image
+        } else {
+            begin(PhotoViewerTransitionSource(
+                photoID: photoID, image: image, screenRect: source.screenRect,
+                cornerRadius: source.cornerRadius, fillsFrame: source.fillsFrame
+            ))
+        }
         destinationGlobalRect = rect
         #if DEBUG
         uiTestResumed = true
@@ -246,7 +337,7 @@ final class PhotoViewerTransitionState {
 
     /// 关闭：让仍在覆盖层上的那张图飞回它来的缩略图。
     /// 只有两端都量过（进得来）才反向，否则直接淡出。
-    func reverse() {
+    func reverse(hiding canvas: NSView? = nil) {
         guard source != nil, destinationGlobalRect != nil else { return }
         #if DEBUG
         if AppRuntimeEnvironment.isUITesting() { uiTestReverseStarted = true }
@@ -254,6 +345,7 @@ final class PhotoViewerTransitionState {
         // 反向缩放由宿主手动逐帧驱动（flightProgress 1→0），这里只置位意图。
         // 覆盖层的可见度和不透明度由宿主的 @State（overlayOpacity）控制。
         if !isFlying, let image = documentSnapshot?() {
+            resumedPaper = nil
             destinationImage = image
             destinationGlobalRect = snapshotViewport ?? destinationGlobalRect
             cropsDocument = false
@@ -263,6 +355,11 @@ final class PhotoViewerTransitionState {
         }
         reverseUsesThumbnail = isFlying
         isReversing = true
+        if usesPaperSnapshot || (isFlying && cropsDocument) {
+            coveredPaperID = source?.photoID
+            coveredCanvas = canvas
+            canvas?.alphaValue = 0
+        }
     }
 
     /// 没有可用落点时退出（缩略图已经滚出可见区、照片被删掉、或者换了照片）：
@@ -317,6 +414,7 @@ final class PhotoViewerTransitionState {
     }
 
     func finish() {
+        revealCanvas()
         // 只结束飞行（查看器恢复可交互）。交叉淡化的不透明度由宿主的
         // @State（overlayOpacity / viewerOpacity）手动逐帧驱动。
         isFlying = false
@@ -327,6 +425,9 @@ final class PhotoViewerTransitionState {
     /// 之前在这里把几何一起清掉，导致 `hasDestination` 永远是 false，
     /// 反向飞行从来没有真正跑起来过。
     func settle() {
+        revealCanvas()
+        openingPaper = nil
+        resumedPaper = nil
         isReversing = false
         isDissolving = false
         isFlying = false
@@ -384,59 +485,100 @@ struct PhotoViewerSharedTransitionOverlay: View {
                 let target = state.destinationGlobalRect.map {
                     PhotoViewerTransitionGeometry.localRect(forGlobal: $0, origin: origin)
                 } ?? start
-                let t = min(max(flightProgress, 0), 1)
-                let rect = PhotoViewerTransitionGeometry.lerp(start, target, t)
-                let cornerRadius = source.cornerRadius * (1 - t)
-                // PDF 首屏按实际可见区域由顶部裁切。返回时先保留当前阅读画面。
-                let image = state.displayedImage ?? source.image
-                let imageSize = image.size
-                let fitScale = min(rect.width / max(imageSize.width, 1), rect.height / max(imageSize.height, 1))
-                let fillScale = max(rect.width / max(imageSize.width, 1), rect.height / max(imageSize.height, 1))
-                let initialScale = source.fillsFrame ? fillScale : fitScale
-                let finalScale = state.cropsDocument ? fillScale : fitScale
-                let scale = initialScale + (finalScale - initialScale) * t
-
-                let returningPage = state.isReversing && state.destinationImage != nil && state.documentSnapshotAvailable
-                Image(nsImage: image)
-                    .resizable()
-                    // 与查看器一致：等比缩放（fit）。fill 会在飞行途中把图
-                    // 放大裁切——两端 rect 都是图片比例，但线性插值的中间帧
-                    // 比例会偏离，fill 就裁掉边缘；落位时查看器是 fit 的完整
-                    // 图，边缘内容突然多出来，读作「闪」。fit 全程不裁切。
-                    .interpolation(.high)
-                    .frame(width: max(imageSize.width * scale, 0), height: max(imageSize.height * scale, 0))
-                    .frame(width: max(rect.width, 0), height: max(rect.height, 0),
-                           alignment: state.cropsDocument ? .top : .center)
-                    .overlay {
-                        if returningPage {
-                            Image(nsImage: source.image)
-                                .resizable()
-                                .scaledToFit()
-                                .opacity(min(1, max(0, 1 - t * 3)))
-                        }
-                    }
-                    .clipShape(
-                        RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
-                    )
-                    .position(x: rect.midX, y: rect.midY)
-                    .opacity(overlayOpacity)
-                    #if DEBUG
-                    .onChange(of: state.generation, initial: true) { _, _ in
-                        if AppRuntimeEnvironment.isUITesting() {
-                            state.uiTestMarkOverlayRendered()
-                        }
-                    }
-                    #endif
-                    // 不挂 .animation：flightProgress 和 overlayOpacity 都由宿主
-                    // 手动逐帧驱动（driveProgress），这里只做纯渲染。隐式动画
-                    // （withAnimation / .animation(value:)）在 @Observable + 跨层
-                    // 结构里多次失效（值直接落位、跨事务不插值），是历次「闪」的
-                    // 根源，全部弃用。
+                flight(source: source, start: start, target: target)
             }
         }
         .background(ScreenRectReader { containerScreenRect = $0 })
         .allowsHitTesting(false)
         .accessibilityHidden(true)
+    }
+
+    // Keep the actual drawing path testable without a live NSWindow.
+    func flight(source: PhotoViewerTransitionSource, start: CGRect, target: CGRect) -> some View {
+        let t = min(max(flightProgress, 0), 1)
+        let rect = PhotoViewerTransitionGeometry.lerp(start, target, t)
+        let cornerRadius = source.cornerRadius * (1 - t)
+        // PDF 首屏按实际可见区域由顶部裁切。返回时先保留当前阅读画面。
+        let image = state.displayedImage ?? source.image
+        let imageSize = image.size
+        let fitScale = min(rect.width / max(imageSize.width, 1), rect.height / max(imageSize.height, 1))
+        let fillScale = max(rect.width / max(imageSize.width, 1), rect.height / max(imageSize.height, 1))
+        let initialScale = source.fillsFrame ? fillScale : fitScale
+        let scale = state.usesPaperSnapshot ? fillScale : initialScale + (fitScale - initialScale) * t
+        let page = state.cropsDocument || state.usesPaperSnapshot
+            ? PhotoViewerTransitionGeometry.pageFrame(image: source.image.size, source: start.size,
+                                                       target: target.size, fillsSource: source.fillsFrame, progress: t)
+            : nil
+        let landed = PhotoViewerTransitionGeometry.pageFrame(image: source.image.size,
+            source: start.size, target: target.size, fillsSource: source.fillsFrame, progress: 1)
+        let opening = state.cropsDocument ? page.map {
+            PhotoViewerTransitionGeometry.openingFrame(cover: $0, landed: landed,
+                target: target.size, clip: rect.size, progress: t)
+        } : nil
+        let returning = state.usesPaperSnapshot ||
+            (state.isReversing && state.destinationImage != nil && state.documentSnapshotAvailable)
+        return Image(nsImage: image)
+            .resizable()
+            .interpolation(.high)
+            .frame(width: opening?.width ?? max(imageSize.width * scale, 0),
+                   height: opening?.height ?? max(imageSize.height * scale, 0))
+            .offset(y: opening?.minY ?? 0)
+            .frame(width: max(rect.width, 0), height: max(rect.height, 0),
+                   alignment: opening == nil ? .center : .top)
+            .overlay {
+                if let preview = state.openingPaper, let opening {
+                    let frame = PhotoViewerTransitionGeometry.previewFrame(viewport: preview.viewport,
+                        page: preview.page, cover: opening, landedCover: landed)
+                    // Exclude PDFKit's margins and any neighboring page.
+                    let paper = PhotoViewerTransitionGeometry.previewFrame(viewport: preview.page,
+                        page: preview.page, cover: opening, landedCover: landed)
+                    Image(nsImage: preview.image)
+                        .resizable()
+                        .interpolation(.high)
+                        .frame(width: frame.width, height: frame.height)
+                        .offset(x: frame.minX - paper.minX, y: frame.minY - paper.minY)
+                        .frame(width: paper.width, height: paper.height, alignment: .topLeading)
+                        .clipped()
+                        .position(x: paper.midX, y: paper.midY)
+                        .opacity(preview.opacity(progress: t))
+                } else if returning {
+                    if let page {
+                        // The last part of the flight is the exact library cover.
+                        Image(nsImage: source.image)
+                            .resizable()
+                            .interpolation(.high)
+                            .frame(width: page.width, height: page.height)
+                            .position(x: page.midX, y: page.midY)
+                            .opacity(min(1, max(0, (0.45 - t) / 0.35)))
+                    } else {
+                        Image(nsImage: source.image)
+                            .resizable()
+                            .scaledToFit()
+                            .opacity(min(1, max(0, 1 - t * 3)))
+                    }
+                }
+            }
+            .clipShape(
+                RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
+            )
+            // Fade the finished flight as one surface. Applying the fade
+            // independently lets the hidden cover (or returning page)
+            // bleed through at half opacity even when both endpoints match.
+            .compositingGroup()
+            .position(x: rect.midX, y: rect.midY)
+            .opacity(overlayOpacity)
+            #if DEBUG
+            .onChange(of: state.generation, initial: true) { _, _ in
+                if AppRuntimeEnvironment.isUITesting() {
+                    state.uiTestMarkOverlayRendered()
+                }
+            }
+            #endif
+            // 不挂 .animation：flightProgress 和 overlayOpacity 都由宿主
+            // 手动逐帧驱动（driveProgress），这里只做纯渲染。隐式动画
+            // （withAnimation / .animation(value:)）在 @Observable + 跨层
+            // 结构里多次失效（值直接落位、跨事务不插值），是历次「闪」的
+            // 根源，全部弃用。
     }
 }
 
@@ -448,6 +590,9 @@ extension PhotoViewerTransitionState {
 
     func uiTestRecordFrame(_ progress: CGFloat) {
         if progress > 0 && progress < 1 { uiTestSawIntermediateFrame = true }
+        if progress == 1 {
+            uiTestSharpAtLanding = (openingPaper?.opacity(progress: progress) ?? 0) >= 0.95
+        }
     }
 }
 #endif

@@ -6,7 +6,7 @@
 //
 //  Quick Look renders one page into a frame and owns its own page chrome.
 //  A PDF is a document you read through, so .pdf opens in PDFKit here: the
-//  same dark viewer canvas, a centered page column with paper shadows, and
+//  same dark viewer canvas, a centered page column with quiet page breaks, and
 //  continuous vertical scrolling. The page counter is viewer chrome, laid out
 //  bottom-center next to the photo item counter, so the canvas itself stays a
 //  pure reading surface.
@@ -51,7 +51,7 @@ struct PDFDocumentCanvas: View {
     /// Paper margins around the page column. The bottom margin keeps the page
     /// clear of the viewer's bottom chrome (page counter, filmstrip), matching
     /// the paper canvas used by other document formats.
-    private let columnInsets = EdgeInsets(top: 24, leading: 40, bottom: 56, trailing: 40)
+    private let columnInsets = EdgeInsets(top: 24, leading: 40, bottom: 64, trailing: 40)
 
     var body: some View {
         GeometryReader { proxy in
@@ -81,7 +81,8 @@ struct PDFDocumentCanvas: View {
                 }
                 if let photoID { DocumentPaintReporter(photoID: photoID) }
             }
-            .frame(width: max(proxy.size.width, 1), height: max(proxy.size.height, 1))
+            .padding(.top, columnInsets.top)
+            .frame(width: max(proxy.size.width, 1), height: max(proxy.size.height, 1), alignment: .top)
         }
         .background(Surface.contentCanvas)
         .accessibilityElement(children: .contain)
@@ -98,20 +99,27 @@ struct PDFDocumentView: NSViewRepresentable {
 
     func makeNSView(context: Context) -> PDFView {
         let view = PDFView()
+        Self.configure(view)
+        context.coordinator.session = session
+        context.coordinator.attach(to: view)
+        context.coordinator.load(url, in: view)
+        return view
+    }
+
+    static func configure(_ view: PDFView) {
         view.displayBox = .mediaBox
         view.autoScales = true
         view.displayMode = .singlePageContinuous
         view.displayDirection = .vertical
         view.displaysPageBreaks = true
         view.displaysAsBook = false
-        view.pageShadowsEnabled = true
+        // PDFKit scales these page-space margins with the document.
+        view.pageBreakMargins = NSEdgeInsets(top: Spacing.xsPlus, left: Spacing.xs,
+                                             bottom: Spacing.xsPlus, right: Spacing.xs)
+        view.pageShadowsEnabled = false
         // Match the viewer matte so the reading surface is one continuous
         // background around the paper, not a white PDF rectangle in a window.
         view.backgroundColor = Surface.contentCanvasNSColor
-        context.coordinator.session = session
-        context.coordinator.attach(to: view)
-        context.coordinator.load(url, in: view)
-        return view
     }
 
     func updateNSView(_ nsView: PDFView, context: Context) {
@@ -138,11 +146,14 @@ struct PDFDocumentView: NSViewRepresentable {
         private var restoring: Task<Void, Never>?
         private weak var pdfView: PDFView?
         private var loadedURL: URL?
-        private var loadGeneration = 0
         private weak var clip: NSClipView?
         private var preparation: Task<Void, Never>?
+        private var prepareAfter: ContinuousClock.Instant?
+        private var pendingReport: Task<Void, Never>?
+        private var lastPosition: PDFPagePosition?
         private var prepared: (PDFViewport, NSImage)?
         private var measurement: Task<Void, Never>?
+        private var offerPreview: ((NSImage) -> Void)?
         private var measuredViewport: CGRect?
         private var measuredGeneration: Int?
 
@@ -152,19 +163,22 @@ struct PDFDocumentView: NSViewRepresentable {
                   measuredViewport != viewport || measuredGeneration != transition.generation else { return }
             measurement?.cancel()
             measuredViewport = viewport
-            measuredGeneration = transition.generation
+            let generation = transition.generation
+            measuredGeneration = generation
             measurement = Task { @MainActor [weak self, weak transition] in
+                // A restored page can be far from page one. Wait for PDFKit to
+                // navigate before committing the immutable opening endpoint.
+                await self?.restoring?.value
                 // PDFKit finishes fitting the page after SwiftUI assigns the view's bounds.
                 for _ in 0..<24 {
                     await Task.yield()
                     guard !Task.isCancelled, let view = self?.pdfView, let transition,
-                          transition.source?.photoID == photoID else { return }
+                          transition.generation == generation, transition.source?.photoID == photoID else { return }
                     guard let document = view.document, !document.isLocked, document.pageCount > 0 else {
                         transition.markDestinationLoadFailed(photoID: photoID)
                         return
                     }
-                    if let frame = Self.firstPageFrame(view, viewport: viewport) ?? (transition.isFlying ? nil : viewport) {
-                        self?.observeViewport(view)
+                    if let frame = Self.visiblePageFrame(view, viewport: viewport) ?? (transition.isFlying ? nil : viewport) {
                         transition.publishDocument(frame, photoID: photoID, viewport: viewport) { [weak view, weak self, weak transition] in
                             guard let view, let self, let layout = PDFViewport(view) else { return nil }
                             if let prepared, prepared.0 == layout {
@@ -176,6 +190,14 @@ struct PDFDocumentView: NSViewRepresentable {
                             // Closing during a scroll must never reuse another page.
                             guard let image = layout.render(document: view.document?.documentRef) else { return nil }
                             return NSImage(cgImage: image, size: layout.size)
+                        }
+                        self?.observeViewport(view)
+                        if transition.needsOpeningPaper {
+                            self?.offerPreview = { [weak transition] image in
+                                transition?.offerOpeningPaper(image, viewport: viewport,
+                                                              id: photoID, generation: generation)
+                            }
+                            self?.prepareAfter = .now
                         }
                         return
                     }
@@ -199,42 +221,62 @@ struct PDFDocumentView: NSViewRepresentable {
         }
 
         @objc private func schedulePreparation() {
-            preparation?.cancel()
+            // A continuous gesture moves one deadline. Never overlap expensive
+            // vector draws when the user pauses briefly and scrolls again.
+            prepareAfter = .now + .milliseconds(160)
+            guard preparation == nil else { return }
             preparation = Task { @MainActor [weak self] in
-                do { try await Task.sleep(for: .milliseconds(160)) } catch { return }
-                guard let url = self?.loadedURL, let view = self?.pdfView,
-                      let layout = PDFViewport(view), self?.prepared?.0 != layout else { return }
-                // Open a separate CGPDFDocument on the worker. Never send live
-                // PDFKit objects or the scroll view across the actor boundary.
-                let worker = Task.detached(priority: .utility) {
-                    layout.render(document: CGPDFDocument(url as CFURL))
+                while let deadline = self?.prepareAfter {
+                    do { try await Task.sleep(until: deadline, clock: .continuous) } catch { return }
+                    guard !Task.isCancelled else { return }
+                    guard self?.prepareAfter == deadline else { continue }
+                    self?.prepareAfter = nil
+                    guard let url = self?.loadedURL, let view = self?.pdfView,
+                          let layout = PDFViewport(view) else { continue }
+                    if let prepared = self?.prepared, prepared.0 == layout {
+                        self?.offerPreview?(prepared.1)
+                        self?.offerPreview = nil
+                        continue
+                    }
+                    let worker = Task.detached(priority: .utility) {
+                        layout.render(document: CGPDFDocument(url as CFURL))
+                    }
+                    let result = await withTaskCancellationHandler {
+                        await worker.value
+                    } onCancel: {
+                        worker.cancel()
+                    }
+                    guard !Task.isCancelled else { return }
+                    if let result, self?.prepareAfter == nil, PDFViewport(view) == layout {
+                        let image = NSImage(cgImage: result, size: layout.size)
+                        self?.prepared = (layout, image)
+                        self?.offerPreview?(image)
+                        self?.offerPreview = nil
+                    }
                 }
-                let result = await withTaskCancellationHandler {
-                    await worker.value
-                } onCancel: {
-                    worker.cancel()
-                }
-                guard !Task.isCancelled, let result else { return }
-                self?.prepared = (layout, NSImage(cgImage: result, size: layout.size))
+                self?.preparation = nil
             }
         }
 
         private func stopPreparing() {
             preparation?.cancel()
+            preparation = nil
+            prepareAfter = nil
             prepared = nil
+            offerPreview = nil
             if let clip {
                 NotificationCenter.default.removeObserver(self, name: NSView.boundsDidChangeNotification, object: clip)
             }
             clip = nil
         }
 
-        static func firstPageFrame(_ view: PDFView, viewport: CGRect) -> CGRect? {
-            guard let page = view.document?.page(at: 0),
-                  abs(view.bounds.width - viewport.width) < 1,
+        static func visiblePageFrame(_ view: PDFView, viewport: CGRect) -> CGRect? {
+            guard abs(view.bounds.width - viewport.width) < 1,
                   abs(view.bounds.height - viewport.height) < 1 else { return nil }
             view.layoutSubtreeIfNeeded()
+            guard let page = PDFReadingAnchor(view)?.page ?? view.currentPage else { return nil }
             let pageRect = view.convert(page.bounds(for: view.displayBox), from: page)
-            let visible = pageRect.intersection(view.bounds)
+            let visible = pageRect.intersection(PDFViewport.visibleBounds(in: view))
             guard visible.width > 1, visible.height > 1 else { return nil }
             let top = view.isFlipped ? visible.minY - view.bounds.minY : view.bounds.maxY - visible.maxY
             return CGRect(x: viewport.minX + visible.minX - view.bounds.minX,
@@ -258,7 +300,13 @@ struct PDFDocumentView: NSViewRepresentable {
         func apply(_ request: DocumentReadingSession.Request?, in view: PDFView) {
             guard let request, request.url == loadedURL, request.id != lastRequest else { return }
             lastRequest = request.id
+            if case .scroll(let move) = request.action {
+                scroll(move, in: view)
+                return
+            }
+            let anchor = PDFReadingAnchor(view)
             switch request.action {
+            case .scroll: return
             case .larger:
                 view.autoScales = false
                 view.zoomIn(nil)
@@ -267,6 +315,22 @@ struct PDFDocumentView: NSViewRepresentable {
                 view.zoomOut(nil)
             case .fit: view.autoScales = true
             }
+            anchor?.restore(in: view)
+            if clip != nil { observeViewport(view) }
+            reportPosition()
+        }
+
+        private func scroll(_ move: DocumentReadingSession.Scroll, in view: PDFView) {
+            guard let content = view.documentView, let scroll = content.enclosingScrollView else { return }
+            let clip = scroll.contentView
+            let document = clip.documentRect
+            var bounds = clip.bounds
+            let top = clip.isFlipped ? bounds.minY - document.minY : document.maxY - bounds.maxY
+            let y = move.offset(from: top, height: bounds.height, maximum: document.height - bounds.height)
+            bounds.origin.y = clip.isFlipped ? document.minY + y : document.maxY - y - bounds.height
+            clip.scroll(to: clip.constrainBoundsRect(bounds).origin)
+            scroll.reflectScrolledClipView(clip)
+            reportPosition()
         }
 
         private func savePosition() {
@@ -290,8 +354,8 @@ struct PDFDocumentView: NSViewRepresentable {
             view.autoScales = true
             stopPreparing()
             measuredViewport = nil
+            lastPosition = nil
             loadedURL = url
-            loadGeneration &+= 1
             view.document = PDFDocument(url: url)
             if case let .pdf(index, point, scale) = session?.bookmark(for: url), let document = view.document {
                 // The external file may have been replaced by a shorter revision.
@@ -332,9 +396,11 @@ struct PDFDocumentView: NSViewRepresentable {
             stopPreparing()
             measurement?.cancel()
             NotificationCenter.default.removeObserver(self)
+            // AppKit can retain a dismantled view beyond its final frame.
+            // Release decoded pages after saving the destination and removing observers.
+            pdfView?.document = nil
             pdfView = nil
             loadedURL = nil
-            loadGeneration &+= 1
         }
 
         @objc private func pageDidChange(_ notification: Notification) {
@@ -342,24 +408,52 @@ struct PDFDocumentView: NSViewRepresentable {
         }
 
         private func reportPosition() {
-            guard let pdfView, let reportedURL = loadedURL else { return }
-            let reportedGeneration = loadGeneration
-            let position: PDFPagePosition
-            if let document = pdfView.document {
-                let index = pdfView.currentPage.map { document.index(for: $0) } ?? 0
-                position = PDFPagePosition(pageIndex: index, pageCount: document.pageCount, isLocked: document.isLocked)
-            } else {
-                position = PDFPagePosition(pageIndex: 0, pageCount: 0)
-            }
-            // A queued report must not outlive its reader or update a newer
-            // document after SwiftUI has reused the coordinator.
-            Task { @MainActor [weak self, weak pdfView] in
-                guard let self, let pdfView,
-                      self.restoring == nil, self.pdfView === pdfView, self.loadedURL == reportedURL,
-                      self.loadGeneration == reportedGeneration else { return }
-                self.onPositionChange(position)
+            // PDFKit can publish several intermediate pages in one layout pass.
+            // Read the final page after SwiftUI finishes updating the view.
+            guard pendingReport == nil else { return }
+            pendingReport = Task { @MainActor [weak self] in
+                guard let self else { return }
+                pendingReport = nil
+                guard restoring == nil, let view = pdfView, loadedURL != nil else { return }
+                let document = view.document
+                // A direct clip scroll can leave PDFKit's currentPage on the previous sheet.
+                let page = PDFReadingAnchor(view)?.page ?? view.currentPage
+                let index = page.flatMap { document?.index(for: $0) } ?? 0
+                let position = PDFPagePosition(pageIndex: index, pageCount: document?.pageCount ?? 0,
+                                               isLocked: document?.isLocked ?? false)
+                guard lastPosition != position else { return }
+                lastPosition = position
+                onPositionChange(position)
             }
         }
+    }
+}
+
+/// Keep the page point under the visible center through keyboard/menu zoom.
+/// PDFKit continues to handle trackpad magnification and text selection.
+@MainActor
+struct PDFReadingAnchor {
+    let page: PDFPage
+    let point: CGPoint
+
+    init?(_ view: PDFView) {
+        guard let clip = view.documentView?.enclosingScrollView?.contentView else { return nil }
+        let center = view.convert(CGPoint(x: clip.bounds.midX, y: clip.bounds.midY), from: clip)
+        guard let page = view.page(for: center, nearest: true) else { return nil }
+        self.page = page
+        point = view.convert(center, to: page)
+    }
+
+    func restore(in view: PDFView) {
+        view.layoutSubtreeIfNeeded()
+        guard page.document === view.document, let scroll = view.documentView?.enclosingScrollView else { return }
+        let clip = scroll.contentView
+        let target = clip.convert(view.convert(point, from: page), from: view)
+        var bounds = clip.bounds
+        bounds.origin.x += target.x - bounds.midX
+        bounds.origin.y += target.y - bounds.midY
+        clip.scroll(to: clip.constrainBoundsRect(bounds).origin)
+        scroll.reflectScrolledClipView(clip)
     }
 }
 
@@ -374,7 +468,16 @@ nonisolated struct PDFViewport: Equatable, Sendable {
     let size: CGSize
     let scale: CGFloat
     let background: CGColor
+    let contentRect: CGRect
     let pages: [Page]
+
+    // A legacy scrollbar reserves space inside PDFView. The snapshot keeps
+    // the full canvas but must not reveal paper hidden behind the scrollbars.
+    @MainActor static func visibleBounds(in view: PDFView) -> CGRect {
+        guard let clip = view.documentView?.enclosingScrollView?.contentView else { return view.bounds }
+        let visible = view.convert(clip.bounds, from: clip).intersection(view.bounds)
+        return visible.isEmpty ? view.bounds : visible
+    }
 
     @MainActor init?(_ view: PDFView) {
         let bounds = view.bounds
@@ -382,9 +485,13 @@ nonisolated struct PDFViewport: Equatable, Sendable {
         size = bounds.size
         scale = min(2, view.window?.backingScaleFactor ?? 2, 2048 / max(bounds.width, bounds.height))
         background = view.backgroundColor.cgColor
+        let visible = Self.visibleBounds(in: view)
+        contentRect = CGRect(x: visible.minX - bounds.minX,
+                             y: view.isFlipped ? bounds.maxY - visible.maxY : visible.minY - bounds.minY,
+                             width: visible.width, height: visible.height)
         pages = view.visiblePages.compactMap { page in
             let frame = view.convert(page.bounds(for: view.displayBox), from: page)
-            guard frame.intersects(bounds) else { return nil }
+            guard frame.intersects(visible) else { return nil }
             let y = view.isFlipped ? bounds.maxY - frame.maxY : frame.minY - bounds.minY
             let rect = CGRect(x: frame.minX - bounds.minX, y: y, width: frame.width, height: frame.height)
             return Page(number: document.index(for: page) + 1, rect: rect)
@@ -401,6 +508,7 @@ nonisolated struct PDFViewport: Equatable, Sendable {
         context.scaleBy(x: scale, y: scale)
         context.setFillColor(background)
         context.fill(CGRect(origin: .zero, size: size))
+        context.clip(to: contentRect)
         for page in pages {
             guard !Task.isCancelled, let ref = document.page(at: page.number) else { return nil }
             DocumentThumbnailGenerator.drawPaper(ref, in: page.rect, context: context)

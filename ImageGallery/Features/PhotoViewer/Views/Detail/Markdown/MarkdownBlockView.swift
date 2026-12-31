@@ -37,44 +37,66 @@ struct MarkdownBlocksView: View {
     let document: MarkdownDocument
     var viewport: MarkdownViewport?
     var firstBlock = 0
+    var columnWidth = MarkdownPaperLayout.textWidth
+    var snapshotHeight = MarkdownPaperLayout.pageHeight
+    var snapshot: MarkdownViewport?
+
+    // Bound the distance over which a lazy stack estimates row heights.
+    // A single 12,000-row stack can stop before the actual last paragraph.
+    private static let batchSize = 512
 
     var body: some View {
-        Group {
+        VStack(alignment: .leading, spacing: MarkdownPaperLayout.blockSpacing) {
             if viewport != nil {
-                LazyVStack(alignment: .leading, spacing: MarkdownPaperLayout.blockSpacing) {
-                    blocks
+                let batches = (document.blocks.count + Self.batchSize - 1) / Self.batchSize
+                ForEach(0..<batches, id: \.self) { batch in
+                    let start = batch * Self.batchSize
+                    let end = min(document.blocks.count, start + Self.batchSize)
+                    LazyVStack(alignment: .leading, spacing: MarkdownPaperLayout.blockSpacing) {
+                        ForEach(start..<end, id: \.self) { index in row(index) }
+                    }
+                    .scrollTargetLayout()
                 }
-                .scrollTargetLayout()
             } else {
-                VStack(alignment: .leading, spacing: MarkdownPaperLayout.blockSpacing) {
-                    blocks
-                }
+                let end = MarkdownPaperLayout.snapshotEnd(document.blocks, from: firstBlock,
+                    height: snapshotHeight, frames: snapshot?.frames ?? [:])
+                ForEach(firstBlock..<end, id: \.self) { index in row(index) }
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
+        .tint(InkPalette.link)
     }
 
     @ViewBuilder
-    private var blocks: some View {
-        let end = viewport == nil ? min(document.blocks.count, firstBlock + MarkdownPaperLayout.pageBlockLimit)
-            : document.blocks.count
-        ForEach(firstBlock..<end, id: \.self) { index in
-            if let viewport {
-                MarkdownBlockView(block: document.blocks[index], reading: true)
-                    .onGeometryChange(for: CGRect.self) { $0.frame(in: .named("markdown-viewport")) } action: {
-                        viewport.frames[index] = $0
-                    }
-                    .onDisappear { viewport.frames[index] = nil }
-            } else {
-                MarkdownBlockView(block: document.blocks[index])
-            }
+    private func row(_ index: Int) -> some View {
+        let block = MarkdownBlockView(block: document.blocks[index], columnWidth: columnWidth,
+                                      index: index, viewport: viewport, snapshot: snapshot)
+            .padding(.top, MarkdownPaperLayout.headingSpace(before: index, in: document.blocks))
+        if let viewport {
+            block
+                .onGeometryChange(for: CGRect.self) { $0.frame(in: .named("markdown-viewport")) } action: {
+                    viewport.frames[index] = $0
+                }
+                .onDisappear {
+                    viewport.frames[index] = nil
+                    viewport.horizontalOffsets[index] = nil
+                }
+                // End targets the final row by ID. Include the paper margin in
+                // its target, outside the measured text and transition frame.
+                .padding(.bottom, index == document.blocks.count - 1 ? MarkdownPaperLayout.insets.bottom : 0)
+        } else {
+            // Preserve space occupied by native scrollbars in the live reader.
+            block.frame(height: snapshot?.frames[index]?.height, alignment: .top)
         }
     }
 }
 
 struct MarkdownBlockView: View {
     let block: MarkdownBlock
-    var reading = false
+    var columnWidth = MarkdownPaperLayout.textWidth
+    var index = 0
+    var viewport: MarkdownViewport?
+    var snapshot: MarkdownViewport?
 
     var body: some View {
         switch block {
@@ -92,7 +114,8 @@ struct MarkdownBlockView: View {
                 .frame(height: 1)
                 .padding(.vertical, Spacing.xs)
         case let .table(table):
-            overflow { MarkdownTableView(table: table) }
+            let widths = MarkdownTableLayout.widths(for: table, available: columnWidth)
+            overflow { MarkdownTableView(table: table, widths: widths) }
         case let .list(list):
             MarkdownListView(list: list)
         }
@@ -100,9 +123,8 @@ struct MarkdownBlockView: View {
 
     private func heading(level: Int, text: AttributedString) -> some View {
         MarkdownInlineText.text(text, font: headingFont(level))
-            .font(headingFont(level))
+            .lineSpacing(MarkdownPaperLayout.compactLineSpacing)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(.top, level <= 2 ? Spacing.sm : Spacing.xs)
             .fixedSize(horizontal: false, vertical: true)
             .accessibilityAddTraits(.isHeader)
     }
@@ -118,8 +140,7 @@ struct MarkdownBlockView: View {
 
     private func paragraph(_ text: AttributedString) -> some View {
         MarkdownInlineText.text(text, font: Typography.documentBody)
-            .font(Typography.documentBody)
-            .lineSpacing(3)
+            .lineSpacing(MarkdownPaperLayout.proseLineSpacing)
             .frame(maxWidth: .infinity, alignment: .leading)
             .fixedSize(horizontal: false, vertical: true)
     }
@@ -131,7 +152,8 @@ struct MarkdownBlockView: View {
                     Text(verbatim: language.uppercased()).lineLimit(1)
                 }
                 Spacer(minLength: Spacing.sm)
-                if reading { CopyCodeButton(code: code) }
+                if viewport != nil { CopyCodeButton(code: code) }
+                else if snapshot != nil { Text(Copy.copyCode) }
             }
             .font(Typography.caption)
             .foregroundStyle(Surface.textSecondary)
@@ -142,8 +164,11 @@ struct MarkdownBlockView: View {
             overflow {
                 Text(verbatim: code)
                     .font(Typography.documentCode)
+                    .lineSpacing(MarkdownPaperLayout.compactLineSpacing)
                     .fixedSize(horizontal: true, vertical: true)
-                    .padding(Spacing.md)
+                    .padding(.horizontal, Spacing.md)
+                    .padding(.top, Spacing.xs)
+                    .padding(.bottom, Spacing.md)
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -151,21 +176,30 @@ struct MarkdownBlockView: View {
         .clipShape(RoundedRectangle(cornerRadius: Radius.sm, style: .continuous))
     }
 
-    // Keep native scrolling local to overflowing blocks. Static renderers
-    // cannot draw an NSScrollView, so thumbnails clip the same leading slice.
+    // ImageRenderer cannot draw a native scroll view. Replay its visible slice
+    // on return, and keep the same vertical rhythm on the first-page cover.
     @ViewBuilder
     private func overflow<Content: View>(@ViewBuilder content: () -> Content) -> some View {
-        if reading {
-            ViewThatFits(in: .horizontal) {
-                content().fixedSize(horizontal: true, vertical: true)
+        ViewThatFits(in: .horizontal) {
+            content().fixedSize(horizontal: true, vertical: true)
+            if let viewport {
                 ScrollView(.horizontal) { content() }
                     .fixedSize(horizontal: false, vertical: true)
+                    .onScrollGeometryChange(for: CGFloat.self) { geometry in
+                        max(0, geometry.contentOffset.x)
+                    } action: { _, offset in
+                        viewport.horizontalOffsets[index] = offset
+                    }
+                    .onDisappear { viewport.horizontalOffsets[index] = nil }
+            } else {
+                content()
+                    .fixedSize(horizontal: true, vertical: true)
+                    .offset(x: -(snapshot?.horizontalOffsets[index] ?? 0))
+                    .frame(width: columnWidth, alignment: .leading)
+                    .clipped()
+                    .padding(.bottom, NSScroller.preferredScrollerStyle == .legacy
+                        ? NSScroller.scrollerWidth(for: .regular, scrollerStyle: .legacy) : 0)
             }
-        } else {
-            content()
-                .fixedSize(horizontal: true, vertical: true)
-                .frame(minWidth: 0, maxWidth: .infinity, alignment: .leading)
-                .clipped()
         }
     }
 
@@ -173,11 +207,10 @@ struct MarkdownBlockView: View {
         HStack(alignment: .top, spacing: Spacing.md) {
             Rectangle()
                 .fill(DocumentPaperPalette.rule)
-                .frame(width: 3)
+                .frame(width: Spacing.xxs)
             MarkdownInlineText.text(text, font: Typography.documentBody)
-                .font(Typography.documentBody)
                 .foregroundStyle(Surface.textSecondary)
-                .lineSpacing(2)
+                .lineSpacing(MarkdownPaperLayout.proseLineSpacing)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .fixedSize(horizontal: false, vertical: true)
         }
@@ -189,21 +222,22 @@ private struct MarkdownListView: View {
     let list: MarkdownList
 
     var body: some View {
-        VStack(alignment: .leading, spacing: Spacing.xs) {
-            ForEach(Array(list.items.enumerated()), id: \.offset) { _, item in
-                row(item)
+        let markerWidth = MarkdownPaperLayout.markerWidth(for: list)
+        VStack(alignment: .leading, spacing: MarkdownPaperLayout.listSpacing) {
+            ForEach(list.items.indices, id: \.self) { index in
+                row(list.items[index], markerWidth: markerWidth)
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
     }
 
-    private func row(_ item: MarkdownListItem) -> some View {
+    private func row(_ item: MarkdownListItem, markerWidth: CGFloat) -> some View {
         HStack(alignment: .firstTextBaseline, spacing: Spacing.sm) {
             marker(item)
-                .frame(width: 22, alignment: .trailing)
+                .fixedSize()
+                .frame(width: markerWidth, alignment: list.isOrdered ? .trailing : .center)
             MarkdownInlineText.text(item.text, font: Typography.documentBody)
-                .font(Typography.documentBody)
-                .lineSpacing(2)
+                .lineSpacing(Spacing.xs)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .fixedSize(horizontal: false, vertical: true)
         }
@@ -233,47 +267,70 @@ private struct MarkdownListView: View {
     }
 }
 
-private struct MarkdownTableView: View {
-    let table: MarkdownTable
-
-    var body: some View {
-        Grid(alignment: .leading, horizontalSpacing: Spacing.lg, verticalSpacing: Spacing.sm) {
-            GridRow {
-                ForEach(Array(table.header.enumerated()), id: \.offset) { index, cell in
-                    MarkdownInlineText.text(cell, font: Typography.headline)
-                        .font(Typography.headline)
-                        .frame(maxWidth: MarkdownPaperLayout.textWidth * 0.6, alignment: Alignment(horizontal: columnAlignment(index), vertical: .top))
-                        .gridColumnAlignment(columnAlignment(index))
-                        .fixedSize(horizontal: false, vertical: true)
-                }
-            }
-            Divider()
-                .gridCellUnsizedAxes(.horizontal)
-                .gridCellColumns(table.columns.count)
-            ForEach(Array(table.rows.enumerated()), id: \.offset) { _, row in
-                GridRow {
-                    ForEach(Array(row.enumerated()), id: \.offset) { index, cell in
-                        MarkdownInlineText.text(cell, font: Typography.documentBody)
-                            .font(Typography.documentBody)
-                            .frame(maxWidth: MarkdownPaperLayout.textWidth * 0.6, alignment: Alignment(horizontal: columnAlignment(index), vertical: .top))
-                            .gridColumnAlignment(columnAlignment(index))
-                            .fixedSize(horizontal: false, vertical: true)
-                    }
-                }
+enum MarkdownTableLayout {
+    // Give compact columns only what they need. Share the rest between prose
+    // columns, keeping very wide tables horizontally scrollable.
+    static func widths(for table: MarkdownTable, available: CGFloat) -> [CGFloat] {
+        let font = NSFont.preferredFont(forTextStyle: .title3)
+        func measure(_ text: AttributedString) -> CGFloat {
+            let sample = String(text.characters.prefix(40)) as NSString
+            return max(32, ceil(sample.size(withAttributes: [.font: font]).width) + 2)
+        }
+        var widths = table.header.map(measure)
+        for row in table.rows.prefix(32) {
+            for index in widths.indices where index < row.count {
+                widths[index] = max(widths[index], measure(row[index]))
             }
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
+        var space = available - CGFloat(max(0, widths.count - 1)) * Spacing.lg
+        let order = widths.indices.sorted { widths[$0] < widths[$1] }
+        for (rank, index) in order.enumerated() {
+            let share = floor(space / CGFloat(widths.count - rank))
+            widths[index] = min(widths[index], max(96, share))
+            space -= widths[index]
+        }
+        return widths
+    }
+}
+
+private struct MarkdownTableView: View {
+    let table: MarkdownTable
+    let widths: [CGFloat]
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: Spacing.sm) {
+            row(table.header, font: Typography.documentTableHeader)
+            Rectangle().fill(DocumentPaperPalette.rule).frame(height: 1)
+            ForEach(table.rows.indices, id: \.self) { index in
+                row(table.rows[index], font: Typography.documentBody)
+            }
+        }
+        .frame(width: widths.reduce(0, +) + CGFloat(max(0, widths.count - 1)) * Spacing.lg)
     }
 
-    private func columnAlignment(_ index: Int) -> HorizontalAlignment {
-        guard table.columns.indices.contains(index) else { return .leading }
+    // Constrain the text before measuring row height, including all wrapped lines.
+    private func row(_ cells: [AttributedString], font: Font) -> some View {
+        HStack(alignment: .top, spacing: Spacing.lg) {
+            ForEach(cells.indices, id: \.self) { index in
+                let alignment = columnAlignment(index)
+                MarkdownInlineText.text(cells[index], font: font)
+                    .lineSpacing(MarkdownPaperLayout.compactLineSpacing)
+                    .multilineTextAlignment(alignment.text)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .frame(width: widths[index], alignment: alignment.frame)
+            }
+        }
+    }
+
+    private func columnAlignment(_ index: Int) -> (text: TextAlignment, frame: Alignment) {
         switch table.columns[index].alignment {
-        case .leading: return .leading
-        case .center: return .center
-        case .trailing: return .trailing
+        case .leading: (.leading, .topLeading)
+        case .center: (.center, .top)
+        case .trailing: (.trailing, .topTrailing)
         }
     }
 }
+
 private struct CopyCodeButton: View {
     let code: String
     @State private var receipt: UUID?

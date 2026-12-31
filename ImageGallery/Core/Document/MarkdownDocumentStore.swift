@@ -13,30 +13,51 @@ import Foundation
 final class MarkdownDocumentStore {
     static let shared = MarkdownDocumentStore()
 
-    nonisolated struct Revision: Equatable, Sendable {
-        let modified: Date
-        let size: UInt64
-        let fileNumber: UInt64
-
-        init?(_ url: URL) {
-            guard let attributes = try? FileManager.default.attributesOfItem(atPath: url.path),
-                  let modified = attributes[.modificationDate] as? Date,
-                  let size = attributes[.size] as? NSNumber else { return nil }
-            self.modified = modified
-            self.size = size.uint64Value
-            fileNumber = (attributes[.systemFileNumber] as? NSNumber)?.uint64Value ?? 0
-        }
-    }
+    typealias Revision = LocalFileRevision
 
     nonisolated struct Entry: Sendable {
         let revision: Revision
         let document: MarkdownDocument
+        let units: Int
+
+        init(revision: Revision, document: MarkdownDocument) {
+            self.revision = revision
+            self.document = document
+            // Count on the parsing worker. A single list or table can hold
+            // thousands of independently attributed strings.
+            units = document.blocks.reduce(0) { count, block in
+                switch block {
+                case .list(let list): count + list.items.count
+                case .table(let table): count + table.header.count * (1 + table.rows.count)
+                default: count + 1
+                }
+            }
+        }
     }
 
-    private var documents: [URL: Entry] = [:]
+    // Source bytes and attributed text counts are independent bounds, not a
+    // prediction of RSS. Oversized documents remain readable by the caller.
+    struct Cache {
+        var byteLimit: UInt64 = 8 * 1024 * 1024
+        var unitLimit = 32_768
+        private var recent: [(url: URL, entry: Entry)] = []
+
+        subscript(url: URL) -> Entry? {
+            get { recent.first { $0.url == url }?.entry }
+            set {
+                recent.removeAll { $0.url == url }
+                guard let newValue, newValue.revision.size <= byteLimit, newValue.units <= unitLimit else { return }
+                recent.append((url, newValue))
+                while recent.count > 12 || recent.reduce(0, { $0 + $1.entry.units }) > unitLimit
+                    || recent.reduce(UInt64(0), { $0 + $1.entry.revision.size }) > byteLimit {
+                    recent.removeFirst()
+                }
+            }
+        }
+    }
+
+    private var documents = Cache()
     private var inFlight: [URL: Task<Entry?, Never>] = [:]
-    private var recent: [URL] = []
-    private let capacity = 12
 
     private init() {}
 
@@ -61,12 +82,7 @@ final class MarkdownDocumentStore {
         inFlight[url] = task
         let result = await task.value
         inFlight[url] = nil
-        recent.removeAll { $0 == url }
         documents[url] = result
-        if result != nil {
-            recent.append(url)
-            if recent.count > capacity { documents[recent.removeFirst()] = nil }
-        }
         return result
     }
 

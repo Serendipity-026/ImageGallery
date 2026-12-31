@@ -195,10 +195,70 @@ struct MarkdownRevisionTests {
         #expect(missing == nil)
     }
 
+    @Test func cacheBoundsBytesAndAttributedContentIndependently() throws {
+        let urls = (0..<3).map { _ in FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString + ".md") }
+        defer { for url in urls { try? FileManager.default.removeItem(at: url) } }
+        var cache = MarkdownDocumentStore.Cache()
+        func entry(_ text: String, _ url: URL) throws -> MarkdownDocumentStore.Entry {
+            try Data(text.utf8).write(to: url)
+            return .init(revision: try #require(MarkdownDocumentStore.Revision(url)),
+                         document: MarkdownDocumentParser.parse(text))
+        }
+        let list = try entry("- a\n- b", urls[0])
+        let table = try entry("| A | B |\n| --- | --- |\n| x | y |", urls[1])
+        let large = try entry(String(repeating: "x", count: 1024), urls[2])
+        #expect(list.units == 2)
+        #expect(table.units == 4)
+        cache.unitLimit = 5
+        cache[urls[0]] = list
+        cache[urls[1]] = table
+        #expect(cache[urls[0]] == nil)
+        #expect(cache[urls[1]] != nil)
+        cache.byteLimit = 1024
+        cache[urls[2]] = large
+        #expect(cache[urls[1]] == nil)
+        #expect(cache[urls[2]] != nil)
+        cache[urls[2]] = try entry(String(repeating: "x", count: 1025), urls[2])
+        #expect(cache[urls[2]] == nil)
+    }
+
     @Test func tallBlockAnchorIsBoundedAndTracksTheViewport() {
         let frame = CGRect(x: 0, y: -1200, width: 408, height: 2800)
         #expect(MarkdownViewport.anchor(for: frame, height: 400) == 0.5)
         #expect(MarkdownViewport.anchor(for: frame, height: 2800) == 0)
         #expect(MarkdownViewport.anchor(for: frame.offsetBy(dx: 0, dy: -1500), height: 400) == 1)
+    }
+}
+
+@MainActor
+struct ReadingRenderBaselineTests {
+    @Test func markdownCoversFitEveryGridTier() throws {
+        let document = MarkdownDocumentParser.parse("# Heading\n\nA short paragraph.")
+        for size in [256, 512, 1024] {
+            let cover = try #require(MarkdownPageThumbnailRenderer.render(
+                document: document, maxPixelSize: CGFloat(size)
+            ))
+            #expect(cover.height == size)
+            #expect(cover.width == Int((CGFloat(size) * DocumentPageMetrics.portraitAspect).rounded()))
+        }
+    }
+
+    @Test func realDocumentCosts() throws {
+        let url = try #require(TestPaths.featureGuide)
+        let source = try String(contentsOf: url, encoding: .utf8)
+        let pdf = URL(fileURLWithPath: "/System/Library/ProductDocuments/ProductGuides/ENERGY STAR.pdf")
+        let hasPDF = FileManager.default.isReadableFile(atPath: pdf.path)
+        for sample in 0..<6 {
+            let start = ContinuousClock.now
+            let document = MarkdownDocumentParser.parse(source)
+            let parsed = ContinuousClock.now
+            let cover = MarkdownPageThumbnailRenderer.render(document: document, maxPixelSize: 512)
+            let rendered = ContinuousClock.now
+            let page = hasPDF ? DocumentThumbnailGenerator.pdfCover(at: pdf, longestEdge: 512) : nil
+            let end = ContinuousClock.now
+            #expect(cover != nil)
+            #expect(!hasPDF || page != nil)
+            print("ReadingCosts sample=\(sample) blocks=\(document.blocks.count) parse=\(start.duration(to: parsed)) cover=\(parsed.duration(to: rendered)) pdf=\(hasPDF ? String(describing: rendered.duration(to: end)) : "unavailable")")
+        }
     }
 }

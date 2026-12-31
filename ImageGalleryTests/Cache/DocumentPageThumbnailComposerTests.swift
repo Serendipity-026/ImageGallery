@@ -41,6 +41,23 @@ struct DocumentPageThumbnailComposerTests {
         #expect(page.height == 512)
     }
 
+    @Test func alreadyPageShapedRenditionsStillRespectPixelBudget() throws {
+        let source = try solidImage(width: 1024, height: 1448)
+        for size in [256, 512, 1024] {
+            let page = DocumentPageThumbnailComposer.compose(
+                source, aspect: DocumentPageMetrics.portraitAspect, longestEdge: CGFloat(size)
+            )
+            #expect(page.height == size)
+            #expect(abs(CGFloat(page.width) / CGFloat(page.height) - DocumentPageMetrics.portraitAspect) < 0.01)
+            #expect(try isContent(page, x: page.width / 2, y: page.height / 2))
+        }
+        let small = try solidImage(width: 181, height: 256)
+        let original = DocumentPageThumbnailComposer.compose(
+            small, aspect: DocumentPageMetrics.portraitAspect, longestEdge: 512
+        )
+        #expect(original === small)
+    }
+
     @Test func landscapeRenditionGetsLandscapePage() throws {
         let source = try solidImage(width: 504, height: 380)
         let page = DocumentPageThumbnailComposer.compose(

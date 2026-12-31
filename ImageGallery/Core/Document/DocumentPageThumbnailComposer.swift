@@ -10,7 +10,7 @@
 //
 //  This composer gives every document thumbnail the page shape the viewer uses
 //  (A4 portrait, spreadsheet landscape, slide widescreen). A rendition that is
-//  already page shaped is kept as is; anything else is fitted onto a white page
+//  already page shaped is kept within the tier; other shapes fit a white page
 //  and top-aligned, because a page starts at its top edge.
 //
 
@@ -36,7 +36,10 @@ nonisolated enum DocumentPageThumbnailComposer {
         else { return image }
 
         let renditionAspect = width / height
-        guard abs(renditionAspect - aspect) / aspect > aspectTolerance else { return image }
+        // A correctly shaped page can still be a full Retina render. Reuse it
+        // only when both dimensions fit the disk and memory cache tier.
+        if abs(renditionAspect - aspect) / aspect <= aspectTolerance,
+           max(width, height) <= longestEdge { return image }
 
         let pageSize: CGSize
         if aspect >= 1 {

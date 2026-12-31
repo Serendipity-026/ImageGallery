@@ -203,6 +203,59 @@ final class PDFTransitionUITest: BaseUITestCase {
         return (data as Data, "pdf")
     }
 
+    func test_listPDFReturnsToOneCover() {
+        XCTAssertTrue(firstPhotoCell().waitForExistence(timeout: 10))
+        app.descendants(matching: .any)["libraryToolbarViewMode"].click()
+        app.menuItems["列表"].click()
+        let table = app.outlines["素材列表"]
+        let row = table.staticTexts.matching(identifier: "listFileSize").firstMatch
+        XCTAssertTrue(row.waitForExistence(timeout: 5))
+        row.click()
+        captureDesignWindow("paper-list")
+        app.typeKey(.return, modifierFlags: [])
+        let state = app.staticTexts["uiTestSharedTransitionState"]
+        expectation(for: NSPredicate(format: "value CONTAINS 'painted=true' AND value CONTAINS 'visible=false'"),
+                    evaluatedWith: state)
+        waitForExpectations(timeout: 9)
+        app.typeKey(.escape, modifierFlags: [])
+        expectation(for: NSPredicate(format: "value CONTAINS 'returning=true,moving=true' AND value CONTAINS 'captured=true'"),
+                    evaluatedWith: state)
+        waitForExpectations(timeout: 5)
+        captureDesignWindow("paper-list-closing")
+        expectation(for: NSPredicate(format: "value CONTAINS 'source=false,destination=false'"), evaluatedWith: state)
+        waitForExpectations(timeout: 6)
+        XCTAssertTrue(table.descendants(matching: .outlineRow).firstMatch.isSelected)
+        captureDesignWindow("paper-list-returned")
+    }
+
+    func test_reopenWhileSecondPageIsReturning() {
+        let cell = firstPhotoCell()
+        XCTAssertTrue(cell.waitForExistence(timeout: 10))
+        let state = app.staticTexts["uiTestSharedTransitionState"]
+        func waitForPhase(_ phase: String) {
+            expectation(for: NSPredicate(format: "value CONTAINS %@", phase), evaluatedWith: state)
+            waitForExpectations(timeout: 9)
+        }
+        cell.doubleClick()
+        waitForPhase("painted=true")
+        let window = app.windows["ImageGallery.MainWindow"]
+        window.coordinate(withNormalizedOffset: CGVector(dx: 0.56, dy: 0.55)).scroll(byDeltaX: 0, deltaY: 3000)
+        let second = app.descendants(matching: .any)["第 2 页，共 2 页"]
+        XCTAssertTrue(second.waitForExistence(timeout: 5))
+        app.typeKey(.escape, modifierFlags: [])
+        waitForPhase("returning=true,moving=true")
+        captureDesignWindow("paper-reversing")
+        app.typeKey(.return, modifierFlags: [])
+        waitForPhase("visible=true,resumed=true")
+        captureDesignWindow("paper-resuming")
+        waitForPhase("visible=false,resumed=true")
+        XCTAssertTrue(second.exists)
+        captureDesignWindow("paper-resumed")
+        app.typeKey(.escape, modifierFlags: [])
+        waitForPhase("source=false,destination=false")
+        XCTAssertTrue(cell.isSelected)
+    }
+
     func test_scrolledPDFReturnsFromReader() {
         let cell = firstPhotoCell()
         XCTAssertTrue(cell.waitForExistence(timeout: 10))
@@ -237,6 +290,25 @@ private extension BaseUITestCase {
         XCTAssertTrue(cell.waitForExistence(timeout: 5))
         expectation(for: NSPredicate(format: "value CONTAINS 'source=false,destination=false'"), evaluatedWith: state)
         waitForExpectations(timeout: 5)
+
+        guard name == "pdf" || name == "markdown-long" else { return }
+        // Resume in place without replaying the first-page cover. The
+        // current viewport should still fly back on the second dismissal.
+        cell.doubleClick()
+        expectation(for: NSPredicate(format: "value CONTAINS 'destination=true' AND value CONTAINS 'painted=true' AND value CONTAINS 'visible=false' AND value CONTAINS 'frame=false'"),
+                    evaluatedWith: state)
+        waitForExpectations(timeout: 6)
+        if name == "pdf" {
+            XCTAssertTrue(app.descendants(matching: .any)["第 2 页，共 2 页"].waitForExistence(timeout: 4))
+        }
+        captureDesignWindow(name + "-reopened")
+        app.buttons["viewerToolbarBack"].click()
+        expectation(for: NSPredicate(format: "value CONTAINS 'returning=true,moving=true' AND value CONTAINS 'captured=true'"),
+                    evaluatedWith: state)
+        waitForExpectations(timeout: 5)
+        captureDesignWindow(name + "-second-return")
+        expectation(for: NSPredicate(format: "value CONTAINS 'source=false,destination=false'"), evaluatedWith: state)
+        waitForExpectations(timeout: 6)
     }
 }
 
@@ -281,14 +353,39 @@ final class MarkdownInteractionUITest: BaseUITestCase {
         print(documents.count)
         ```
 
-        | File name | Format | Revision | Last opened | Location | Status |
-        | :--- | :--- | ---: | :--- | :--- | :--- |
-        | Field notes | Markdown | 12 | December 18 | Archive | Ready |
-        | Contact sheet | PDF | 8 | December 21 | Library | Ready |
+        | File name | Format | Revision | Last opened | Location | Status | Original location | Last modified | Collection name |
+        | :--- | :--- | ---: | :--- | :--- | :--- | :--- | :--- | :--- |
+        | Field notes | Markdown | 12 | December 18 | Archive | Ready | Notes and research | December 16 | Project notes |
+        | Contact sheet | PDF | 8 | December 21 | Library | Ready | Reference library | December 19 | Contact sheets |
 
         """ + (1...35).map { "\nSection \($0) — text for a reading position.\n" }.joined() +
-            "\n## Results\n\n" + String(repeating: "The end of the document.\n\n", count: 15)
+            "\n## Results\n\n" + String(repeating: "The end of the document.\n\n", count: 15) + "End of notes"
         return (Data(text.utf8), "md")
+    }
+
+    func test_readingKeysAfterTextSelection() {
+        let cell = firstPhotoCell()
+        XCTAssertTrue(cell.waitForExistence(timeout: 10))
+        cell.doubleClick()
+        let title = app.staticTexts["Reading notes"]
+        XCTAssertTrue(title.waitForExistence(timeout: 5))
+        let initial = title.frame.height
+        app.typeKey("+", modifierFlags: .command)
+        XCTAssertGreaterThan(title.frame.height, initial)
+        app.typeKey("0", modifierFlags: [.option, .command])
+        XCTAssertEqual(title.frame.height, initial, accuracy: 1)
+        title.doubleClick()
+        app.typeKey(.space, modifierFlags: [])
+        XCTAssertFalse(title.isHittable)
+        app.typeKey(.space, modifierFlags: .shift)
+        XCTAssertTrue(title.isHittable)
+        app.typeKey(.end, modifierFlags: [])
+        XCTAssertTrue(app.staticTexts["End of notes"].isHittable)
+        app.typeKey(.home, modifierFlags: [])
+        XCTAssertTrue(title.isHittable)
+        app.typeKey(.escape, modifierFlags: [])
+        XCTAssertTrue(cell.waitForExistence(timeout: 5))
+        XCTAssertTrue(cell.isSelected)
     }
 
     func test_codeSelectionAndLocalLink() {
@@ -317,6 +414,34 @@ final class MarkdownInteractionUITest: BaseUITestCase {
         XCTAssertTrue(results.waitForExistence(timeout: 4))
         XCTAssertTrue(results.isHittable)
         captureDesignWindow("markdown-heading")
+    }
+
+    func test_zoomKeepsTheReadingLineNearCenter() {
+        let cell = firstPhotoCell()
+        XCTAssertTrue(cell.waitForExistence(timeout: 10))
+        cell.doubleClick()
+        XCTAssertTrue(app.staticTexts["Reading notes"].waitForExistence(timeout: 5))
+        let window = app.windows["ImageGallery.MainWindow"]
+        window.coordinate(withNormalizedOffset: CGVector(dx: 0.56, dy: 0.55)).scroll(byDeltaX: 0, deltaY: 750)
+        let sections = (1...35).map { app.staticTexts["Section \($0) — text for a reading position."] }
+        let middle = window.frame.midY
+        guard let line = sections.filter({ $0.exists && $0.isHittable }).min(by: {
+            abs($0.frame.midY - middle) < abs($1.frame.midY - middle)
+        }) else { return XCTFail("Expected a visible paragraph") }
+        let y = line.frame.midY
+        let height = line.frame.height
+        captureDesignWindow("zoom-line-start")
+        app.typeKey("+", modifierFlags: .command)
+        app.typeKey("+", modifierFlags: .command)
+        XCTAssertTrue(line.isHittable)
+        XCTAssertGreaterThan(line.frame.height, height)
+        XCTAssertEqual(line.frame.midY, y, accuracy: 28)
+        captureDesignWindow("zoom-line-larger")
+        app.typeKey("-", modifierFlags: .command)
+        app.typeKey("0", modifierFlags: [.option, .command])
+        XCTAssertEqual(line.frame.height, height, accuracy: 1)
+        XCTAssertEqual(line.frame.midY, y, accuracy: 12)
+        captureDesignWindow("zoom-line-fit")
     }
 
     func test_zoomAndResume() {
@@ -353,6 +478,50 @@ final class PDFInteractionUITest: BaseUITestCase {
     override class var additionalLaunchArguments: [String] { ["-uitest-reduce-motion", "true"] }
     override class var uiTestImportPayload: (Data, String)? { PDFTransitionUITest.uiTestImportPayload }
 
+    func test_continuousZoomAcrossPageBreak() {
+        let cell = firstPhotoCell()
+        XCTAssertTrue(cell.waitForExistence(timeout: 10))
+        cell.doubleClick()
+        let first = app.descendants(matching: .any)["第 1 页，共 2 页"]
+        XCTAssertTrue(first.waitForExistence(timeout: 5))
+        let window = app.windows["ImageGallery.MainWindow"]
+        let paper = window.coordinate(withNormalizedOffset: CGVector(dx: 0.55, dy: 0.5))
+        paper.scroll(byDeltaX: 0, deltaY: 850)
+        captureDesignWindow("read-pdf-break")
+        app.typeKey("+", modifierFlags: .command)
+        captureDesignWindow("read-pdf-enlarged")
+        app.typeKey("-", modifierFlags: .command)
+        captureDesignWindow("read-pdf-reduced")
+        paper.scroll(byDeltaX: 0, deltaY: 3000)
+        XCTAssertTrue(app.descendants(matching: .any)["第 2 页，共 2 页"].waitForExistence(timeout: 5))
+        paper.scroll(byDeltaX: 0, deltaY: -3000)
+        XCTAssertTrue(first.waitForExistence(timeout: 5))
+    }
+
+    func test_readingKeysOnContinuousPDF() {
+        let cell = firstPhotoCell()
+        XCTAssertTrue(cell.waitForExistence(timeout: 10))
+        cell.doubleClick()
+        let first = app.descendants(matching: .any)["第 1 页，共 2 页"]
+        let second = app.descendants(matching: .any)["第 2 页，共 2 页"]
+        XCTAssertTrue(first.waitForExistence(timeout: 5))
+        app.typeKey("+", modifierFlags: .command)
+        app.typeKey("0", modifierFlags: [.option, .command])
+        app.typeKey(.space, modifierFlags: [])
+        app.typeKey(.space, modifierFlags: [])
+        XCTAssertTrue(second.waitForExistence(timeout: 4))
+        app.typeKey(.space, modifierFlags: .shift)
+        app.typeKey(.space, modifierFlags: .shift)
+        XCTAssertTrue(first.waitForExistence(timeout: 4))
+        app.typeKey(.end, modifierFlags: [])
+        XCTAssertTrue(second.waitForExistence(timeout: 4))
+        app.typeKey(.home, modifierFlags: [])
+        XCTAssertTrue(first.waitForExistence(timeout: 4))
+        app.typeKey(.escape, modifierFlags: [])
+        XCTAssertTrue(cell.waitForExistence(timeout: 5))
+        XCTAssertTrue(cell.isSelected)
+    }
+
     func test_resumeSecondPage() {
         let cell = firstPhotoCell()
         XCTAssertTrue(cell.waitForExistence(timeout: 10))
@@ -369,5 +538,147 @@ final class PDFInteractionUITest: BaseUITestCase {
         cell.doubleClick()
         XCTAssertTrue(second.waitForExistence(timeout: 5))
         captureDesignWindow("pdf-resume")
+    }
+}
+
+private enum ReadingSample {
+    static let pdf = URL(fileURLWithPath: "/System/Library/ProductDocuments/ProductGuides/ENERGY STAR.pdf")
+}
+
+final class RealMarkdownReadingUITest: BaseUITestCase {
+    override class var additionalLaunchArguments: [String] { ["-uitest-reduce-motion", "false"] }
+    override class var requiresUITestImportFixture: Bool { true }
+    override class var uiTestImportPayload: (Data, String)? {
+        guard let url = Bundle(for: self).url(forResource: "feature-guide.md", withExtension: "txt") else { return nil }
+        return (try? Data(contentsOf: url)).map { ($0, "md") }
+    }
+    func test_featureGuide() throws {
+        _ = try XCTUnwrap(Self.uiTestImportPayload)
+        verifyReadingSample("md")
+    }
+}
+
+final class RealPDFReadingUITest: BaseUITestCase {
+    override class var additionalLaunchArguments: [String] { ["-uitest-reduce-motion", "false"] }
+    override class var requiresUITestImportFixture: Bool { true }
+    override class var uiTestImportPayload: (Data, String)? {
+        (try? Data(contentsOf: ReadingSample.pdf)).map { ($0, "pdf") }
+    }
+    func test_systemGuide() throws {
+        try XCTSkipUnless(Self.uiTestImportPayload != nil)
+        verifyReadingSample("pdf")
+    }
+}
+
+private extension BaseUITestCase {
+    func verifyReadingSample(_ name: String) {
+        let cell = firstPhotoCell()
+        XCTAssertTrue(cell.waitForExistence(timeout: 10))
+        let window = app.windows["ImageGallery.MainWindow"]
+        let start = ContinuousClock.now
+        cell.doubleClick()
+        let state = app.staticTexts["uiTestSharedTransitionState"]
+        let painted = NSPredicate(format: "value CONTAINS 'painted=true' AND value CONTAINS 'visible=false'")
+        let ready = XCTWaiter.wait(for: [XCTNSPredicateExpectation(predicate: painted, object: state)], timeout: 6) == .completed
+        print("ReadingSample \(name) marker=\(ready) elapsed=\(start.duration(to: .now)) window=\(window.frame.size)")
+        print("ReadingLanding \(name) \(state.value as? String ?? "")")
+        captureDesignWindow("read-\(name)-default")
+        XCTAssertTrue(ready)
+        app.typeKey("+", modifierFlags: .command)
+        captureDesignWindow("read-\(name)-zoom")
+        window.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.55)).scroll(byDeltaX: 0, deltaY: 420)
+        captureDesignWindow("read-\(name)-scroll")
+        app.buttons["viewerToolbarBack"].click()
+        XCTAssertTrue(cell.waitForExistence(timeout: 5))
+    }
+}
+
+final class MarkdownTypographyUITest: BaseUITestCase {
+    override class var requiresUITestImportFixture: Bool { true }
+    override class var additionalLaunchArguments: [String] { ["-uitest-reduce-motion", "false"] }
+    override class var uiTestImportPayload: (Data, String)? {
+        let text = """
+        # 城市漫步笔记
+
+        初冬的下午，沿着河岸向西走。一路上的照片和录音按日期归档，便于日后对照同一地点在不同季节的变化。
+
+        ## 河岸与旧车站
+
+        > 雾散之后，旧站台的轮廓才从树影中显现出来。远处偶尔传来一两声汽笛。
+
+        ### 归档顺序
+
+        99. 检查照片的拍摄时间，将跨日的文件放到对应日期的文件夹中。
+        100. 将录音与现场笔记放在一起。
+
+        #### 文件名示例
+
+        ```swift
+        let location = "旧车站"
+        let name = "2026-12-12_" + location
+        ```
+
+        - [x] 核对日期
+        - [ ] 补充照片说明
+        """
+        return (Data(text.utf8), "md")
+    }
+
+    func test_chineseReadingRhythm() {
+        verifyReadingSample("typography")
+    }
+}
+
+final class ZoomedMarkdownFlightUITest: BaseUITestCase {
+    override class var requiresUITestImportFixture: Bool { true }
+    override class var additionalLaunchArguments: [String] { MarkdownTransitionUITest.additionalLaunchArguments }
+    override class var uiTestImportPayload: (Data, String)? { MarkdownInteractionUITest.uiTestImportPayload }
+
+    func test_zoomAndReturnFromWideTable() {
+        verifyZoomedDocumentFlight("md")
+    }
+}
+
+final class ZoomedPDFFlightUITest: BaseUITestCase {
+    override class var requiresUITestImportFixture: Bool { true }
+    override class var additionalLaunchArguments: [String] { PDFTransitionUITest.additionalLaunchArguments }
+    override class var uiTestImportPayload: (Data, String)? { PDFTransitionUITest.uiTestImportPayload }
+
+    func test_zoomAndReturnFromSecondPage() {
+        verifyZoomedDocumentFlight("pdf")
+    }
+}
+
+private extension BaseUITestCase {
+    func verifyZoomedDocumentFlight(_ kind: String) {
+        let cell = firstPhotoCell()
+        let state = app.staticTexts["uiTestSharedTransitionState"]
+        func waitFor(_ parts: String...) {
+            let conditions = parts.map { NSPredicate(format: "value CONTAINS %@", $0) }
+            expectation(for: NSCompoundPredicate(andPredicateWithSubpredicates: conditions), evaluatedWith: state)
+            waitForExpectations(timeout: 7)
+        }
+        XCTAssertTrue(cell.waitForExistence(timeout: 10))
+        captureDesignWindow("flight-\(kind)-grid")
+        cell.doubleClick()
+        waitFor("moving=true,pastHalf=true", "sharp=true")
+        captureDesignWindow("flight-\(kind)-opening")
+        waitFor("painted=true", "visible=false")
+        captureDesignWindow("flight-\(kind)-landed")
+        app.typeKey("+", modifierFlags: .command)
+        let window = app.windows["ImageGallery.MainWindow"]
+        if kind == "pdf" {
+            window.coordinate(withNormalizedOffset: CGVector(dx: 0.55, dy: 0.5)).scroll(byDeltaX: 0, deltaY: 3000)
+            XCTAssertTrue(app.descendants(matching: .any)["第 2 页，共 2 页"].waitForExistence(timeout: 5))
+        } else {
+            window.coordinate(withNormalizedOffset: CGVector(dx: 0.56, dy: 0.45)).scroll(byDeltaX: 220, deltaY: 0)
+        }
+        captureDesignWindow("flight-\(kind)-zoom")
+        app.buttons["viewerToolbarBack"].click()
+        waitFor("returning=true,moving=true", "captured=true")
+        captureDesignWindow("flight-\(kind)-closing")
+        waitFor("source=false,destination=false")
+        XCTAssertTrue(cell.isSelected)
+        captureDesignWindow("flight-\(kind)-returned")
     }
 }

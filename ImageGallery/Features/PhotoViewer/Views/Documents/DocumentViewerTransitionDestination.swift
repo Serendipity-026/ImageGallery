@@ -22,7 +22,17 @@ struct DocumentViewerTransitionDestination: View {
         GeometryReader { proxy in
             let frame = proxy.frame(in: .global)
             DocumentPaintReporter(photoID: photoID)
-                .onAppear { publish(frame) }
+                .onChange(of: transition?.generation, initial: true) { publish(frame) }
+                .task(id: transition?.generation) {
+                    guard clipsPage, let transition, let snapshot else { return }
+                    let generation = transition.generation
+                    // Let the live blocks publish their geometry before replay.
+                    await Task.yield()
+                    guard !Task.isCancelled, transition.generation == generation,
+                          transition.source?.photoID == photoID, transition.needsOpeningPaper,
+                          let image = snapshot() else { return }
+                    transition.offerOpeningPaper(image, viewport: frame, id: photoID, generation: generation)
+                }
                 .onChange(of: contentScale) { publish(frame) }
                 .onChange(of: frame) { _, newFrame in publish(newFrame) }
         }

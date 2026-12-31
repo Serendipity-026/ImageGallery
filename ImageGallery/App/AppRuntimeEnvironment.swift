@@ -320,6 +320,11 @@ enum AppRuntimeEnvironment {
         let count = max(1, min(limit, requestedCount))
         do {
             try FileManager.default.createDirectory(at: fixtureDirectory, withIntermediateDirectories: true)
+            #if DEBUG
+            if isUITesting(), ProcessInfo.processInfo.arguments.contains("-uitest-large-documents") {
+                return try ReadingStressFixture.write(in: fixtureDirectory)
+            }
+            #endif
             var urls = try (1...count).map { index in
                 let basename = count == 1 ? "import-fixture" : "import-fixture-\(index)"
                 let longName = isUITesting() && ProcessInfo.processInfo.arguments.contains("-uitest-long-filename")
@@ -378,7 +383,8 @@ enum AppRuntimeEnvironment {
               let scenario = argumentValue(for: "-uitest-unavailable-media"),
               ["missing", "corrupt", "interruptible"].contains(scenario) else { return nil }
         let ext = argumentValue(for: "-uitest-import-extension")?.lowercased() ?? "mp4"
-        guard ["mp4", "m4a"].contains(ext) || (ext == "pdf" && scenario == "corrupt") else { return nil }
+        guard ["mp4", "m4a"].contains(ext) || (ext == "pdf" && scenario == "corrupt")
+                || (ext == "md" && scenario == "missing") else { return nil }
         let url = root.appendingPathComponent("Fixtures/unavailable-media.\(ext)")
         if scenario == "corrupt" {
             do { try Data("not a media file".utf8).write(to: url, options: .atomic) }

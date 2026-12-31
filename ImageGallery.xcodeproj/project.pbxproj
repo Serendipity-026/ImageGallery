@@ -7,6 +7,7 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		D0C000000000000000000002 /* feature-guide.md.txt in Resources */ = {isa = PBXBuildFile; fileRef = D0C000000000000000000001 /* feature-guide.md.txt */; };
 		E86FF1012FD4039900FCCE60 /* ImageGallerySafariExtension.appex in Embed App Extensions */ = {isa = PBXBuildFile; fileRef = E86FF1002FD4039900FCCE60 /* ImageGallerySafariExtension.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		B4E7C0DE00000000000000A2 /* Chrome in Resources */ = {isa = PBXBuildFile; fileRef = B4E7C0DE00000000000000A1 /* Chrome */; };
 		B4E7C0DE00000000000000BC /* ImageGalleryNativeHost in Embed Helpers */ = {isa = PBXBuildFile; fileRef = B4E7C0DE00000000000000B7 /* ImageGalleryNativeHost */; };
@@ -69,6 +70,7 @@
 /* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
+		D0C000000000000000000001 /* feature-guide.md.txt */ = {isa = PBXFileReference; lastKnownFileType = text; path = "ImageGalleryTests/Fixtures/feature-guide.md.txt"; sourceTree = SOURCE_ROOT; };
 		2005DDAF2FD19A4A00557F69 /* ImageGallery.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = ImageGallery.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		20E9C5F43007A4D300AC8ECC /* ImageGallery.xctestplan */ = {isa = PBXFileReference; lastKnownFileType = text; path = ImageGallery.xctestplan; sourceTree = "<group>"; };
 		20FC9EF82FD4039900FCCE60 /* ImageGalleryTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = ImageGalleryTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
@@ -374,6 +376,7 @@
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				D0C000000000000000000002 /* feature-guide.md.txt in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

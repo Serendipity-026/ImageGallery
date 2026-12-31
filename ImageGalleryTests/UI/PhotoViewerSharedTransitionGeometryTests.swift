@@ -9,10 +9,47 @@
 import AppKit
 import CoreGraphics
 import Foundation
+import SwiftUI
 import Testing
 @testable import ImageGallery
 
 struct PhotoViewerSharedTransitionGeometryTests {
+    @Test func pageFlightStartsCenteredAndEndsTopAlignedWithoutGutters() {
+        let source = CGSize(width: 48, height: 48)
+        let target = CGSize(width: 500, height: 320)
+        for step in 0...10 {
+            let t = CGFloat(step) / 10
+            let frame = PhotoViewerTransitionGeometry.pageFrame(image: CGSize(width: 100, height: 150),
+                source: source, target: target, fillsSource: true, progress: t)
+            #expect(abs(frame.midX - (24 + 226 * t)) < 0.01)
+            #expect(frame.minY <= 0)
+            #expect(frame.maxY >= 48 + 272 * t)
+            if step == 0 { #expect(frame.minY == -12) }
+            if step == 10 { #expect(frame.minY == 0) }
+        }
+    }
+
+    @Test func sharpViewportCoversTheMovingClipFromTheFirstBlendedFrame() {
+        let image = CGSize(width: 420, height: 620)
+        let target = CGSize(width: 670, height: 440)
+        let source = CGSize(width: 70, height: 103)
+        let landed = PhotoViewerTransitionGeometry.pageFrame(image: image, source: source,
+            target: target, fillsSource: false, progress: 1)
+        for step in 28...100 {
+            let t = CGFloat(step) / 100
+            let clip = PhotoViewerTransitionGeometry.lerp(CGRect(origin: .zero, size: source),
+                CGRect(origin: .zero, size: target), t)
+            let cover = PhotoViewerTransitionGeometry.pageFrame(image: image, source: source,
+                target: target, fillsSource: false, progress: t)
+            let opening = PhotoViewerTransitionGeometry.openingFrame(cover: cover, landed: landed,
+                target: target, clip: clip.size, progress: t)
+            let page = CGRect(origin: .zero, size: target)
+            let visible = PhotoViewerTransitionGeometry.previewFrame(viewport: page, page: page,
+                cover: opening, landedCover: landed)
+            #expect(visible.insetBy(dx: -0.01, dy: -0.01).contains(clip))
+        }
+    }
+
     @Test func localRectFlipsScreenCoordinatesIntoTopLeftOrigin() {
         // 屏幕坐标原点在左下、y 向上；覆盖层的局部坐标原点在左上、y 向下。
         let container = CGRect(x: 100, y: 200, width: 800, height: 600)
@@ -67,6 +104,75 @@ struct PhotoViewerSharedTransitionGeometryTests {
 
 @MainActor
 struct PhotoViewerSharedTransitionStateTests {
+    @Test func paperHandoffNeverLeaksTheHiddenLayer() async throws {
+        let rect = CGRect(x: 0, y: 0, width: 64, height: 80)
+        func solid(_ gray: CGFloat) throws -> NSImage {
+            let context = try #require(CGContext(data: nil, width: 64, height: 80, bitsPerComponent: 8,
+                bytesPerRow: 0, space: CGColorSpaceCreateDeviceGray(), bitmapInfo: 0))
+            context.setFillColor(gray: gray, alpha: 1)
+            context.fill(rect)
+            return NSImage(cgImage: try #require(context.makeImage()), size: rect.size)
+        }
+        let id = UUID()
+        let state = PhotoViewerTransitionState()
+        let white = try solid(1)
+        let cover = PhotoViewerTransitionSource(photoID: id, image: try solid(0), screenRect: rect, cornerRadius: 0)
+        state.begin(cover)
+        state.publishDocument(rect, photoID: id, viewport: rect) { white }
+        state.offerOpeningPaper(white, viewport: rect, id: id, generation: state.generation)
+        try await Task.sleep(for: .milliseconds(100))
+        state.finish()
+        // The reader matches the visible paper. Any gray during either
+        // fade means the previously hidden layer has flashed through.
+        for closing in [false, true] {
+            if closing { state.settle(); state.reverse(); state.finish() }
+            var levels: [Int] = []
+            for step in 0...10 {
+                let overlay = PhotoViewerSharedTransitionOverlay(state: state,
+                    flightProgress: closing ? 0 : 1, overlayOpacity: Double(10 - step) / 10)
+                let surface = overlay.flight(source: cover, start: rect, target: rect)
+                    .frame(width: rect.width, height: rect.height)
+                    .background(closing ? Color.black : Color.white)
+                let cg = try #require(ImageRenderer(content: surface).cgImage)
+                let bitmap = NSBitmapImageRep(cgImage: cg)
+                let color = try #require(bitmap.colorAt(x: 32, y: 40)?.usingColorSpace(.sRGB))
+                levels.append(Int((color.redComponent * 255).rounded()))
+            }
+            print("Document fade closing=\(closing) levels=\(levels)")
+            #expect(levels.allSatisfy { closing ? $0 <= 1 : $0 >= 254 })
+        }
+    }
+
+    @Test func openingPaperMatchesPageInsetsAndRejectsLateResults() throws {
+        let state = PhotoViewerTransitionState()
+        let id = UUID()
+        let view = CGRect(x: 100, y: 50, width: 520, height: 400)
+        let page = CGRect(x: 108, y: 54, width: 490, height: 396)
+        let image = NSImage(size: view.size)
+        state.begin(source(photoID: id))
+        state.publishDocument(page, photoID: id, viewport: view, snapshot: nil)
+        let generation = state.generation
+        state.offerOpeningPaper(image, viewport: view, id: id, generation: generation - 1)
+        state.offerOpeningPaper(image, viewport: page, id: id, generation: generation)
+        #expect(state.openingPaper == nil)
+        state.offerOpeningPaper(image, viewport: view, id: id, generation: generation)
+        let preview = try #require(state.openingPaper)
+        #expect(preview.image === image)
+        #expect(preview.opacity(progress: 0) == 0)
+        let cover = CGRect(x: 0, y: 0, width: 490, height: 700)
+        let frame = PhotoViewerTransitionGeometry.previewFrame(viewport: view, page: page,
+            cover: cover, landedCover: cover)
+        let halfway = PhotoViewerTransitionGeometry.previewFrame(viewport: view, page: page,
+            cover: CGRect(x: -12, y: -20, width: 245, height: 350), landedCover: cover)
+        #expect(halfway == CGRect(x: -16, y: -22, width: 260, height: 200))
+        #expect(frame == CGRect(x: -8, y: -4, width: 520, height: 400))
+        state.finish()
+        #expect(state.openingPaper != nil)
+        state.settle()
+        state.offerOpeningPaper(image, viewport: view, id: id, generation: generation)
+        #expect(state.openingPaper == nil)
+    }
+
     @Test func documentSnapshotIsDeferredUntilReturnAndScopedToOneFlight() {
         let state = PhotoViewerTransitionState()
         let id = UUID()
@@ -95,6 +201,60 @@ struct PhotoViewerSharedTransitionStateTests {
         state.markDocumentPainted(id, generation: previous)
         #expect(!state.documentPainted)
         #expect(!state.documentSnapshotAvailable)
+    }
+
+    @Test func returningPaperRevealsTheGridOnLandingCancellationAndReopen() {
+        let state = PhotoViewerTransitionState()
+        let id = UUID()
+        let canvas = NSView()
+        let rect = CGRect(x: 0, y: 0, width: 512, height: 724)
+        for action in 0...2 {
+            state.begin(source(photoID: id))
+            state.publishDocument(rect, photoID: id, viewport: rect) { NSImage(size: rect.size) }
+            state.finish()
+            state.reverse(hiding: canvas)
+            #expect(canvas.alphaValue == 0)
+            switch action {
+            case 0: state.finish()
+            case 1: state.reset()
+            default: #expect(state.resumeOpening(photoID: id))
+            }
+            #expect(canvas.alphaValue == 1)
+        }
+        state.begin(source(photoID: id))
+        state.publishDocument(rect, photoID: id, viewport: rect) { nil }
+        state.finish()
+        state.reverse(hiding: canvas)
+        #expect(canvas.alphaValue == 1)
+    }
+
+    @Test func reversingAResumedPaperKeepsTheViewportAndItsOriginalCover() {
+        let state = PhotoViewerTransitionState()
+        let id = UUID()
+        let cover = source(photoID: id)
+        let rect = CGRect(x: 90, y: 40, width: 512, height: 480)
+        let slice = NSImage(size: rect.size)
+        state.begin(cover)
+        state.publishDocument(rect, photoID: id, viewport: rect) { slice }
+        state.finish()
+        state.reverse()
+        #expect(state.coveredPaperID == id)
+        #expect(state.resumeOpening(photoID: id))
+        #expect(state.coveredPaperID == nil)
+        state.publishDocument(rect.insetBy(dx: 10, dy: 10), photoID: id, viewport: rect) { nil }
+        #expect(state.source?.image === cover.image)
+        #expect(state.displayedImage === slice)
+        #expect(state.usesPaperSnapshot && !state.cropsDocument)
+        #expect(state.destinationGlobalRect == rect)
+        state.reverse()
+        #expect(state.coveredPaperID == id)
+        #expect(state.displayedImage === slice)
+        #expect(state.resumeOpening(photoID: id))
+        state.finish()
+        state.settle()
+        #expect(!state.usesPaperSnapshot)
+        #expect(state.displayedImage === cover.image)
+        #expect(state.coveredPaperID == nil)
     }
 
     @Test func failedLoadOnlyUnblocksItsOwnTransition() {

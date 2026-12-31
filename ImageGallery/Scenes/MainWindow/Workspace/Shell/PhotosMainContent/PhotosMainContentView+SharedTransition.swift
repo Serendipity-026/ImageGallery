@@ -13,7 +13,7 @@ extension PhotosMainContentView {
     func openPhoto(_ photo: Photo) {
         prewarmDocument(for: photo)
         if let kind = LibraryMediaKind.candidate(for: photo.fileURL),
-           kind != .image, kind != .document {
+           kind != .image, kind != .document, kind != .video, kind != .audio {
             onPhotoDoubleTap(photo)
             return
         }
@@ -75,11 +75,11 @@ extension PhotosMainContentView {
         guard !reduceMotion else { return }
         // Documents do fly: their page rectangle is published by the paper
         // canvas, and the thumbnail carries the flight until the live preview
-        // is ready. Only media without a stable still page (video, audio, web)
+        // is ready. Video uses its poster and audio uses its cover. Web links
         // keep the plain one-frame switch.
         if let media = model.grid.immersivePhoto,
            let kind = LibraryMediaKind.candidate(for: media.fileURL),
-           (kind != .image && kind != .document) || readingSession.bookmark(for: media.fileURL) != nil {
+           kind != .image && kind != .document && kind != .video && kind != .audio {
             sharedTransitionTask?.cancel()
             sharedTransition.reset()
             resetTransitionAnimation()
@@ -89,12 +89,27 @@ extension PhotosMainContentView {
         guard let photoID = model.grid.immersivePhotoID else { return }
         isExitPrepared = false
 
-        // 双击路径已经在 openPhoto 里备好起点；其余入口（Return、菜单、
-        // 胶片带、状态恢复）在这里补，代价是晚一帧。
+        // An in-flight viewport takes precedence over its saved bookmark.
         if sharedTransition.resumeOpening(photoID: photoID) {
             overlayOpacity = 1
             viewerOpacity = 0
-        } else if sharedTransition.source?.photoID != photoID || !sharedTransition.isFlying {
+            startFlightTask()
+            return
+        }
+        // Resume directly at the bookmark. Keep the grid endpoint for
+        // dismissal without flying the first-page cover over the saved page.
+        if let media = model.grid.immersivePhoto, readingSession.bookmark(for: media.fileURL) != nil {
+            sharedTransitionTask?.cancel()
+            sharedTransition.reset()
+            resetTransitionAnimation()
+            if let source = transitionSource(for: photoID) {
+                sharedTransition.begin(source)
+                sharedTransition.settle()
+                flightProgress = 1
+            }
+            return
+        }
+        if sharedTransition.source?.photoID != photoID || !sharedTransition.isFlying {
             guard let source = transitionSource(for: photoID)
             else {
                 sharedTransition.reset()
@@ -141,11 +156,12 @@ extension PhotosMainContentView {
             guard !Task.isCancelled else { return }
             // Reveal the mounted reader underneath the cover. Wait for its
             // display pass, bounded in case a hidden window never paints.
-            if isImmersiveDocument {
+            let video = model.grid.immersivePhoto.map { LibraryMediaKind.candidate(for: $0.fileURL) == .video } == true
+            if video || isImmersiveDocument {
                 sharedTransition.finish()
                 viewerOpacity = 1
                 for _ in 0..<16 {
-                    if sharedTransition.documentPainted { break }
+                    if video || sharedTransition.documentPainted { break }
                     try? await Task.sleep(for: .milliseconds(16))
                     guard !Task.isCancelled else { return }
                 }
@@ -191,6 +207,7 @@ extension PhotosMainContentView {
     /// 但它不该再改主意 —— 否则刚决定"淡出"的会被翻回"飞回旧位置"。
     func exitViewer() {
         guard model.grid.immersivePhotoID != nil else { return }
+        PerformanceMetricsRecorder.shared.beginViewerExit()
         defer { model.grid.exitImmersive() }
         isExitPrepared = true
 
@@ -208,7 +225,9 @@ extension PhotosMainContentView {
            let target = transitionSource(for: photoID) {
             // 用网格**当前**的位置，而不是打开那一刻记下的矩形。
             sharedTransition.retarget(target)
-            sharedTransition.reverse()
+            let canvas = isImmersiveDocument
+                ? gridLayoutState.gridView?.visiblePhotoItem(for: photoID)?.thumbnailCanvasView : nil
+            sharedTransition.reverse(hiding: canvas)
             // 覆盖层立刻在终点画好大图（瞬时），查看器卸载后无缝接管。
             overlayOpacity = 1
             startReverseTask()
@@ -266,6 +285,7 @@ extension PhotosMainContentView {
 
     /// 作废一次转场后，把动画进度与透明度一并归零，避免残留到下一次。
     func resetTransitionAnimation() {
+        PerformanceMetricsRecorder.shared.finishViewerExit()
         flightProgress = 0
         overlayOpacity = 0
         viewerOpacity = 1

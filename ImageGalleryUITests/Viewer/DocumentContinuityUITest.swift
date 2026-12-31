@@ -111,3 +111,21 @@ final class UnreadablePDFUITest: BaseUITestCase {
         XCTAssertTrue(cell.waitForExistence(timeout: 5))
     }
 }
+
+final class MissingMarkdownUITest: BaseUITestCase {
+    override class var requiresUITestImportFixture: Bool { true }
+    override class var uiTestImportPayload: (Data, String)? { (Data("# Original".utf8), "md") }
+    override class var additionalLaunchArguments: [String] { ["-uitest-unavailable-media", "missing"] }
+
+    func test_missingFileCanReturnToLibrary() {
+        let cell = firstPhotoCell()
+        XCTAssertTrue(cell.waitForExistence(timeout: 10))
+        cell.doubleClick()
+        let failure = app.staticTexts.matching(NSPredicate(format: "value BEGINSWITH '无法读取文件'")).firstMatch
+        XCTAssertTrue(failure.waitForExistence(timeout: 6))
+        XCTAssertFalse(app.staticTexts["Original"].exists)
+        app.typeKey(.escape, modifierFlags: [])
+        XCTAssertTrue(cell.waitForExistence(timeout: 6))
+        XCTAssertTrue(cell.isSelected)
+    }
+}
