@@ -147,7 +147,7 @@ ImageGalleryApp
 
 `ContentViewModel` 是主窗口业务门面，按职责拆分 extension，并组合：
 
-- `GridViewModel`：可见照片、选择、排序、筛选、网格操作。
+- `GridViewModel`：可见照片、选择、排序、筛选、网格操作；导出会话、滚动锚点发布、搜索呈现、缩略图刷新令牌与语音播报由 `Grid/Collaboration/` 下的协作对象持有，ViewModel 只做转发。
 - `ImportViewModel`：导入进度与导入结果。
 - `UserSettings`：用户偏好、外观、视图模式和缩略图档位。
 

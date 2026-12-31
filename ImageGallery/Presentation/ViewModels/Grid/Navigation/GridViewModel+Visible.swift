@@ -325,9 +325,6 @@ extension GridViewModel {
     }
 
     func refreshThumbnails(for photoIDs: [UUID]) {
-        for id in photoIDs {
-            thumbnailRefreshTokens[id, default: 0] &+= 1
-        }
-        thumbnailRefreshRevision &+= 1
+        thumbnailRefreshTracker.refresh(for: photoIDs)
     }
 }

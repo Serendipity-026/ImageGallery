@@ -21,11 +21,6 @@
 
 import Foundation
 import SwiftUI
-import SwiftData
-import AVFoundation
-import os
-import ImageIO
-import UniformTypeIdentifiers  // copyToPasteboard NSPasteboard UTI
 
 /// Grid 业务模型 — 选择、可见照片、批量操作和单张操作。
 @MainActor
@@ -42,8 +37,20 @@ final class GridViewModel {
 
     /// Window-scoped native layout state; intentionally not persisted or observed.
     @ObservationIgnored let nativeGridLayoutState = NativePhotoGridLayoutState()
-    @ObservationIgnored var searchPresentationTask: Task<Void, Never>?
     @ObservationIgnored let rotationCoordinator = PhotoRotationCoordinator()
+
+    // MARK: - Collaborators
+
+    /// Batch export progress and background copy task.
+    @ObservationIgnored let exportSession = GridExportSession()
+    /// Debounced query that drives visible-photo derivation.
+    @ObservationIgnored let searchPresenter = GridSearchPresentationCoordinator()
+    /// Reused speech synthesizer for the Speak Selection command.
+    @ObservationIgnored let speechAnnouncer = GridSpeechAnnouncer()
+    /// Per-photo thumbnail reload tokens.
+    @ObservationIgnored let thumbnailRefreshTracker = GridThumbnailRefreshTracker()
+    /// Debounced scroll anchor publication; created in init with the settings sink.
+    @ObservationIgnored let scrollAnchorTracker: GridScrollAnchorTracker
 
     /// Column count actually rendered by the AppKit grid. The flow layout is
     /// the only source of truth, and it already publishes the resolved count
@@ -68,10 +75,6 @@ final class GridViewModel {
             }
         }
     }
-    /// 批量导出进行中的进度；非 nil 时主窗口展示导出进度 banner。
-    var exportProgress: ExportProgress? = nil
-    /// 当前导出任务；用于取消，不参与观察。
-    @ObservationIgnored var exportTask: Task<Void, Never>? = nil
     /// Library keyboard target, separate from persistent selection.
     var keyboardFocusedPhotoID: UUID? = nil
     /// 搜索框文本；toolbar 和过滤逻辑共同使用。
@@ -84,8 +87,6 @@ final class GridViewModel {
         }
     }
 
-    /// 当前真正用于派生照片列表的查询。它有意落后于输入框中的文本。
-    var presentedSearchText = ""
 
     // MARK: - @Query 缓存
 
@@ -139,8 +140,6 @@ final class GridViewModel {
     var sharingURLs: [URL]?
     /// Share request throttle timestamp.
     @ObservationIgnored var lastShareRequestTime: Date?
-    /// Stable AVSpeechSynthesizer instance reused across speak() calls.
-    @ObservationIgnored let speechSynthesizer = AVSpeechSynthesizer()
     /// 智能文件夹创建 sheet。
     var showingNewSmartFolderSheet = false
     /// sheet 打开时快照当前 filter，避免打开后 toolbar filter 改动干扰预览。
@@ -221,39 +220,6 @@ final class GridViewModel {
         guard let id = immersivePhotoID else { return 0 }
         return immersivePhotos.firstIndex(where: { $0.id == id }) ?? 0
     }
-    // Keep the live position available to navigation immediately. Only the
-    // published value invalidates SwiftUI and writes window restoration state.
-    @ObservationIgnored private(set) var pendingGridAnchor: String?
-    @ObservationIgnored private var anchorPublication: Task<Void, Never>?
-    private(set) var publishedScrollAnchor: String?
-    var scrollAnchorPhotoID: String? {
-        get {
-            let published = publishedScrollAnchor
-            return pendingGridAnchor ?? published
-        }
-        set {
-            anchorPublication?.cancel()
-            anchorPublication = nil
-            pendingGridAnchor = nil
-            publishedScrollAnchor = newValue
-            settings.scrollAnchorPhotoID = newValue
-        }
-    }
-
-    func recordGridScroll(_ id: UUID) {
-        pendingGridAnchor = id.uuidString
-        guard anchorPublication == nil else { return }
-        anchorPublication = Task { [weak self] in
-            try? await Task.sleep(for: .milliseconds(150))
-            guard !Task.isCancelled else { return }
-            self?.publishGridScroll()
-        }
-    }
-
-    func publishGridScroll() {
-        guard let pendingGridAnchor else { return }
-        scrollAnchorPhotoID = pendingGridAnchor
-    }
 
     /// 搜索自动建议用的最近搜索词。
     var recentSearches: [String] = []
@@ -320,12 +286,6 @@ final class GridViewModel {
     /// cannot reliably detect an in-place metadata edit.
     var photoDataRevision: UInt = 0
 
-    /// Per-photo reload tokens keep a rotation from restarting thumbnail tasks
-    /// for every visible cell while still replacing the edited image promptly.
-    var thumbnailRefreshTokens: [UUID: UInt] = [:]
-    /// A compact observable revision for container update identities. The
-    /// per-photo dictionary remains the leaf-cell reload key.
-    var thumbnailRefreshRevision: UInt = 0
 
     /// resolvedSingle cache；singleSelectedPhoto/currentIndex/canPrev/canNext 使用。
     var cachedResolvedSingle: (photo: Photo, visibleIndex: Int)? {
@@ -387,6 +347,9 @@ final class GridViewModel {
         self.settings = settings
         self.undoManager = undoManager
         self.dependencies = dependencies
+        self.scrollAnchorTracker = GridScrollAnchorTracker { value in
+            settings.scrollAnchorPhotoID = value
+        }
     }
 
     func metadata(for photo: Photo) -> PhotoMetadataSnapshot? {
