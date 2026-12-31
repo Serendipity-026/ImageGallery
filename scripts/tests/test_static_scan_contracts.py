@@ -772,7 +772,7 @@ class NativeWindowChromeContractTests(unittest.TestCase):
         # Both controls live inside the shared primary-actions group so the
         # narrow toolbar still exposes each action.
         start = window.index('id: "library.primaryActions"')
-        end = window.index("LibraryToolbar(", start)
+        end = window.index("NativePhotosToolbar(", start)
         group = window[start:end]
         self.assertIn('accessibilityIdentifier("libraryToolbarImport")', group)
         self.assertIn('accessibilityIdentifier("libraryToolbarExport")', group)
@@ -805,7 +805,7 @@ class NativeWindowChromeContractTests(unittest.TestCase):
         # Delete sits between Export and Messages inside the shared cluster, so
         # the order still reads as the destructive extension of the pair.
         start = window.index('id: "library.primaryActions"')
-        end = window.index("LibraryToolbar(", start)
+        end = window.index("NativePhotosToolbar(", start)
         group = window[start:end]
         self.assertLess(group.index('accessibilityIdentifier("libraryToolbarExport")'),
                         group.index("PhotosToolbarDeleteAction("))

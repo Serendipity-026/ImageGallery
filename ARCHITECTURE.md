@@ -74,7 +74,7 @@ ImageGalleryApp
 │     ├─ PhotosMainWindowView
 │     │  ├─ PhotosSidebar
 │     │  └─ PhotosMainContentView
-│     ├─ LibraryToolbar
+│     ├─ NativePhotosToolbar
 │     ├─ ViewerToolbar
 │     └─ RecycleBinToolbar
 ├─ Settings
@@ -89,7 +89,7 @@ ImageGalleryApp
 |---|---|---|---|
 | 已打开 Viewer | Viewer | `PhotoDetailView` | `ViewerToolbar` |
 | 未打开 Viewer，侧边栏选中 Recycle Bin | Recycle Bin | 回收站图库 | `RecycleBinToolbar` |
-| 其他 | Library | Grid/List/Timeline | `LibraryToolbar` |
+| 其他 | Library | Grid/List/Timeline | `NativePhotosToolbar` |
 
 ## 3. 主窗口
 
@@ -135,7 +135,7 @@ ImageGalleryApp
 
 ## 4. 工具栏与命令
 
-`LibraryToolbar`、`ViewerToolbar` 和 `RecycleBinToolbar` 是三个独立 surface，由 `MainWindowMode.toolbarMode` 选择。
+`NativePhotosToolbar`、`ViewerToolbar` 和 `RecycleBinToolbar` 是三个独立 surface，由 `MainWindowMode.toolbarMode` 选择。
 
 - Library：视图、缩放、筛选/排序、选择动作、删除和搜索。
 - Viewer：返回、缩放、分享/收藏、旋转、信息和 More。

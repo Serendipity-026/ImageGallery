@@ -213,7 +213,7 @@ extension PhotosMainWindowView {
             }
         }
 
-        LibraryToolbar(
+        NativePhotosToolbar(
             thumbnailSize: Binding(get: { model.grid.thumbnailSize }, set: { model.grid.thumbnailSize = $0 }),
             sortOption: Binding(get: { model.grid.sortOption }, set: { model.grid.sortOption = $0 }),
             viewMode: Binding(get: { model.viewMode }, set: { model.viewMode = $0 }),

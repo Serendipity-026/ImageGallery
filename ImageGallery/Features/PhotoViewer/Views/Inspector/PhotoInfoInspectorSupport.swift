@@ -112,3 +112,26 @@ nonisolated enum PhotoInfoInspectorMetrics {
     static let rowSpacing: CGFloat = PhotosChromeRhythm.inspectorRowSpacing
     static let sectionSpacing: CGFloat = PhotosChromeRhythm.inspectorSectionSpacing
 }
+
+/// Edge-attached inspector column shared by the viewer metadata drawer and
+/// the library batch inspector.
+extension View {
+    func inspectorDrawerChrome() -> some View {
+        self
+            .frame(
+                minWidth: PhotoInfoInspectorMetrics.minimumWidth,
+                idealWidth: PhotoInfoInspectorMetrics.idealWidth,
+                maxWidth: PhotoInfoInspectorMetrics.maximumWidth,
+                maxHeight: .infinity
+            )
+            .background(Surface.WorkspaceLayer.inspector)
+            .overlay(alignment: .leading) {
+                Rectangle()
+                    .fill(Surface.WorkspaceLayer.boundary)
+                    .frame(width: 1)
+                    .accessibilityHidden(true)
+            }
+            .frame(width: PhotoInfoInspectorMetrics.idealWidth)
+            .frame(maxHeight: .infinity)
+    }
+}

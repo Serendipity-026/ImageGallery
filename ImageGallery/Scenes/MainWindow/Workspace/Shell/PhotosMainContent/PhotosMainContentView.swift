@@ -258,57 +258,59 @@ struct PhotosMainContentView: View {
         ImmersivePhotoStackWrapper(
             immersiveBinding: Binding(get: { model.grid.immersivePhotoID }, set: { model.grid.immersivePhotoID = $0 }),
             snapshot: model.grid.immersivePhotos,
-            metadataByPhotoID: model.grid.metadataByPhotoID,
-            albumNamesByPhotoID: model.grid.albumNamesByPhotoID,
-            albums: model.grid.folders,
-            albumIDsByPhotoID: model.grid.albumIDsByPhotoID,
-            tags: model.grid.allTags,
-            commandTokens: photoDetailCommands,
-            isInspectorPresented: $isViewerInspectorPresented,
-            presentationContext: model.sidebarSelection == .recentlyDeleted ? .recentlyDeleted : .library,
-            onDismiss: { exitViewer() },
-            onPrevious: { model.grid.goPrev() },
-            onNext: { model.grid.goNext() },
-            onDelete: { photo in
-                if model.sidebarSelection == .recentlyDeleted {
+            configuration: PhotoDetailConfiguration(
+                metadataByPhotoID: model.grid.metadataByPhotoID,
+                albumNamesByPhotoID: model.grid.albumNamesByPhotoID,
+                albums: model.grid.folders,
+                albumIDsByPhotoID: model.grid.albumIDsByPhotoID,
+                tags: model.grid.allTags,
+                presentationContext: model.sidebarSelection == .recentlyDeleted ? .recentlyDeleted : .library,
+                onDismiss: { exitViewer() },
+                onPrevious: { model.grid.goPrev() },
+                onNext: { model.grid.goNext() },
+                onDelete: { photo in
+                    if model.sidebarSelection == .recentlyDeleted {
+                        model.grid.selection = model.grid.selection.selectingSingle(photo.id)
+                        model.grid.requestPermanentDeleteSelected()
+                    } else {
+                        // 照片被删掉了，没有可以飞回去的格子。
+                        sharedTransitionTask?.cancel()
+                        sharedTransition.reset()
+                        resetTransitionAnimation()
+                        model.immersiveDelete(photo: photo)
+                        model.grid.exitImmersive()
+                    }
+                },
+                onRestore: { photo in
                     model.grid.selection = model.grid.selection.selectingSingle(photo.id)
-                    model.grid.requestPermanentDeleteSelected()
-                } else {
-                    // 照片被删掉了，没有可以飞回去的格子。
-                    sharedTransitionTask?.cancel()
-                    sharedTransition.reset()
-                    resetTransitionAnimation()
-                    model.immersiveDelete(photo: photo)
-                    model.grid.exitImmersive()
+                    model.grid.restoreSelectedFromTrash()
+                },
+                onError: { message in model.showToast(message, type: .error) },
+                onRename: { requestRename($0) },
+                onRating: { photo, rating in
+                    model.grid.selection = model.grid.selection.selectingSingle(photo.id)
+                    model.grid.batchSetRating(rating)
+                },
+                onSetColorLabel: { photo, color in
+                    model.grid.selection = model.grid.selection.selectingSingle(photo.id)
+                    model.grid.batchSetColorLabel(color)
+                },
+                onUpdateNote: { photo, note in
+                    model.grid.updateNote(for: photo, to: note)
+                },
+                onUpdateCaptureDate: { photo, date in
+                    model.grid.updateCaptureDate(for: photo, to: date)
+                },
+                onSetTagMembership: { photo, tag, shouldContain in
+                    model.grid.selection = model.grid.selection.selectingSingle(photo.id)
+                    _ = model.grid.batchSetTagMembership(tag, shouldContain: shouldContain)
+                },
+                onSetAlbumMembership: { photo, album, shouldContain in
+                    model.grid.setAlbumMembership(for: [photo], album: album, shouldBelong: shouldContain)
                 }
-            },
-            onRestore: { photo in
-                model.grid.selection = model.grid.selection.selectingSingle(photo.id)
-                model.grid.restoreSelectedFromTrash()
-            },
-            onError: { message in model.showToast(message, type: .error) },
-            onRename: { requestRename($0) },
-            onRating: { photo, rating in
-                model.grid.selection = model.grid.selection.selectingSingle(photo.id)
-                model.grid.batchSetRating(rating)
-            },
-            onSetColorLabel: { photo, color in
-                model.grid.selection = model.grid.selection.selectingSingle(photo.id)
-                model.grid.batchSetColorLabel(color)
-            },
-            onUpdateNote: { photo, note in
-                model.grid.updateNote(for: photo, to: note)
-            },
-            onUpdateCaptureDate: { photo, date in
-                model.grid.updateCaptureDate(for: photo, to: date)
-            },
-            onSetTagMembership: { photo, tag, shouldContain in
-                model.grid.selection = model.grid.selection.selectingSingle(photo.id)
-                _ = model.grid.batchSetTagMembership(tag, shouldContain: shouldContain)
-            },
-            onSetAlbumMembership: { photo, album, shouldContain in
-                model.grid.setAlbumMembership(for: [photo], album: album, shouldBelong: shouldContain)
-            }
+            ),
+            commandTokens: photoDetailCommands,
+            isInspectorPresented: $isViewerInspectorPresented
         )
     }
 

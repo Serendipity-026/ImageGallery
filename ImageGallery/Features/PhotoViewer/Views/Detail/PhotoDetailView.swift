@@ -32,28 +32,30 @@ import os
 /// 大图查看页主入口。
 struct PhotoDetailView: View {
     let photos: [Photo]
-    let metadataByPhotoID: [UUID: PhotoMetadataSnapshot]
-    let albumNamesByPhotoID: [UUID: [String]]
-    let albums: [Folder]
-    let albumIDsByPhotoID: [UUID: Set<UUID>]
-    let tags: [Tag]
+    let configuration: PhotoDetailConfiguration
     let commandTokens: PhotoDetailCommandTokens
     @Binding var isInspectorPresented: Bool
-    let presentationContext: ViewerPresentationContext
     @Binding var currentIndex: Int
-    let onPrevious: () -> Void
-    let onNext: () -> Void
-    let onDismiss: () -> Void
-    let onDelete: (Photo) -> Void
-    let onRestore: (Photo) -> Void
-    let onError: (String) -> Void
-    let onRename: (Photo) -> Void
-    let onRating: (Photo, Int) -> Void
-    let onSetColorLabel: (Photo, String?) -> Void
-    let onUpdateNote: (Photo, String) -> Bool
-    let onUpdateCaptureDate: (Photo, Date) -> Bool
-    let onSetTagMembership: (Photo, Tag, Bool) -> Void
-    let onSetAlbumMembership: (Photo, Folder, Bool) -> Void
+
+    var metadataByPhotoID: [UUID: PhotoMetadataSnapshot] { configuration.metadataByPhotoID }
+    var albumNamesByPhotoID: [UUID: [String]] { configuration.albumNamesByPhotoID }
+    var albums: [Folder] { configuration.albums }
+    var albumIDsByPhotoID: [UUID: Set<UUID>] { configuration.albumIDsByPhotoID }
+    var tags: [Tag] { configuration.tags }
+    var presentationContext: ViewerPresentationContext { configuration.presentationContext }
+    var onPrevious: () -> Void { configuration.onPrevious }
+    var onNext: () -> Void { configuration.onNext }
+    var onDismiss: () -> Void { configuration.onDismiss }
+    var onDelete: (Photo) -> Void { configuration.onDelete }
+    var onRestore: (Photo) -> Void { configuration.onRestore }
+    var onError: (String) -> Void { configuration.onError }
+    var onRename: (Photo) -> Void { configuration.onRename }
+    var onRating: (Photo, Int) -> Void { configuration.onRating }
+    var onSetColorLabel: (Photo, String?) -> Void { configuration.onSetColorLabel }
+    var onUpdateNote: (Photo, String) -> Bool { configuration.onUpdateNote }
+    var onUpdateCaptureDate: (Photo, Date) -> Bool { configuration.onUpdateCaptureDate }
+    var onSetTagMembership: (Photo, Tag, Bool) -> Void { configuration.onSetTagMembership }
+    var onSetAlbumMembership: (Photo, Folder, Bool) -> Void { configuration.onSetAlbumMembership }
 
     @State var viewModel: PhotoDetailViewModel
     @State var isInspectorTextEditing = false
@@ -82,52 +84,16 @@ struct PhotoDetailView: View {
 
     init(
         photos: [Photo],
-        metadataByPhotoID: [UUID: PhotoMetadataSnapshot] = [:],
-        albumNamesByPhotoID: [UUID: [String]] = [:],
-        albums: [Folder] = [],
-        albumIDsByPhotoID: [UUID: Set<UUID>] = [:],
-        tags: [Tag] = [],
+        configuration: PhotoDetailConfiguration = PhotoDetailConfiguration(),
         commandTokens: PhotoDetailCommandTokens = PhotoDetailCommandTokens(),
         isInspectorPresented: Binding<Bool> = .constant(false),
-        presentationContext: ViewerPresentationContext = .library,
-        currentIndex: Binding<Int>,
-        onPrevious: @escaping () -> Void,
-        onNext: @escaping () -> Void,
-        onDismiss: @escaping () -> Void,
-        onDelete: @escaping (Photo) -> Void,
-        onRestore: @escaping (Photo) -> Void = { _ in },
-        onError: @escaping (String) -> Void,
-        onRename: @escaping (Photo) -> Void = { _ in },
-        onRating: @escaping (Photo, Int) -> Void,
-        onSetColorLabel: @escaping (Photo, String?) -> Void = { _, _ in },
-        onUpdateNote: @escaping (Photo, String) -> Bool,
-        onUpdateCaptureDate: @escaping (Photo, Date) -> Bool = { _, _ in false },
-        onSetTagMembership: @escaping (Photo, Tag, Bool) -> Void = { _, _, _ in },
-        onSetAlbumMembership: @escaping (Photo, Folder, Bool) -> Void = { _, _, _ in }
+        currentIndex: Binding<Int>
     ) {
         self.photos = photos
-        self.metadataByPhotoID = metadataByPhotoID
-        self.albumNamesByPhotoID = albumNamesByPhotoID
-        self.albums = albums
-        self.albumIDsByPhotoID = albumIDsByPhotoID
-        self.tags = tags
+        self.configuration = configuration
         self.commandTokens = commandTokens
         self._isInspectorPresented = isInspectorPresented
-        self.presentationContext = presentationContext
         self._currentIndex = currentIndex
-        self.onPrevious = onPrevious
-        self.onNext = onNext
-        self.onDismiss = onDismiss
-        self.onDelete = onDelete
-        self.onRestore = onRestore
-        self.onError = onError
-        self.onRename = onRename
-        self.onRating = onRating
-        self.onSetColorLabel = onSetColorLabel
-        self.onUpdateNote = onUpdateNote
-        self.onUpdateCaptureDate = onUpdateCaptureDate
-        self.onSetTagMembership = onSetTagMembership
-        self.onSetAlbumMembership = onSetAlbumMembership
         self._viewModel = State(initialValue: PhotoDetailViewModel(photos: photos))
     }
 

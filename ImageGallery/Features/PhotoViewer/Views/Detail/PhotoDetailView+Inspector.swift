@@ -9,21 +9,7 @@ extension PhotoDetailView {
     /// Metadata stays in an embedded column beside the viewer canvas.
     var trailingInspectorDrawer: some View {
         photoInspectorContent(showsHeader: true)
-            .frame(
-                minWidth: PhotoInfoInspectorMetrics.minimumWidth,
-                idealWidth: PhotoInfoInspectorMetrics.idealWidth,
-                maxWidth: PhotoInfoInspectorMetrics.maximumWidth,
-                maxHeight: .infinity
-            )
-            .background(Surface.WorkspaceLayer.inspector)
-            .overlay(alignment: .leading) {
-                Rectangle()
-                    .fill(Surface.WorkspaceLayer.boundary)
-                    .frame(width: 1)
-                    .accessibilityHidden(true)
-            }
-            .frame(width: PhotoInfoInspectorMetrics.idealWidth)
-            .frame(maxHeight: .infinity)
+            .inspectorDrawerChrome()
     }
 
     func photoInspectorContent(showsHeader: Bool) -> some View {

@@ -140,21 +140,7 @@ extension PhotosMainWindowView {
     /// second floating-card language beside the Library grid.
     var batchInspectorDrawer: some View {
         batchInspectorContent(showsHeader: true)
-            .frame(
-                minWidth: PhotoInfoInspectorMetrics.minimumWidth,
-                idealWidth: PhotoInfoInspectorMetrics.idealWidth,
-                maxWidth: PhotoInfoInspectorMetrics.maximumWidth,
-                maxHeight: .infinity
-            )
-            .background(Surface.WorkspaceLayer.inspector)
-            .overlay(alignment: .leading) {
-                Rectangle()
-                    .fill(Surface.WorkspaceLayer.boundary)
-                    .frame(width: 1)
-                    .accessibilityHidden(true)
-            }
-            .frame(width: PhotoInfoInspectorMetrics.idealWidth)
-            .frame(maxHeight: .infinity)
+            .inspectorDrawerChrome()
     }
 
     var shouldUseBatchInspectorDrawer: Bool {
