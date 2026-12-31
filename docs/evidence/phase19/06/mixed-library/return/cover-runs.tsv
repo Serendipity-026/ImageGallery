@@ -1,0 +1,8 @@
+run	id	peak_MiB	mean_frame_ms	over50	repeats	placeholders	evictions	ready_ms	max_return_gap_ms	return_visible	return_placeholder	settled_MiB
+before-first	5343e462b447468caa3464653ada3a37	900.85	30.62	16	205	83	384	-	-	-	-	-
+before-repeat	5343e462b447468caa3464653ada3a37	462.33	29.37	2	205	82	409	-	-	-	-	-
+after-first	447ec9f7b11f44188bfcf3734ae1eff0	724.31	26.59	12	205	63	188	-	-	-	-	-
+after-repeat	447ec9f7b11f44188bfcf3734ae1eff0	454.7	19.24	2	205	63	281	-	-	-	-	-
+before-session	98a6006cab444bea8bf57424057612fb	763.08	-	-	3325	1301	3739	739.91	287.99	100	0	630.95
+upgrade-session	7b208b0eb96e48468e23712e8d0d1c68	651.06	-	-	3325	910	2654	734.07	315.25	100	0	487.1
+after-session	d27468aca603489899038d447d8cf2f5	644.08	-	-	3325	911	2667	760.52	324.05	100	0	476.2

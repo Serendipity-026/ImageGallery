@@ -1,0 +1,22 @@
+2026-12-28 · macOS Debug · 简体中文隔离图库
+首轮查看器验收，Esc 导致退出查看器。加入按窗口传递的面板状态后，确认 Esc 保留查看器。缩放后重开仍失败，拆分为原窗重开和激活缩放窗口后重开。
+	 Executed 21 tests, with 0 failures (0 unexpected) in 9.106 (9.112) seconds
+✔ Test run with 1362 tests in 168 suites passed after 7.958 seconds.
+Test Case '-[ImageGalleryUITests.FailedImportRecoveryUITest test_reselectFilesAfterPartialFailure]' passed (15.156 seconds).
+Test Case '-[ImageGalleryUITests.ImmersiveViewTest test_messagesOpenNearToolbarButtonInViewer]' failed (33.524 seconds).
+Test Case '-[ImageGalleryUITests.ImportTest test_importMessageCanBeOpenedAndCleared]' passed (17.348 seconds).
+Test Case '-[ImageGalleryUITests.LightMaterialFallbackUITest test_surfaces]' passed (19.564 seconds).
+Test Case '-[ImageGalleryUITests.MixedViewerSequenceTests test_batchFeedbackShowsOnlyChangedFiles]' passed (11.933 seconds).
+Test Case '-[ImageGalleryUITests.ReducedAsyncFeedbackUITest test_messages]' passed (16.715 seconds).
+PASS     规范: git diff --check                        0s
+PASS     静态分析: run-static-analysis.py           49s
+PASS     扫描器自测: scripts/tests                 11s
+分步复测
+Test Case '-[ImageGalleryUITests.ImmersiveViewTest test_messagesOpenNearToolbarButtonInViewer]' passed (27.063 seconds).
+Test Case '-[ImageGalleryUITests.UndoTest test_undoAfterDelete]' passed (17.298 seconds).
+** TEST SUCCEEDED **
+按原顺序 Esc → 缩放窗口 → 直接点消息 → Esc → 再次打开 → 点击关闭，等待按钮可点击，未调用 app.activate()。
+Test Case '-[ImageGalleryUITests.ImmersiveViewTest test_messagesOpenNearToolbarButtonInViewer]' passed (25.401 seconds).
+** TEST SUCCEEDED **
+All 11 release gates PASS
+  2252 relative links checked, all resolve

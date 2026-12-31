@@ -1,0 +1,11 @@
+	 Executed 21 tests, with 0 failures (0 unexpected) in 8.607 (8.614) seconds
+✔ Test supersededWarmupCannotReplaceTheInstalledGrid() passed after 0.001 seconds.
+✔ Test diskBitmapRoundTripPreservesPixelsAndAlpha() passed after 0.001 seconds.
+✔ Test run with 1387 tests in 170 suites passed after 8.271 seconds.
+Test Case '-[ImageGalleryUITests.PanelContinuityUITest test_bottomReturnsAfterFilterClampsViewport]' passed (8.948 seconds).
+Test Case '-[ImageGalleryUITests.PanelContinuityUITest test_searchDismissalReturnsArrowKeysToGrid]' passed (11.884 seconds).
+Test Case '-[ImageGalleryUITests.PanelContinuityUITest test_userScrollWhileFilteringReplacesOldAnchor]' passed (8.230 seconds).
+Test Case '-[ImageGalleryUITests.SearchSuggestionTest test_searchSuggestionKeyboardOpensViewerAndShowsEmptyState]' passed (19.449 seconds).
+PASS     规范: git diff --check                        0s
+PASS     静态分析: run-static-analysis.py           46s
+PASS     扫描器自测: scripts/tests                 12s

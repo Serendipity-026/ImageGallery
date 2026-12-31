@@ -1,0 +1,18 @@
+2026-12-28 · 消息面板细节 · 简体中文隔离图库
+	 Executed 21 tests, with 0 failures (0 unexpected) in 9.096 (9.128) seconds
+✔ Test run with 1363 tests in 168 suites passed after 8.274 seconds.
+Test Case '-[ImageGalleryUITests.DarkContrastFallbackUITest test_surfaces]' passed (21.408 seconds).
+Test Case '-[ImageGalleryUITests.FailedImportRecoveryUITest test_reselectFilesAfterPartialFailure]' passed (14.374 seconds).
+Test Case '-[ImageGalleryUITests.ImportTest test_importMessageCanBeOpenedAndCleared]' passed (16.227 seconds).
+Test Case '-[ImageGalleryUITests.LightMaterialFallbackUITest test_surfaces]' passed (21.589 seconds).
+Test Case '-[ImageGalleryUITests.MixedViewerSequenceTests test_batchFeedbackShowsOnlyChangedFiles]' passed (16.356 seconds).
+** TEST SUCCEEDED **
+Test Case '-[ImageGalleryUITests.ImportTest test_longFilenameKeepsMessageActionsReachable]' passed (21.283 seconds).
+Test Case '-[ImageGalleryUITests.ImportTest test_photoRenameDialogSupportsKeyboardConfirmation]' passed (10.804 seconds).
+Test Case '-[ImageGalleryUITests.ReducedAsyncFeedbackUITest test_messages]' passed (17.538 seconds).
+** TEST SUCCEEDED **
+PASS     规范: git diff --check                        0s
+PASS     静态分析: run-static-analysis.py           45s
+PASS     扫描器自测: scripts/tests                 12s
+All 11 release gates PASS
+  2287 relative links checked, all resolve

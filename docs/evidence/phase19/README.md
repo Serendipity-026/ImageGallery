@@ -51,7 +51,7 @@
 
 ## NP-1906 · 第 1 批 06 列表与批量整理
 
-[文档渲染与双向转场](06/documents/README.md)记录 Markdown 宽窄窗排版、PDF 阅读位置和返回画面。[文档阅读精修](06/reading/README.md)补充长文本、窄窗和复杂矢量页。[阅读交互](06/interaction/README.md)记录缩放、续读、选区、链接与宽内容。[文档阅读验收](06/continuity/README.md)覆盖中断转场、跨格式往返、长代码和失效文件。
+[文档渲染与双向转场](06/documents/README.md)记录 Markdown 宽窄窗排版、PDF 阅读位置和返回画面。[文档阅读精修](06/reading/README.md)补充长文本、窄窗和复杂矢量页。[阅读交互](06/interaction/README.md)记录缩放、续读、选区、链接与宽内容。[文档阅读验收](06/continuity/README.md)覆盖中断转场、跨格式往返、长代码和失效文件。[跨格式、跨页面终审](06/workspace-review/README.md)补充长图库切换视图、查看器返回和五种格式详情对照。[产品成熟度与最终减法](06/simplify/README.md)记录选择工具栏与评分菜单的收敛。[信息精简与默认体验](06/defaults/README.md)记录简体中文导入、零计数和路径折叠。[操作路径与使用直觉](06/flow/README.md)记录默认导入位置、带选区创建项目与多选往返。[反馈确定性与操作安全感](06/feedback-safety/README.md)记录分阶段进度、文件明细与撤销范围。[消息面板](06/messages/README.md)记录统一后的行布局、展开明细和键盘返回。[精简版](06/messages-compact/README.md)改为单项直接显示文件名、整行展开导入记录。[面板细节](06/messages-polish/README.md)记录字重、状态色及按钮点击范围。[视频快速预览与播放](06/video/README.md)保留通栏进度条，补充悬停取帧、前后跳转和倍速。[音频查看器](06/audio/README.md)与视频共用进度条、播放控件和快捷键。
 
 [整体体验验收与设计冻结](06/freeze/README.md) · [明暗目标与三语实窗对照](06/freeze/index.html)。页面 06 采用正式窗口作为目标，保留混合、统一、连续撤销三个状态。
 

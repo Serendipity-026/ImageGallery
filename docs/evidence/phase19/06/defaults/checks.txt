@@ -1,0 +1,19 @@
+2026-12-27 · 简体中文 · macOS Debug 隔离图库
+Test Case '-[ImageGalleryUITests.EmptyImportGuidanceUITest test_importOpensPickerAndCancelKeepsEntry]' passed (7.655 seconds).
+Test Case '-[ImageGalleryUITests.EmptyResultsGuidanceUITest test_clearOnlyTheChosenConstraint]' passed (33.121 seconds).
+Test Case '-[ImageGalleryUITests.LongTextUITest test_libraryLocationsExposeOnlyRealPaths]' passed (6.570 seconds).
+Test Case '-[ImageGalleryUITests.LongTextUITest test_narrowInspectorExpandsAndCollapsesTheOriginalPath]' passed (10.627 seconds).
+Test Case '-[ImageGalleryUITests.MixedViewerSequenceTests test_forwardPlayingAndBackwardPausedKeepInspectorInSync]' passed (58.643 seconds).
+Test Case '-[ImageGalleryUITests.NarrowWorkflowBaselineUITest test_workflow]' passed (28.566 seconds).
+Test Case '-[ImageGalleryUITests.SettingsWindowIsolationTest test_settingsRemainsIsolatedWhenMainWindowClosesAndReopens]' passed (17.067 seconds).
+导入说明分行后复测
+	 Executed 21 tests, with 0 failures (0 unexpected) in 8.881 (8.943) seconds
+✔ Test run with 1356 tests in 168 suites passed after 8.392 seconds.
+Test Case '-[ImageGalleryUITests.EmptyImportGuidanceUITest test_importOpensPickerAndCancelKeepsEntry]' passed (7.776 seconds).
+** TEST SUCCEEDED **
+PASS     规范: git diff --check                        0s
+PASS     静态分析: run-static-analysis.py           42s
+PASS     扫描器自测: scripts/tests                 11s
+结果: 全绿（accept-20261227-234620）
+All 11 release gates PASS
+  2225 relative links checked, all resolve

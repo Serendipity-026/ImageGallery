@@ -1,0 +1,40 @@
+Render baseline 145
+ReadingCosts sample=0 blocks=51 parse=0.088266167 seconds cover=0.859904792 seconds pdf=0.012495083 seconds
+ReadingCosts sample=1 blocks=51 parse=0.001472542 seconds cover=0.041141 seconds pdf=0.003135458 seconds
+ReadingCosts sample=2 blocks=51 parse=0.001513125 seconds cover=0.041052541 seconds pdf=0.002747042 seconds
+ReadingCosts sample=3 blocks=51 parse=0.001444917 seconds cover=0.041153791 seconds pdf=0.003041 seconds
+ReadingCosts sample=4 blocks=51 parse=0.001461458 seconds cover=0.041864417 seconds pdf=0.002801333 seconds
+ReadingCosts sample=5 blocks=51 parse=0.001485042 seconds cover=0.040381458 seconds pdf=0.002893084 seconds
+ReadingSample md marker=true elapsed=2.088532625 seconds window=(1470.0, 923.0)
+Test Case '-[ImageGalleryUITests.RealMarkdownReadingUITest test_featureGuide]' passed (27.511 seconds).
+ReadingSample pdf marker=true elapsed=1.979245167 seconds window=(1470.0, 923.0)
+Test Case '-[ImageGalleryUITests.RealPDFReadingUITest test_systemGuide]' passed (8.212 seconds).
+** TEST SUCCEEDED **
+Render baseline 147
+ReadingCosts sample=0 blocks=51 parse=0.002403917 seconds cover=0.043915 seconds pdf=0.004374916 seconds
+ReadingCosts sample=1 blocks=51 parse=0.001475042 seconds cover=0.020192166 seconds pdf=0.003194417 seconds
+ReadingCosts sample=2 blocks=51 parse=0.001538375 seconds cover=0.01870925 seconds pdf=0.002806875 seconds
+ReadingCosts sample=3 blocks=51 parse=0.001373625 seconds cover=0.018379833 seconds pdf=0.002767875 seconds
+ReadingCosts sample=4 blocks=51 parse=0.001436417 seconds cover=0.021007583 seconds pdf=0.002756917 seconds
+ReadingCosts sample=5 blocks=51 parse=0.001378708 seconds cover=0.018491542 seconds pdf=0.002703667 seconds
+ReadingSample md marker=true elapsed=2.304753125 seconds window=(1470.0, 923.0)
+Test Case '-[ImageGalleryUITests.RealMarkdownReadingUITest test_featureGuide]' passed (13.249 seconds).
+ReadingSample pdf marker=true elapsed=2.099097125 seconds window=(1470.0, 923.0)
+Test Case '-[ImageGalleryUITests.RealPDFReadingUITest test_systemGuide]' passed (8.619 seconds).
+** TEST SUCCEEDED **
+947994553ca13c253c5581aa89a57fd7ea832612c42a8ffd6ef4e5c234b30e1c  ImageGalleryTests/Fixtures/feature-guide.md.txt
+ea972d85e9a1a044b557009dcb3849aceb969e60119b120104f17e440337b8ea  /System/Library/ProductDocuments/ProductGuides/ENERGY STAR.pdf
+	 Executed 21 tests, with 0 failures (0 unexpected) in 9.360 (9.368) seconds
+✔ Test run with 1377 tests in 170 suites passed after 10.797 seconds.
+Test Case '-[ImageGalleryUITests.DocumentContinuityUITest test_interruptFlightThenAlternateReaders]' passed (23.551 seconds).
+Test Case '-[ImageGalleryUITests.LongMarkdownReadingUITest test_scrollAndReturnFromLongDocument]' passed (17.776 seconds).
+Test Case '-[ImageGalleryUITests.MarkdownInteractionUITest test_codeSelectionAndLocalLink]' passed (11.131 seconds).
+Test Case '-[ImageGalleryUITests.MarkdownInteractionUITest test_zoomAndResume]' passed (13.130 seconds).
+Test Case '-[ImageGalleryUITests.NarrowMarkdownTransitionUITest test_narrowMarkdownKeepsPageLayout]' passed (14.494 seconds).
+Test Case '-[ImageGalleryUITests.PDFInteractionUITest test_resumeSecondPage]' passed (11.707 seconds).
+Test Case '-[ImageGalleryUITests.PDFTransitionUITest test_scrolledPDFReturnsFromReader]' passed (16.694 seconds).
+** TEST SUCCEEDED **
+PASS     规范: git diff --check                        0s
+PASS     静态分析: run-static-analysis.py           46s
+PASS     扫描器自测: scripts/tests                 11s
+结果: 全绿（accept-20261228-201327）

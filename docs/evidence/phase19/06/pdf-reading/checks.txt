@@ -1,0 +1,16 @@
+Test Case '-[ImageGalleryUITests.PDFInteractionUITest test_continuousZoomAcrossPageBreak]' passed (11.282 seconds).
+Test Case '-[ImageGalleryUITests.PDFInteractionUITest test_resumeSecondPage]' passed (11.942 seconds).
+Test Case '-[ImageGalleryUITests.PDFTransitionUITest test_scrolledPDFReturnsFromReader]' passed (16.744 seconds).
+Test Case '-[ImageGalleryUITests.RealPDFReadingUITest test_systemGuide]' passed (8.417 seconds).
+** TEST SUCCEEDED **
+	 Executed 21 tests, with 0 failures (0 unexpected) in 9.342 (9.390) seconds
+✔ Test rapidPageChangesPublishOnlyTheSettledPage() passed after 0.007 seconds.
+✔ Test continuousZoomPreservesPagePoint() passed after 0.003 seconds.
+✔ Test run with 1380 tests in 170 suites passed after 10.792 seconds.
+Test Case '-[ImageGalleryUITests.DocumentContinuityUITest test_interruptFlightThenAlternateReaders]' passed (22.885 seconds).
+Test Case '-[ImageGalleryUITests.UnreadablePDFUITest test_canReturnFromUnreadablePDF]' passed (7.013 seconds).
+** TEST SUCCEEDED **
+PASS     规范: git diff --check                        0s
+PASS     静态分析: run-static-analysis.py           45s
+PASS     扫描器自测: scripts/tests                 12s
+结果: 全绿（accept-20261228-203015）

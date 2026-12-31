@@ -1,0 +1,10 @@
+run	id	peak_MiB	scan_batches	frame_ms	over50	repeats	placeholders	sync_ms	ready_ms	transition_ms	return_over50	return_visible	return_placeholders
+before-first	a61caf5326e34ff4b1a0ba7e7f54d7f8	818.1	98	31.58	33	205	164	-	-	-	-	-	-
+before-repeat	a61caf5326e34ff4b1a0ba7e7f54d7f8	575.7	98	29.65	32	205	164	-	-	-	-	-	-
+after-first	cfb9669fe67446e6a377502557fde868	844.1	98	26.25	24	205	85	-	-	-	-	-	-
+after-repeat	cfb9669fe67446e6a377502557fde868	495.2	98	24.03	4	205	82	-	-	-	-	-	-
+02.3	3745505b79694521a97a01480c16c694	708.7	98	-	-	7120	5474	-	-	1475.81	-	-	-
+fixed-delay	bf40bb07842d447296537d847a538c03	752.7	98	-	-	3325	2549	-	-	1271.7	-	-	-
+before	8514979a9e2848469b93cb0370811e7c	736.5	98	-	-	3325	2549	10.89	1020.34	963.44	10	100	0
+after	181b73cbe0cd4d14a55fe6b43dde5934	745.1	98	-	-	3325	1303	13.23	952.54	913.21	11	100	0
+trace	e9477986d2c2449d941eb6a387979ccd	772.9	98	-	-	3325	1301	12.89	1170.39	1129.76	8	100	0

@@ -1,0 +1,62 @@
+Test Case '-[ImageGalleryUITests.AudioPlaybackUITest test_audioOpensAndPlaysInViewer]' passed (34.928 seconds).
+Test Case '-[ImageGalleryUITests.VideoPlaybackUITest test_videoOpensAndPlaysInViewer]' passed (34.862 seconds).
+Test Case '-[ImageGalleryUITests.VideoPresentationUITest test_skimAndRestore]' passed (9.346 seconds).
+	 Executed 21 tests, with 0 failures (0 unexpected) in 9.382 (9.389) seconds
+✔ Test speedPreservesPauseAndAppliesToPlaybackOnlyInThisSession() passed after 0.216 seconds.
+✔ Test run with 1366 tests in 168 suites passed after 8.544 seconds.
+Test Case '-[ImageGalleryUITests.FullKeyboardVideoPlaybackUITest test_tabAndSpace]' passed (13.472 seconds).
+Test Case '-[ImageGalleryUITests.CompactVideoPlaybackUITest test_compactVideoControls]' passed (13.869 seconds).
+Test Case '-[ImageGalleryUITests.VideoPresentationUITest test_videoTransport]' passed (12.791 seconds).
+PASS     规范: git diff --check                        0s  
+PASS     静态分析: run-static-analysis.py           47s  
+PASS     扫描器自测: scripts/tests                 10s  
+结果: 全绿（accept-20261228-091354）
+
+04 · 进度拖动与画面定位
+	 Executed 21 tests, with 0 failures (0 unexpected) in 9.102 (9.108) seconds
+✔ Test videoScrubChasesLatestFrameAndCommitsPrecisely() passed after 0.310 seconds.
+✔ Test scrubbingTemporarilyPausesAndResumesAtSelectedSpeed() passed after 0.227 seconds.
+✔ Test switchingDuringScrubDiscardsTheOldEdit() passed after 0.481 seconds.
+✔ Test run with 1368 tests in 168 suites passed after 9.318 seconds.
+Test Case '-[ImageGalleryUITests.PartialPlaybackTests test_interruptedSeekRestoresTimeAndNextSeekStaysWithinWindow]' passed (9.770 seconds).
+Test Case '-[ImageGalleryUITests.CompactVideoPlaybackUITest test_compactVideoControls]' passed (14.415 seconds).
+Test Case '-[ImageGalleryUITests.VideoPlaybackUITest test_videoSeekWhilePlaying]' passed (10.803 seconds).
+Test Case '-[ImageGalleryUITests.VideoPresentationUITest test_hoverAndDragVideo]' passed (15.756 seconds).
+PASS     规范: git diff --check                        0s  
+PASS     静态分析: run-static-analysis.py           44s  
+PASS     扫描器自测: scripts/tests                 10s  
+结果: 全绿（accept-20261228-092729）
+
+05 · 07 · 08 · 视频快捷操作、转场与兼容性
+	 Executed 21 tests, with 0 failures (0 unexpected) in 9.419 (9.425) seconds
+✔ Test videoShortcutBoundariesAndRepeat() passed after 0.108 seconds.
+Video recording cover=0.106466334 seconds ready=0.053439125 seconds seeks=[0.005558333 seconds, 0.006085791 seconds, 0.006087542 seconds, 0.006070083 seconds, 0.006098209 seconds]
+✔ Test run with 1370 tests in 168 suites passed after 9.493 seconds.
+Test Case '-[ImageGalleryUITests.AudioVideoPlaybackUITest test_audioVideoSeekPauseAndResume]' passed (24.312 seconds).
+Test Case '-[ImageGalleryUITests.CorruptVideoUITest test_corruptVideoShowsRecoverableError]' passed (7.087 seconds).
+Test Case '-[ImageGalleryUITests.DelayedMediaNavigationUITest test_closeWhileLoadingDoesNotInstallAPlayer]' passed (14.683 seconds).
+Test Case '-[ImageGalleryUITests.DelayedMediaNavigationUITest test_multipleSwitchesDuringLoadingSettleOnTheLastItem]' passed (22.267 seconds).
+Test Case '-[ImageGalleryUITests.DelayedMediaNavigationUITest test_switchAwayWhileLoadingDoesNotAffectCurrentMedia]' passed (12.470 seconds).
+Test Case '-[ImageGalleryUITests.FourKHEVCPlaybackUITest test_4kHEVCDynamicVideoAdvancesAndSeeks]' passed (18.803 seconds).
+Test Case '-[ImageGalleryUITests.FullHDPlaybackUITest test_fullHDDynamicVideoAdvancesAndSeeks]' passed (16.393 seconds).
+Test Case '-[ImageGalleryUITests.LongVideoPlaybackUITest test_longVideoSeekAndResume]' passed (21.755 seconds).
+Test Case '-[ImageGalleryUITests.SilentMOVPlaybackUITest test_silentH264MOV]' passed (9.329 seconds).
+Test Case '-[ImageGalleryUITests.TenBitHEVCPlaybackUITest test_10bitHEVCAdvancesAndSeeks]' passed (16.556 seconds).
+Test Case '-[ImageGalleryUITests.VideoContinuityUITest test_videoCoverHandoffAndReturn]' passed (11.505 seconds).
+Test Case '-[ImageGalleryUITests.VideoContinuityUITest test_videoShortcutScopeAndRate]' passed (8.400 seconds).
+Test Case '-[ImageGalleryUITests.VideoPlaybackUITest test_videoInspectorNoteDoesNotStartPlayback]' passed (13.053 seconds).
+Test Case '-[ImageGalleryUITests.VideoPresentationUITest test_hoverAndDragVideo]' passed (15.531 seconds).
+PASS     规范: git diff --check                        0s  
+PASS     静态分析: run-static-analysis.py           46s  
+PASS     扫描器自测: scripts/tests                 11s  
+结果: 全绿（accept-20261228-132305）
+
+补验 · 首帧、旋转、帮助面板及失败重试
+Test Case '-[ImageGalleryUITests.FourKHEVCPlaybackUITest test_4kHEVCDynamicVideoAdvancesAndSeeks]' passed (18.452 seconds).
+Test Case '-[ImageGalleryUITests.FullHDPlaybackUITest test_fullHDDynamicVideoAdvancesAndSeeks]' passed (19.869 seconds).
+Test Case '-[ImageGalleryUITests.PortraitVideoUITest test_rotatedVideoShowsFrameAndReturns]' passed (12.705 seconds).
+Test Case '-[ImageGalleryUITests.ShortcutsDialogPresentationUITest test_shortcutsDialogIsAccessibleWhenPresentedDirectly]' passed (5.912 seconds).
+Test Case '-[ImageGalleryUITests.TenBitHEVCPlaybackUITest test_10bitHEVCAdvancesAndSeeks]' passed (19.892 seconds).
+Test Case '-[ImageGalleryUITests.VideoContinuityUITest test_videoCoverHandoffAndReturn]' passed (11.827 seconds).
+Test Case '-[ImageGalleryUITests.VideoContinuityUITest test_videoShortcutScopeAndRate]' passed (7.734 seconds).
+Test Case '-[ImageGalleryUITests.VideoPlaybackUITest test_videoPlaybackFailureAndRetry]' passed (13.932 seconds).

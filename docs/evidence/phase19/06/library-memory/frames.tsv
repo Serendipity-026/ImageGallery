@@ -1,0 +1,7 @@
+group	launch	peak_MiB	to_grid_ms	intervals	mean_ms	over25ms	repeat_placeholders
+frames	first	635.3	4065.6	240	21.88	69	0
+frames	repeat	549.8	4091.1	240	21.61	68	0
+finalframes	first	711.8	4585.5	240	18.04	23	0
+finalframes	repeat	523.1	4030.6	240	18.04	21	0
+recheck	first	648.3	4560.9	240	18.51	29	0
+recheck	repeat	530.2	4041.3	240	18.04	21	0

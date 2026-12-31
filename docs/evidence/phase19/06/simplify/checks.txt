@@ -1,0 +1,24 @@
+2026-12-27 · Debug · macOS · 隔离测试图库
+第一轮 · 工具栏、右键与混合选择（系统菜单命令合并前）
+Test Case '-[ImageGalleryUITests.BatchInfoInspectorUITest test_escapeClearsTheCurrentBatchWithoutShowingAContextBar]' passed (5.420 seconds).
+Test Case '-[ImageGalleryUITests.ImportTest test_photoContextMenuExposesSharedActionsAndFavoriteState]' passed (13.955 seconds).
+Test Case '-[ImageGalleryUITests.ImportTest test_selectionToolbarMenuFollowsSelectionAvailability]' passed (5.131 seconds).
+Test Case '-[ImageGalleryUITests.MixedViewerSequenceTests test_libraryMenuTracksDocumentAndMixedSelection]' passed (17.770 seconds).
+Test Case '-[ImageGalleryUITests.MixedViewerSequenceTests test_moreMenuKeepsFileActionsAndLimitsImageCommands]' passed (22.422 seconds).
+Test Case '-[ImageGalleryUITests.MixedViewerSequenceTests testMixedActions]' passed (12.152 seconds).
+第二轮 · 系统菜单命令合并后
+	 Executed 21 tests, with 0 failures (0 unexpected) in 9.294 (9.326) seconds
+✔ Test run with 1356 tests in 168 suites passed after 8.103 seconds.
+Test Case '-[ImageGalleryUITests.MixedViewerSequenceTests test_libraryMenuTracksDocumentAndMixedSelection]' passed (17.645 seconds).
+Test Case '-[ImageGalleryUITests.MixedViewerSequenceTests test_moreMenuKeepsFileActionsAndLimitsImageCommands]' passed (22.016 seconds).
+Test Case '-[ImageGalleryUITests.NarrowLibraryWindowTest test_toolbarSearchAndMoreRemainUsableAcrossMinimumWidth]' passed (6.412 seconds).
+Test Case '-[ImageGalleryUITests.PhotoColorLabelUITest testViewerRatingAndColorRoundTripToGrid]' passed (27.695 seconds).
+** TEST SUCCEEDED **
+PASS     规范: git diff --check                        0s
+PASS     静态分析: run-static-analysis.py           43s
+PASS     扫描器自测: scripts/tests                 11s
+结果: 全绿（accept-20261227-231821）
+All 11 release gates PASS
+catalog: 1345 keys x 3 languages, 0 errors
+0 missing production localization values
+  2216 relative links checked, all resolve

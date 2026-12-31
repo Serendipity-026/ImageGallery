@@ -1,0 +1,15 @@
+run	launch	peak_MiB	grid_s	scan_batches	switches	viewer_ms	disk_hits	repeat_requests	repeat_placeholders	mean_gap_ms	over25ms
+baseline	session	679.5	4.393	98	12	468.8	3925	4332	394	-	-
+final	session	526.4	4.256	98	12	476.9	3868	4332	308	-	-
+frames	first	520.8	4.011	98	0	-	393	205	0	21.18	63
+frames	repeat	544.7	4.05	98	0	-	393	205	0	21.25	67
+repeat	session	604.0	4.842	98	12	472.5	3752	4332	0	-	-
+check	session	607.7	4.542	98	12	480.6	3760	4332	0	-	-
+endurance	session	621.7	3.983	98	36	459.5	11085	13926	0	-	-
+framecheck	first	546.7	4.042	98	0	-	391	205	0	18.4	27
+framecheck	repeat	523.1	4.006	98	0	-	392	205	0	17.77	19
+longfinal	session	778.4	4.015	98	36	460.1	11183	13926	12	-	-
+scan	session	541.6	4.003	98	12	479.9	3757	4332	0	-	-
+sweep	first	546.5	4.316	98	0	-	392	205	0	17.41	20
+sweep	repeat	501.5	4.002	98	0	-	392	205	0	17.71	20
+verify	session	609.7	4.016	98	36	470.2	11097	13926	0	-	-

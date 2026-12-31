@@ -1,0 +1,20 @@
+	 Executed 21 tests, with 0 failures (0 unexpected) in 9.001 (9.007) seconds
+✔ Test cacheBoundsBytesAndAttributedContentIndependently() passed after 0.001 seconds.
+✔ Test queuedReportsAreDiscardedAfterReaderIsDetached() passed after 0.002 seconds.
+✔ Test run with 1385 tests in 170 suites passed after 7.860 seconds.
+Test Case '-[ImageGalleryUITests.DocumentContinuityUITest test_interruptFlightThenAlternateReaders]' passed (22.283 seconds).
+Test Case '-[ImageGalleryUITests.EmptyDocumentUITest test_blankMarkdownRemainsNavigable]' passed (9.827 seconds).
+Test Case '-[ImageGalleryUITests.LongMarkdownReadingUITest test_scrollAndReturnFromLongDocument]' passed (17.622 seconds).
+Test Case '-[ImageGalleryUITests.MarkdownInteractionUITest test_codeSelectionAndLocalLink]' passed (11.478 seconds).
+Test Case '-[ImageGalleryUITests.MarkdownInteractionUITest test_readingKeysAfterTextSelection]' passed (9.773 seconds).
+Test Case '-[ImageGalleryUITests.MarkdownInteractionUITest test_zoomAndResume]' passed (13.626 seconds).
+Test Case '-[ImageGalleryUITests.MissingMarkdownUITest test_missingFileCanReturnToLibrary]' passed (6.728 seconds).
+Test Case '-[ImageGalleryUITests.PDFInteractionUITest test_readingKeysOnContinuousPDF]' passed (12.258 seconds).
+Test Case '-[ImageGalleryUITests.ReadingStressUITest test_repeatedReading]' passed (68.251 seconds).
+Test Case '-[ImageGalleryUITests.TallMarkdownBlockUITest test_reopenInsideSingleFence]' passed (11.641 seconds).
+Test Case '-[ImageGalleryUITests.UnreadablePDFUITest test_canReturnFromUnreadablePDF]' passed (7.278 seconds).
+Test Case '-[ImageGalleryUITests.ZoomedMarkdownFlightUITest test_zoomAndReturnFromWideTable]' passed (15.277 seconds).
+Test Case '-[ImageGalleryUITests.ZoomedPDFFlightUITest test_zoomAndReturnFromSecondPage]' passed (16.921 seconds).
+PASS     规范: git diff --check                        0s
+PASS     静态分析: run-static-analysis.py           46s
+PASS     扫描器自测: scripts/tests                 10s

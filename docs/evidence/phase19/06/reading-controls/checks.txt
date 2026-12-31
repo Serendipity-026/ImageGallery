@@ -1,0 +1,14 @@
+	 Executed 21 tests, with 0 failures (0 unexpected) in 9.188 (9.195) seconds
+✔ Test keyboardReadingPreservesPDFTextSelection() passed after 0.008 seconds.
+✔ Test run with 1384 tests in 170 suites passed after 7.974 seconds.
+Test Case '-[ImageGalleryUITests.DocumentContinuityUITest test_interruptFlightThenAlternateReaders]' passed (22.399 seconds).
+Test Case '-[ImageGalleryUITests.MarkdownInteractionUITest test_codeSelectionAndLocalLink]' passed (11.516 seconds).
+Test Case '-[ImageGalleryUITests.MarkdownInteractionUITest test_readingKeysAfterTextSelection]' passed (9.461 seconds).
+Test Case '-[ImageGalleryUITests.MarkdownInteractionUITest test_zoomAndResume]' passed (13.584 seconds).
+Test Case '-[ImageGalleryUITests.PDFInteractionUITest test_readingKeysOnContinuousPDF]' passed (12.075 seconds).
+Test Case '-[ImageGalleryUITests.AudioPlaybackUITest test_audioInspectorNoteDoesNotStartPlayback]' passed (13.153 seconds).
+Test Case '-[ImageGalleryUITests.MixedViewerSequenceTests test_showInfoOpensCurrentFileAndEscapeReturnsInTwoSteps]' passed (43.355 seconds).
+Test Case '-[ImageGalleryUITests.PDFInteractionUITest test_resumeSecondPage]' passed (11.649 seconds).
+PASS     规范: git diff --check                        0s
+PASS     静态分析: run-static-analysis.py           47s
+PASS     扫描器自测: scripts/tests                 10s

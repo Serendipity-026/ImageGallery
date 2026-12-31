@@ -13,15 +13,16 @@ arrow.up.arrow.down	arrowUpArrowDown	20.00 × 16.00	7
 arrow.up.circle	—	16.00 × 16.00	1
 arrow.up.forward.app	arrowUpForwardApp	16.00 × 15.00	4
 arrow.up.left.and.arrow.down.right	arrowUpLeftArrowDownRight	17.00 × 16.00	2
-arrow.up.left.and.down.right.magnifyingglass	fitWindow	17.00 × 16.00	3
+arrow.up.left.and.down.right.magnifyingglass	fitWindow	17.00 × 16.00	4
 arrow.uturn.backward	arrowUturnBackward	16.00 × 15.00	6
 arrow.uturn.forward	arrowUturnForward	16.00 × 15.00	3
+backward.end.fill	—	17.00 × 13.00	1
 bell	—	16.00 × 17.00	1
 bookmark.fill	—	15.00 × 17.00	1
 calendar.badge.clock	—	19.00 × 17.00	2
 camera	—	20.00 × 16.00	1
 camera.aperture	—	16.00 × 16.00	1
-checkmark	checkmark	15.00 × 14.00	15
+checkmark	checkmark	15.00 × 14.00	13
 checkmark.circle	—	16.00 × 16.00	6
 checkmark.circle.fill	—	16.00 × 16.00	6
 checkmark.square.fill	—	16.00 × 15.00	1
@@ -55,6 +56,7 @@ folder	folder	19.00 × 15.00	13
 folder.badge.gearshape	—	21.00 × 16.00	1
 folder.badge.plus	folderBadgePlus	21.00 × 16.00	4
 folder.fill	—	19.00 × 15.00	5
+forward.end.fill	—	17.00 × 13.00	2
 gearshape	—	17.00 × 17.00	2
 globe	—	16.00 × 16.00	7
 hand.raised	—	17.00 × 17.00	1
@@ -63,7 +65,7 @@ heart	heart	17.00 × 15.00	1
 heart.circle.fill	—	16.00 × 16.00	1
 heart.fill	—	17.00 × 15.00	1
 highlighter	highlighter	18.00 × 17.00	2
-info.circle	infoCircle	16.00 × 16.00	10
+info.circle	infoCircle	16.00 × 16.00	9
 info.circle.fill	—	16.00 × 16.00	1
 leaf.fill	—	17.00 × 15.00	1
 line.3.horizontal.decrease	—	17.00 × 11.00	1
@@ -89,7 +91,7 @@ photo.stack.fill	—	18.00 × 19.00	1
 pin	—	16.00 × 18.00	1
 pin.fill	—	16.00 × 18.00	1
 pin.slash	—	16.00 × 18.00	1
-play.fill	—	13.00 × 14.00	1
+play.fill	—	13.00 × 14.00	2
 play.rectangle	—	20.00 × 15.00	1
 plus	—	15.00 × 14.00	7
 plus.magnifyingglass	plusMagnifyingglass	17.00 × 16.00	4
@@ -108,7 +110,8 @@ sidebar.right	sidebarRight	20.00 × 15.00	2
 sparkles	sparkles	16.00 × 18.00	4
 speaker	—	14.00 × 15.00	1
 speaker.slash	—	15.00 × 17.00	1
-speaker.wave.2	—	20.00 × 15.00	1
+speaker.wave.2	—	20.00 × 15.00	2
+speedometer	—	16.00 × 16.00	1
 square	—	16.00 × 15.00	2
 square.and.arrow.down	squareAndArrowDown	16.00 × 18.00	5
 square.and.arrow.up	squareAndArrowUp	16.00 × 19.00	7
@@ -121,10 +124,9 @@ square.grid.3x3	—	17.00 × 16.00	1
 square.grid.3x3.fill	—	17.00 × 16.00	1
 square.on.square	—	18.00 × 17.00	1
 square.stack.3d.up	—	18.00 × 19.00	1
-star	star	19.00 × 17.00	8
+star	star	19.00 × 17.00	5
 star.circle.fill	—	16.00 × 16.00	1
 star.fill	starFill	19.00 × 17.00	6
-star.slash	—	19.00 × 18.00	3
 stethoscope	—	21.00 × 17.00	1
 sun.max	—	17.00 × 17.00	1
 sun.max.fill	—	17.00 × 17.00	1
@@ -136,8 +138,8 @@ trash.fill	trashFill	16.00 × 18.00	4
 trash.slash	trashSlash	16.00 × 18.00	3
 tray	tray	20.00 × 14.00	4
 tray.and.arrow.down	—	20.00 × 18.00	1
-waveform	—	16.00 × 17.00	7
+waveform	—	16.00 × 17.00	6
 wrench.and.screwdriver	—	20.00 × 19.00	1
-xmark	xmark	14.00 × 13.00	6
+xmark	xmark	14.00 × 13.00	4
 xmark.circle	xmarkCircle	16.00 × 16.00	9
 xmark.circle.fill	—	16.00 × 16.00	1

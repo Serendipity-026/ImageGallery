@@ -1,0 +1,8 @@
+run	id	count	batches	first_ms	first_MiB	first_delta_MiB	worker_ms	worker_peak_MiB	total_peak_MiB	frame_ms	over50	ready_ms	sync_ms	transition_ms	return_gap_ms	return_over50	sidebar_builds	return_sidebar_builds	move_menus	return_move_menus	visible	placeholders
+old-first	cfb9669fe67446e6a377502557fde868	-	98	704.8	739.1	227.5	1589.1	750.4	844.1	26.25	24	-	-	-	-	-	-	-	-	-	-	-
+old-repeat	cfb9669fe67446e6a377502557fde868	-	98	700.3	481.9	109.6	1558.6	495.2	495.2	24.03	4	-	-	-	-	-	-	-	-	-	-	-
+new-first	ee97b6a0d8874e6da67f5450f196ec00	50000	98	15.2	601.5	7.3	1994.1	617.9	892.8	31.87	25	-	-	-	-	-	3	0	0	0	-	-
+new-repeat	ee97b6a0d8874e6da67f5450f196ec00	50000	98	12.5	376.4	-7.7	1619.0	455.9	483.7	30.28	17	-	-	-	-	-	3	0	0	0	-	-
+old-session	181b73cbe0cd4d14a55fe6b43dde5934	-	98	698.6	706.2	142.9	1818.8	745.1	745.1	-	-	952.54	13.23	913.21	582.41	11	-	-	-	-	100	0
+new-session-1	5314bf25686b475198e6e1e895cc771f	50000	98	12.3	366.2	-7.1	1814.7	446.8	713.9	-	-	731.72	11.31	691.97	294.14	9	13	0	0	0	100	0
+new-session-2	4307c60aea374ffea2dd36710830acf4	50000	98	12.1	391.1	-7.4	1603.3	406.8	713.0	-	-	712.94	11.21	662.96	288.8	11	13	0	0	0	100	0

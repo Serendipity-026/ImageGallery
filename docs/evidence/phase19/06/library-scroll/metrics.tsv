@@ -1,0 +1,9 @@
+build	pass	launch_s	scroll_s	search_s	peak_MiB	first_assignment_ms	distinct	first_placeholder	repeat	repeat_placeholder	disk_hits	disk_misses	writes	evictions	scan_batches	hover_warmup
+before	first	8.455	31.044	3.137	709.4	4215.6	270	20	13889	4	187	189	189	0	98	NA
+before	repeat	7.98	30.421	3.162	604.3	4028.1	270	29	13634	4	469	0	0	0	98	NA
+after	first	8.557	31.047	3.348	571.8	4270.6	270	23	13889	4	457	0	0	322	98	NA
+after	repeat	8.091	31.13	3.234	536.5	4044.5	270	25	13804	5	455	0	0	322	98	NA
+final	first	8.657	31.288	3.243	555.7	4315.2	270	33	13889	2	337	0	0	110	98	NA
+final	repeat	8.097	31.352	3.205	657.0	4052.2	270	20	13889	2	335	0	0	111	98	NA
+hover	first	8.473	30.923	3.208	606.3	4249.7	270	12	13634	0	287	0	0	1	98	5
+hover	repeat	8.177	31.14	3.183	628.4	4093.8	270	27	13889	0	285	0	0	0	98	5

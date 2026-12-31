@@ -1,0 +1,18 @@
+	 Executed 21 tests, with 0 failures (0 unexpected) in 9.329 (9.337) seconds
+✔ Test markdownSpacingUsesDocumentContext() passed after 0.001 seconds.
+ReadingCosts sample=0 blocks=51 parse=0.001759833 seconds cover=0.063456917 seconds pdf=0.007217 seconds
+ReadingCosts sample=1 blocks=51 parse=0.001455875 seconds cover=0.018925917 seconds pdf=0.002965083 seconds
+ReadingCosts sample=2 blocks=51 parse=0.001422166 seconds cover=0.018328292 seconds pdf=0.002800542 seconds
+ReadingCosts sample=3 blocks=51 parse=0.001422875 seconds cover=0.018468334 seconds pdf=0.0029795 seconds
+ReadingCosts sample=4 blocks=51 parse=0.001406666 seconds cover=0.018157584 seconds pdf=0.002836583 seconds
+ReadingCosts sample=5 blocks=51 parse=0.001454875 seconds cover=0.018091458 seconds pdf=0.002869834 seconds
+✔ Test run with 1378 tests in 170 suites passed after 8.079 seconds.
+Test Case '-[ImageGalleryUITests.LongMarkdownReadingUITest test_scrollAndReturnFromLongDocument]' passed (17.841 seconds).
+Test Case '-[ImageGalleryUITests.MarkdownInteractionUITest test_codeSelectionAndLocalLink]' passed (11.769 seconds).
+Test Case '-[ImageGalleryUITests.MarkdownInteractionUITest test_zoomAndResume]' passed (13.314 seconds).
+Test Case '-[ImageGalleryUITests.MarkdownTypographyUITest test_chineseReadingRhythm]' passed (8.429 seconds).
+Test Case '-[ImageGalleryUITests.NarrowMarkdownTransitionUITest test_narrowMarkdownKeepsPageLayout]' passed (15.025 seconds).
+ReadingSample typography marker=true elapsed=2.148683666 seconds window=(1470.0, 923.0)
+Test Case '-[ImageGalleryUITests.MarkdownTypographyUITest test_chineseReadingRhythm]' passed (9.410 seconds).
+ReadingSample md marker=true elapsed=2.127077708 seconds window=(1470.0, 923.0)
+Test Case '-[ImageGalleryUITests.RealMarkdownReadingUITest test_featureGuide]' passed (8.699 seconds).

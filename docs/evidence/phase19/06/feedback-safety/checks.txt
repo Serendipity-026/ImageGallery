@@ -1,0 +1,29 @@
+2026-12-28 · 简体中文 · macOS Debug 隔离图库
+首次批量消息测试按可见文案查找撤销，辅助功能名称为「撤销操作」。改用 toastUndoAction 复测。
+Test Case '-[ImageGalleryUITests.AsyncFeedbackUITest test_messages]' passed (17.385 seconds).
+Test Case '-[ImageGalleryUITests.FailedImportRecoveryUITest test_reselectFilesAfterPartialFailure]' passed (14.033 seconds).
+Test Case '-[ImageGalleryUITests.ImmersiveViewTest test_messagesOpenNearToolbarButtonInViewer]' passed (20.377 seconds).
+Test Case '-[ImageGalleryUITests.ImportTest test_importCompletionDoesNotShowABottomResultBanner]' passed (3.292 seconds).
+Test Case '-[ImageGalleryUITests.ImportTest test_importMessageCanBeOpenedAndCleared]' passed (16.506 seconds).
+Test Case '-[ImageGalleryUITests.MixedViewerSequenceTests test_batchFeedbackShowsOnlyChangedFiles]' passed (12.174 seconds).
+Test Case '-[ImageGalleryUITests.UndoTest test_undoAfterDelete]' passed (16.838 seconds).
+** TEST SUCCEEDED **
+标签、移动与撤销范围调整后复测
+	 Executed 21 tests, with 0 failures (0 unexpected) in 9.244 (9.278) seconds
+✔ Test colorLabelsApplyClearAndUndoAcrossSelection() passed after 0.008 seconds.
+✔ Test batchMove_toFolder_setsFolderOnPhotos() passed after 0.004 seconds.
+✔ Test batchSetTagMembership_updatesAllPhotosAndCanUndo() passed after 0.003 seconds.
+✔ Test cancelImport_keepsTheActiveOperationUntilItsResultIsPublished() passed after 0.001 seconds.
+✔ Test directoryReportListsIndividualOutcomes() passed after 0.006 seconds.
+✔ Test cancellingWebBatchRetainsEarlierDownloadFailure() passed after 0.022 seconds.
+✔ Test failedUndoKeepsItsActionUntilTheTargetChanges() passed after 0.001 seconds.
+✔ Test run with 1362 tests in 168 suites passed after 7.922 seconds.
+Test Case '-[ImageGalleryUITests.FailedImportRecoveryUITest test_reselectFilesAfterPartialFailure]' passed (13.895 seconds).
+Test Case '-[ImageGalleryUITests.MixedViewerSequenceTests test_batchFeedbackShowsOnlyChangedFiles]' passed (11.662 seconds).
+Test Case '-[ImageGalleryUITests.ReducedAsyncFeedbackUITest test_messages]' passed (16.987 seconds).
+** TEST SUCCEEDED **
+PASS     规范: git diff --check                        0s
+PASS     静态分析: run-static-analysis.py           47s
+PASS     扫描器自测: scripts/tests                 10s
+All 11 release gates PASS
+  2240 relative links checked, all resolve

@@ -1,0 +1,25 @@
+2026-12-27 · 跨格式、跨页面终审 · 分轮测试
+	 Executed 21 tests, with 0 failures (0 unexpected) in 9.123 (9.130) seconds
+✔ Test speculativeImageDecodingSkipsOtherViewerKinds() passed after 0.001 seconds.
+✔ Test recycledCellHandsHoverToTheNextCellWithoutAnExit() passed after 0.001 seconds.
+✔ Test run with 1355 tests in 168 suites passed after 8.342 seconds.
+Test Case '-[ImageGalleryUITests.ImmersiveViewTest test_viewModeRoundTripPreservesViewerReturnAnchor]' passed (21.747 seconds).
+Test Case '-[ImageGalleryUITests.MixedViewerSequenceTests test_forwardPlayingAndBackwardPausedKeepInspectorInSync]' passed (55.955 seconds).
+Test Case '-[ImageGalleryUITests.MixedViewerSequenceTests test_listShowInfoOpensPDFAndReturnsToTheSameRow]' passed (12.986 seconds).
+Test Case '-[ImageGalleryUITests.NarrowLibraryWindowTest test_returnFromViewerDetailsRestoresNarrowLibraryGeometry]' passed (12.344 seconds).
+DS072|scrolled|["import-fixture-13.png", "import-fixture-14.png", "import-fixture-15.png", "import-fixture-16.png", "import-fixture-17.png", "import-fixture-18.png"]|167.0|200.49900000000002
+DS072|closed-2|["import-fixture-13.png", "import-fixture-14.png", "import-fixture-15.png", "import-fixture-16.png", "import-fixture-17.png", "import-fixture-18.png"]|167.0|200.49900000000002
+Test Case '-[ImageGalleryUITests.PanelContinuityUITest test_scrolledLibrarySurvivesPanelCycles]' passed (19.090 seconds).
+Workspace return: (619.0, 288.0, 200.49900000000002, 227.49900000000002) -> (619.0, 288.0, 200.49900000000002, 227.49900000000002)
+Test Case '-[ImageGalleryUITests.WorkspaceRoundTripUITest test_deepSelectionRemainsVisibleAcrossPresentations]' passed (22.433 seconds).
+| PASS | 规范: git diff --check | 0s |  |
+| PASS | 静态分析: run-static-analysis.py | 43s |  |
+| PASS | 扫描器自测: scripts/tests | 10s |  |
+All 11 release gates PASS
+catalog: 1345 keys x 3 languages, 0 errors
+0 missing production localization values
+  2210 relative links checked, all resolve
+Test Case '-[ImageGalleryUITests.PanelContinuityUITest test_searchDismissalReturnsArrowKeysToGrid]' passed (11.748 seconds).
+Selected item: import-fixture-39.png
+Workspace return: (619.0, 288.0, 200.49900000000002, 227.49900000000002) -> (619.0, 288.0, 200.49900000000002, 227.49900000000002)
+Test Case '-[ImageGalleryUITests.WorkspaceRoundTripUITest test_deepSelectionRemainsVisibleAcrossPresentations]' passed (23.166 seconds).

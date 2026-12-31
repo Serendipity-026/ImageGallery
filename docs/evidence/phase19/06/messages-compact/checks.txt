@@ -1,0 +1,18 @@
+2026-12-28 · macOS Debug · 简体中文隔离图库
+首轮实窗发现重选按钮无法点击和撤销后 Esc 未关闭面板。收窄悬停提示范围，面板打开期间处理当前窗口的 Esc。以下为最终复测。
+	 Executed 21 tests, with 0 failures (0 unexpected) in 9.346 (9.353) seconds
+✔ Test importReasonOnlyOmitsTheSameTrailingFilename() passed after 0.001 seconds.
+✔ Test run with 1363 tests in 168 suites passed after 8.080 seconds.
+Test Case '-[ImageGalleryUITests.FailedImportRecoveryUITest test_reselectFilesAfterPartialFailure]' passed (14.053 seconds).
+Test Case '-[ImageGalleryUITests.ImmersiveViewTest test_messagesOpenNearToolbarButtonInViewer]' passed (24.540 seconds).
+Test Case '-[ImageGalleryUITests.ImportTest test_importMessageCanBeOpenedAndCleared]' passed (15.949 seconds).
+Test Case '-[ImageGalleryUITests.LightMaterialFallbackUITest test_surfaces]' passed (20.214 seconds).
+Test Case '-[ImageGalleryUITests.MixedViewerSequenceTests test_batchFeedbackShowsOnlyChangedFiles]' passed (16.165 seconds).
+Test Case '-[ImageGalleryUITests.ReducedAsyncFeedbackUITest test_messages]' passed (17.358 seconds).
+Test Case '-[ImageGalleryUITests.UndoTest test_undoAfterDelete]' passed (17.128 seconds).
+** TEST SUCCEEDED **
+PASS     规范: git diff --check                        0s
+PASS     静态分析: run-static-analysis.py           44s
+PASS     扫描器自测: scripts/tests                 11s
+All 11 release gates PASS
+  2269 relative links checked, all resolve

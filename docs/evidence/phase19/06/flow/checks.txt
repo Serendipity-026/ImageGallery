@@ -1,0 +1,29 @@
+2026-12-28 · 简体中文 · macOS Debug 隔离图库
+第一轮定向回归。项目总览打开消息后未能找到关闭按钮，失败快照中主窗口停用。
+Test Case '-[ImageGalleryUITests.EmptyImportGuidanceUITest test_importOpensPickerAndCancelKeepsEntry]' passed (8.055 seconds).
+Test Case '-[ImageGalleryUITests.FailedImportRecoveryUITest test_reselectFilesAfterPartialFailure]' passed (15.341 seconds).
+Test Case '-[ImageGalleryUITests.FolderTest test_projectOverviewUsesSidebarSearchAndSharedToolbar]' failed (13.164 seconds).
+Test Case '-[ImageGalleryUITests.GridDesktopInteractionTest test_gridMatchesDesktopSelectionAndKeyboardConventions]' passed (11.910 seconds).
+Test Case '-[ImageGalleryUITests.ImportTest test_importPhotoViaLaunchArg]' passed (3.955 seconds).
+Test Case '-[ImageGalleryUITests.MixedViewerSequenceTests test_createProjectFromSelectionAndReturnFromViewer]' passed (20.723 seconds).
+Test Case '-[ImageGalleryUITests.MixedViewerSequenceTests test_libraryMenuTracksDocumentAndMixedSelection]' passed (18.040 seconds).
+Test Case '-[ImageGalleryUITests.MixedViewerSequenceTests test_listSelectionSurvivesViewerReturn]' passed (15.653 seconds).
+Test Case '-[ImageGalleryUITests.MultiAlbumUITest test_photoCanBeAddedToTwoAlbumsAndRemainVisibleInBoth]' passed (33.545 seconds).
+Test Case '-[ImageGalleryUITests.TagTest test_newTagFileMenu_opensCreateAlert]' passed (8.870 seconds).
+批量加入项目去重优化后，复测项目总览、消息、创建项目与多选返回。
+	 Executed 21 tests, with 0 failures (0 unexpected) in 9.146 (9.203) seconds
+✔ Test returnOpensTheBatchAnchorAndRestoresOnlyVisibleMembers() passed after 0.001 seconds.
+✔ Test selectAllOpensInDisplayOrderAndSingleOpenDoesNotRestoreOldBatch() passed after 0.001 seconds.
+✔ Test projectAndMembershipsRollBackTogetherOnFailure() passed after 0.006 seconds.
+✔ Test defaultImportFolderOnlyPositionsPickerEvenWhenItContainsFiles() passed after 0.002 seconds.
+✔ Test run with 1360 tests in 168 suites passed after 8.389 seconds.
+Test Case '-[ImageGalleryUITests.FolderTest test_projectOverviewUsesSidebarSearchAndSharedToolbar]' passed (29.396 seconds).
+Test Case '-[ImageGalleryUITests.ImportTest test_importMessageCanBeOpenedAndCleared]' passed (14.481 seconds).
+Test Case '-[ImageGalleryUITests.MixedViewerSequenceTests test_createProjectFromSelectionAndReturnFromViewer]' passed (22.402 seconds).
+** TEST SUCCEEDED **
+PASS     规范: git diff --check                        0s
+PASS     静态分析: run-static-analysis.py           43s
+PASS     扫描器自测: scripts/tests                 12s
+结果: 全绿（accept-20261228-001907）
+All 11 release gates PASS
+  2232 relative links checked, all resolve

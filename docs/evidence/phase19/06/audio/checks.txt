@@ -1,0 +1,43 @@
+音频兼容性与交互回归
+Test Case '-[ImageGalleryUITests.AIFFPlaybackUITest test_pcmAIFF]' passed (9.315 seconds).
+Test Case '-[ImageGalleryUITests.AsyncFeedbackUITest test_retry]' passed (11.413 seconds).
+Test Case '-[ImageGalleryUITests.AudioArtworkUITest test_embeddedArtworkAndArtist]' passed (6.368 seconds).
+Test Case '-[ImageGalleryUITests.AudioPlaybackUITest test_audioInspectorNoteDoesNotStartPlayback]' passed (13.146 seconds).
+Test Case '-[ImageGalleryUITests.AudioPlaybackUITest test_audioSeekWhilePlaying]' passed (11.098 seconds).
+Test Case '-[ImageGalleryUITests.AudioPlaybackUITest test_volumeSliderRemainsAdjustable]' passed (12.825 seconds).
+Test Case '-[ImageGalleryUITests.AudioPresentationUITest test_audioPreviewTransitionAndControls]' passed (19.513 seconds).
+Test Case '-[ImageGalleryUITests.CompactAudioPlaybackUITest test_compactAudioControls]' passed (13.504 seconds).
+Test Case '-[ImageGalleryUITests.FullKeyboardAudioPlaybackUITest test_tabAndSpace]' passed (13.336 seconds).
+Test Case '-[ImageGalleryUITests.LongAudioPlaybackUITest test_longAudioSeekAndResume]' passed (21.229 seconds).
+Test Case '-[ImageGalleryUITests.MP3PlaybackUITest test_mp3Audio]' passed (9.196 seconds).
+Test Case '-[ImageGalleryUITests.VideoAudioNavigationUITest test_switchBetweenPlayingVideoAndAudio]' passed (18.487 seconds).
+Test Case '-[ImageGalleryUITests.VideoPresentationUITest test_skimAndRestore]' passed (9.197 seconds).
+Test Case '-[ImageGalleryUITests.WAVPlaybackUITest test_pcmWAV]' passed (9.235 seconds).
+音视频共用细线进度条后的最终复核
+	 Executed 21 tests, with 0 failures (0 unexpected) in 9.164 (9.171) seconds
+✔ Test run with 1373 tests in 169 suites passed after 8.223 seconds.
+Test Case '-[ImageGalleryUITests.AudioArtworkUITest test_embeddedArtworkAndArtist]' passed (6.759 seconds).
+Test Case '-[ImageGalleryUITests.AudioPresentationUITest test_audioPreviewTransitionAndControls]' passed (19.631 seconds).
+Test Case '-[ImageGalleryUITests.CompactAudioPlaybackUITest test_compactAudioControls]' passed (13.189 seconds).
+Test Case '-[ImageGalleryUITests.VideoAudioNavigationUITest test_switchBetweenPlayingVideoAndAudio]' passed (19.294 seconds).
+Test Case '-[ImageGalleryUITests.VideoPresentationUITest test_hoverAndDragVideo]' passed (15.861 seconds).
+PASS     规范: git diff --check                        0s  
+PASS     静态分析: run-static-analysis.py           45s  
+PASS     扫描器自测: scripts/tests                 10s  
+结果: 全绿（accept-20261228-135459）
+
+音视频连续查看与快捷键回归
+✔ Test timelineCadenceScalesWithDuration() passed after 0.001 seconds.
+✔ Test soundFollowsWindowWithoutSharingPlayers() passed after 0.001 seconds.
+✔ Test run with 1375 tests in 169 suites passed after 8.178 seconds.
+Test Case '-[ImageGalleryUITests.AudioPlaybackUITest test_volumeSliderRemainsAdjustable]' passed (14.216 seconds).
+Test Case '-[ImageGalleryUITests.FullKeyboardAudioPlaybackUITest test_tabAndSpace]' passed (14.042 seconds).
+Test Case '-[ImageGalleryUITests.VideoAudioNavigationUITest test_soundAcrossSelectionAndReturn]' passed (19.165 seconds).
+Test Case '-[ImageGalleryUITests.VideoAudioNavigationUITest test_switchBetweenPlayingVideoAndAudio]' passed (19.339 seconds).
+Test Case '-[ImageGalleryUITests.VideoPresentationUITest test_hoverAndDragVideo]' passed (15.959 seconds).
+** TEST SUCCEEDED **
+	 Executed 21 tests, with 0 failures (0 unexpected) in 9.429 (9.463) seconds
+PASS     规范: git diff --check                        0s
+PASS     静态分析: run-static-analysis.py           46s
+PASS     扫描器自测: scripts/tests                 12s
+结果: 全绿（accept-20261228-193912）

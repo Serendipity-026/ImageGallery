@@ -1,0 +1,18 @@
+	 Executed 21 tests, with 0 failures (0 unexpected) in 9.335 (9.342) seconds
+Markdown slice pixels=56800 moved=2054 coverDrift=0
+✔ Test returnImageUsesTheScrolledSliceWithoutChangingTheCover() passed after 0.034 seconds.
+✔ Test snapshotGeometryChangesWhenThePDFZoomChanges() passed after 0.002 seconds.
+✔ Test pageFlightStartsCenteredAndEndsTopAlignedWithoutGutters() passed after 0.001 seconds.
+✔ Test run with 1382 tests in 170 suites passed after 8.361 seconds.
+Test Case '-[ImageGalleryUITests.DocumentContinuityUITest test_interruptFlightThenAlternateReaders]' passed (22.720 seconds).
+Test Case '-[ImageGalleryUITests.LongMarkdownReadingUITest test_scrollAndReturnFromLongDocument]' passed (17.724 seconds).
+Test Case '-[ImageGalleryUITests.MixedViewerSequenceTests test_listShowInfoOpensPDFAndReturnsToTheSameRow]' passed (13.327 seconds).
+Test Case '-[ImageGalleryUITests.NarrowMarkdownTransitionUITest test_narrowMarkdownKeepsPageLayout]' passed (14.644 seconds).
+Test Case '-[ImageGalleryUITests.ReducedMotionTransitionUITest test_repeatedViewerAndPanelRoundTripsSkipFlight]' passed (17.392 seconds).
+Test Case '-[ImageGalleryUITests.PDFTransitionUITest test_scrolledPDFReturnsFromReader]' passed (17.228 seconds).
+Test Case '-[ImageGalleryUITests.ZoomedMarkdownFlightUITest test_zoomAndReturnFromWideTable]' passed (15.473 seconds).
+Test Case '-[ImageGalleryUITests.ZoomedPDFFlightUITest test_zoomAndReturnFromSecondPage]' passed (16.946 seconds).
+PASS     规范: git diff --check                        0s
+PASS     静态分析: run-static-analysis.py           46s
+PASS     扫描器自测: scripts/tests                 10s
+结果: 全绿（accept-20261228-203946）
