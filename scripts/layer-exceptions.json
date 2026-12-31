@@ -1,13 +1,12 @@
 {
-  "Core -> App": [
-    "AppRuntimeEnvironment"
-  ],
   "Core -> Features": [
     "MarkdownPageThumbnailRenderer"
   ],
   "Core -> UI": [
+    "AppearanceMode",
     "Copy",
-    "IconNames"
+    "IconNames",
+    "Language"
   ],
   "Data -> UI": [
     "Copy"
@@ -19,22 +18,8 @@
     "Copy",
     "IconNames"
   ],
-  "Presentation -> App": [
-    "AppRuntimeEnvironment"
-  ],
-  "Presentation -> Features": [
-    "ImageContentValidator",
-    "ImageImporter",
-    "ImportProgress",
-    "ImportReport",
-    "MediaFileValidator",
-    "WebImageDownloadService",
-    "WebImageImportRequest",
-    "WebPageImportRequest"
-  ],
   "Presentation -> Scenes": [
-    "NativePhotoGridLayoutState",
-    "SettingsCategory"
+    "NativePhotoGridLayoutState"
   ],
   "Presentation -> UI": [
     "AccentColor",
@@ -61,22 +46,9 @@
     "TrashRetentionDays",
     "ViewMode"
   ],
-  "Services -> App": [
-    "AppRuntimeEnvironment"
-  ],
-  "Services -> Features": [
-    "ImageContentValidator",
-    "MediaFileValidator",
-    "WebImageImportRequest",
-    "WebPageImportRequest"
-  ],
   "Services -> UI": [
     "AppVersion",
     "Copy",
     "DateFormatters"
-  ],
-  "UI -> Services": [
-    "DuplicateKeepReason",
-    "LibraryHealthIssueKind"
   ]
 }

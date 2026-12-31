@@ -41,10 +41,10 @@ ImageGallery 是单主窗口的 macOS 照片管理应用：
 |---|---|---|
 | `App/` | 入口、AppDelegate、启动协调、持久化启动与维护 | 全部 |
 | `Scenes/` | 窗口与场景组合：`Root/`（组合、modifier 管线、focused actions）、`Workspace/`（Shell、Grid、ListTimeline、Toolbar、Sidebar）、`Settings/` | Features、Presentation、UI、Services |
-| `Features/` | 可独立描述的功能：PhotoViewer、Import、BrowserExtension、Markup、Sheets；一个功能把自己的 View、ViewModel、命令、模型放在同一目录 | Presentation、UI、Services、Domain |
+| `Features/` | 可独立描述的功能：PhotoViewer、BrowserExtension、Markup、Sheets；一个功能把自己的 View、ViewModel、命令、模型放在同一目录 | Presentation、UI、Services、Domain |
 | `Presentation/` | ViewModel 与状态：Content、Grid、Import、Settings | Services、Domain、Core |
 | `UI/` | 设计 token、通用组件、错误与 toast 类型、界面模型与 `Copy/` 本地化文案；不含业务规则、`ModelContext` 或文件操作 | Domain、Core |
-| `Services/` | 系统与数据服务：文件、恢复、备份、回收站、重链接、AppleScript、扩展桥接 | Domain、Core |
+| `Services/` | 系统与数据服务：导入管线、文件、恢复、备份、回收站、重链接、AppleScript、扩展桥接 | Domain、Core |
 | `Core/` | 无业务的技术设施：缓存、日志、undo、性能 fixture、常量 | 无（Foundation / os / ImageIO 等） |
 | `Domain/` | 模型与统计规则：Photo、Folder、Tag、SmartFolder，过滤、分组、形状 | 无（Foundation / SwiftData） |
 | `Data/` | SwiftData `VersionedSchema`、迁移计划与持久化边界类型（`Persistence/`） | Domain、Core（SwiftData） |

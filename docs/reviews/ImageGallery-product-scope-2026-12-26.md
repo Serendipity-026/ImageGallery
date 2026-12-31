@@ -55,7 +55,7 @@
 
 建议在已有导入说明内写「文件会复制到图库，原文件留在原处。」设置将来源标为「默认打开的导入位置」，将存储位置标为「图库数据位置」。沿用现有位置入口，不新增存储模式或确认弹窗。用隔离文件从导入、定位、改名、移出项目到删除恢复，逐步对照来源和托管路径。
 
-依据为[导入校验及复制](../../ImageGallery/Features/Import/Core/ImageImporter+Import.swift)、[托管文件操作](../../ImageGallery/Services/FileOperations/PhotoStorage.swift)。[扩展名清单](../../ImageGallery/Features/Import/Core/ImageImporter.swift)与[内容校验](../../ImageGallery/Features/Import/Core/MediaFileValidator.swift)共同决定可导入范围。Office 格式的入口不保证各系统能完整预览。网页由浏览器打开。未发现面向任意磁盘目录的同步管理承诺。
+依据为[导入校验及复制](../../ImageGallery/Services/Import/Core/ImageImporter+Import.swift)、[托管文件操作](../../ImageGallery/Services/FileOperations/PhotoStorage.swift)。[扩展名清单](../../ImageGallery/Services/Import/Core/ImageImporter.swift)与[内容校验](../../ImageGallery/Services/Import/Core/MediaFileValidator.swift)共同决定可导入范围。Office 格式的入口不保证各系统能完整预览。网页由浏览器打开。未发现面向任意磁盘目录的同步管理承诺。
 
 ## 哪些地方可以做减法
 

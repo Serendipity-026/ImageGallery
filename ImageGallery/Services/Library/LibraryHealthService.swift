@@ -1,19 +1,6 @@
 import Foundation
 import SwiftData
 
-enum LibraryHealthIssueKind: String, CaseIterable, Sendable {
-    case missingOriginal
-    case filenameMismatch
-    case orphanMetadata
-    case orphanAlbumMembership
-    case invalidCaptureDateSource
-    case invalidRating
-
-    var isRepairable: Bool {
-        self != .missingOriginal
-    }
-}
-
 struct LibraryHealthIssue: Identifiable, Equatable, Sendable {
     let kind: LibraryHealthIssueKind
     let count: Int

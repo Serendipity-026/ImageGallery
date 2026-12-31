@@ -9,7 +9,7 @@
 - [原搜索浮层](../DS-01.3/refinement/search-initial.png)使用常规材质，依赖背后的内容。首轮尝试在材质上叠 92% 暖灰。以纯黑为极端背景，浅色次文字估算为 4.36∶1。最终[普通反馈](../../../../../ImageGallery/UI/Components/Feedback/FeedbackSurface.swift)使用 96% 暖灰，投影只作用于背景。关键错误始终用不透明底，再叠 6% 风险色。保留外部工作区遮罩。
 - [统一规则](../../../../../ImageGallery/UI/DesignTokens/Base+Effects.swift)让辅助显示下的消息、查看器提示和缩略图标记使用不透明底。两项同时开启沿用增强边界。胶片栏共用规则，保持现有隐藏状态。[消息内容区](../../../../../ImageGallery/Scenes/MainWindow/Workspace/Shell/PhotosMainWindowView+Feedback.swift)覆盖系统弹出层底色，系统仍负责箭头及外部投影。
 - [短弹窗和长表单](../../../../../ImageGallery/UI/Components/Dialogs/AppDialog.swift)保留原有不透明正文和操作区，仅调整分隔线。保留操作居中、Esc 和默认动作。
-- [系统通知](../../../../../ImageGallery/App/AppDelegate+Lifecycle.swift)在 NSWorkspace 的通知中心注册和释放。SwiftUI 视图同时读取系统环境值。调试启动参数只接受[隔离测试](../../../../../ImageGallery/App/AppRuntimeEnvironment.swift)传入的偏好，不改写用户设置。
+- [系统通知](../../../../../ImageGallery/App/AppDelegate+Lifecycle.swift)在 NSWorkspace 的通知中心注册和释放。SwiftUI 视图同时读取系统环境值。调试启动参数只接受[隔离测试](../../../../../ImageGallery/Core/Runtime/AppRuntimeEnvironment.swift)传入的偏好，不改写用户设置。
 
 ## 对比度与复测
 

@@ -6,13 +6,6 @@ struct DuplicateKeepRecommendation: Equatable, Sendable {
     let reasons: [DuplicateKeepReason]
 }
 
-enum DuplicateKeepReason: String, CaseIterable, Sendable {
-    case availableOriginal
-    case higherRating
-    case richerMetadata
-    case newerImport
-}
-
 @MainActor
 enum DuplicateCleanupPolicy {
     static func recommendation(
