@@ -16,8 +16,8 @@ final class GridSpeechAnnouncer {
 
     func announce(_ photos: [Photo]) {
         let message = photos.count == 1
-            ? Copy.speakOnePhoto(photos[0].filename)
-            : Copy.speakMultiplePhotos(photos.count, firstFilename: photos[0].filename)
+            ? Copy.Feedback.speakOnePhoto(photos[0].filename)
+            : Copy.Feedback.speakMultiplePhotos(photos.count, firstFilename: photos[0].filename)
         let utterance = AVSpeechUtterance(string: message)
         utterance.voice = AVSpeechSynthesisVoice(language: "zh-CN")
             ?? AVSpeechSynthesisVoice(language: Locale.current.language.languageCode?.identifier ?? "en-US")

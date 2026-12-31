@@ -7,7 +7,7 @@
 
 import Foundation
 
-extension Copy {
+extension Copy.Navigation {
     // MARK: - 上下文菜单 / 详情面板
     /// 移动 / 文件夹 / 标签
     static let removeFromFolder = String(localized: "removeFromFolder", defaultValue: "移出文件夹")

@@ -17,9 +17,9 @@ enum WorkspaceSubtitlePolicy {
     /// would read as a second information bar below the toolbar.
     static func subtitle(selectedCount: Int, totalCount: Int) -> String {
         if selectedCount > 0 {
-            return Copy.selectedCount(selectedCount)
+            return Copy.Panel.selectedCount(selectedCount)
         }
-        return Copy.workspacePhotoCount(max(0, totalCount))
+        return Copy.Navigation.workspacePhotoCount(max(0, totalCount))
     }
 
     /// Overview destinations list albums and tags, not photos. They own their

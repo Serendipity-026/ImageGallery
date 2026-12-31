@@ -57,7 +57,7 @@ struct FeedbackPresentationTests {
     }
 
     @Test func deletionTitleIncludesSelectionCount() {
-        #expect(Copy.alertDeleteNPhotos(1).contains("1"))
-        #expect(Copy.alertDeleteNPhotos(23).contains("23"))
+        #expect(Copy.Library.alertDeleteNPhotos(1).contains("1"))
+        #expect(Copy.Library.alertDeleteNPhotos(23).contains("23"))
     }
 }

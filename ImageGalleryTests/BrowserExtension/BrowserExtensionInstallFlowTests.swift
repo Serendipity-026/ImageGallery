@@ -42,9 +42,9 @@ struct BrowserExtensionInstallFlowTests {
     }
 
     @Test func safariUnknownStateIsNotReportedAsDisabled() {
-        #expect(BrowserExtensionInstallFlow.safariEnableState(for: .unknown) == .needsUser(Copy.settingsBrowserSafariUnknownDescription))
-        #expect(BrowserExtensionInstallFlow.safariEnableState(for: .disabled) == .needsUser(Copy.settingsBrowserInstallEnableDetail))
-        #expect(BrowserExtensionInstallFlow.safariEnableState(for: .enabled) == .done(Copy.settingsBrowserInstallEnableDone))
+        #expect(BrowserExtensionInstallFlow.safariEnableState(for: .unknown) == .needsUser(Copy.Import.settingsBrowserSafariUnknownDescription))
+        #expect(BrowserExtensionInstallFlow.safariEnableState(for: .disabled) == .needsUser(Copy.Import.settingsBrowserInstallEnableDetail))
+        #expect(BrowserExtensionInstallFlow.safariEnableState(for: .enabled) == .done(Copy.Import.settingsBrowserInstallEnableDone))
     }
 
     @Test func safariSteps_runBundleThenEnable() {
@@ -68,7 +68,7 @@ struct BrowserExtensionInstallFlowTests {
             hostInstaller: makeInstaller()
         )
         #expect(flow.outcome == .checking)
-        #expect(flow.resultMessage == Copy.settingsBrowserInstallResultChecking)
+        #expect(flow.resultMessage == Copy.Import.settingsBrowserInstallResultChecking)
     }
 
     @Test func refresh_replacesCheckingWithARealVerdict() async {
@@ -130,7 +130,7 @@ struct BrowserExtensionInstallFlowTests {
             chromiumExtensionFolder: { nil },
             safariExtensionBundle: { URL(fileURLWithPath: "/tmp/ImageGallerySafariExtension.appex") }
         )
-        #expect(state == .done(Copy.settingsBrowserInstallBundleReady))
+        #expect(state == .done(Copy.Import.settingsBrowserInstallBundleReady))
     }
 
     @Test func safariBundleStep_failsWithItsOwnReason() {
@@ -142,7 +142,7 @@ struct BrowserExtensionInstallFlowTests {
             chromiumExtensionFolder: { URL(fileURLWithPath: "/tmp/Chrome") },
             safariExtensionBundle: { nil }
         )
-        #expect(state == .failed(Copy.settingsBrowserInstallMissingSafariExtension))
+        #expect(state == .failed(Copy.Import.settingsBrowserInstallMissingSafariExtension))
     }
 
     @Test func chromiumBundleStep_readsTheExtensionFolder() {
@@ -151,7 +151,7 @@ struct BrowserExtensionInstallFlowTests {
             chromiumExtensionFolder: { nil },
             safariExtensionBundle: { URL(fileURLWithPath: "/tmp/ImageGallerySafariExtension.appex") }
         )
-        #expect(state == .failed(Copy.settingsBrowserInstallMissingExtension))
+        #expect(state == .failed(Copy.Import.settingsBrowserInstallMissingExtension))
     }
 
     // MARK: Load step

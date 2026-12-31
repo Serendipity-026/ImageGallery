@@ -171,7 +171,7 @@ struct AppConfirmationDialog: View {
         AppDialog(title: title, message: message) {
             EmptyView()
         } actions: {
-            Button(Copy.cancel, role: .cancel) { dismiss() }
+            Button(Copy.Navigation.cancel, role: .cancel) { dismiss() }
                 .sheetSecondaryActionStyle()
                 .keyboardShortcut(.cancelAction)
             if isDestructive {
@@ -208,7 +208,7 @@ struct AppTextEntryDialog: View {
             TextField(formPrompt: placeholder, text: $text)
                 .formField(focus: $isFocused)
         } actions: {
-            Button(Copy.cancel, role: .cancel) { dismiss() }
+            Button(Copy.Navigation.cancel, role: .cancel) { dismiss() }
                 .sheetSecondaryActionStyle()
                 .keyboardShortcut(.cancelAction)
             Button(actionTitle) {
@@ -231,7 +231,7 @@ struct AppInformationDialog: View {
         AppDialog(title: title, message: message) {
             EmptyView()
         } actions: {
-            Button(Copy.ok) { dismiss() }
+            Button(Copy.Feedback.ok) { dismiss() }
                 .sheetPrimaryActionStyle()
                 .keyboardShortcut(.defaultAction)
         }

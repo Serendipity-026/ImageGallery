@@ -75,11 +75,11 @@ final class GridExportSession {
         }
         if successCount > 0 {
             actions.enqueueToastAction(
-                Copy.exported(successCount),
+                Copy.Action.exported(successCount),
                 .success,
                 .normal,
                 ToastAction(
-                    title: Copy.revealInFinder,
+                    title: Copy.Navigation.revealInFinder,
                     accessibilityIdentifier: "toastRevealExportDestination",
                     handler: { NSWorkspace.shared.activateFileViewerSelecting([destination]) }
                 )

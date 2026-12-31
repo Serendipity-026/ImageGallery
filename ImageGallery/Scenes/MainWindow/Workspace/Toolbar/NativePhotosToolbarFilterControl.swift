@@ -19,11 +19,11 @@ struct NativePhotosToolbarFilterControl: View {
         .photosToolbarButtonControl(isActive: filterState.isActive || showingFilter)
         .activeToolMark(showingFilter)
         .accessibilityAddTraits(showingFilter ? .isSelected : [])
-        .help(filterState.isActive ? Copy.activeFilterBadge(filterState.activeCount) : Copy.filter)
+        .help(filterState.isActive ? Copy.Feedback.activeFilterBadge(filterState.activeCount) : Copy.Navigation.filter)
         .accessibilityIdentifier("libraryToolbarFilter")
-        .accessibilityLabel(Text(Copy.a11yToolbarFilter))
+        .accessibilityLabel(Text(Copy.Accessibility.a11yToolbarFilter))
         .accessibilityValue(
-            filterState.isActive ? Copy.activeFilterBadge(filterState.activeCount) : Copy.a11yToolbarNoActiveFilters
+            filterState.isActive ? Copy.Feedback.activeFilterBadge(filterState.activeCount) : Copy.Accessibility.a11yToolbarNoActiveFilters
         )
     }
 }

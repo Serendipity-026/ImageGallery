@@ -21,41 +21,41 @@ struct NativePhotosToolbarSelectionControls: View {
     var body: some View {
         PhotosToolbarCluster {
             Button(action: actions.showSelectionInfo) {
-                Label(Copy.batchInfoTitle, systemImage: "info.circle")
+                Label(Copy.Library.batchInfoTitle, systemImage: "info.circle")
                     .photosToolbarSymbol()
             }
             .photosToolbarButtonControl(isActive: showingInfo)
             .activeToolMark(showingInfo)
             .accessibilityAddTraits(showingInfo ? .isSelected : [])
             .disabled(!isBatchInfoEnabled)
-            .help(isBatchInfoEnabled ? Copy.batchInfoShowHelp : Copy.batchInfoSelectionRequired)
-            .accessibilityLabel(Copy.batchInfoTitle)
+            .help(isBatchInfoEnabled ? Copy.Library.batchInfoShowHelp : Copy.Library.batchInfoSelectionRequired)
+            .accessibilityLabel(Copy.Library.batchInfoTitle)
             .accessibilityIdentifier("libraryToolbarSelectionInfo")
 
             Menu {
                 selectionActions
             } label: {
-                Label(Copy.toolbarMoreLabel, systemImage: "ellipsis")
+                Label(Copy.Accessibility.toolbarMoreLabel, systemImage: "ellipsis")
                     .photosToolbarSymbol()
             }
             .photosToolbarMenuControl()
             .disabled(!isEnabled)
             .accessibilityIdentifier("libraryToolbarSelectionActions")
-            .accessibilityLabel(Copy.toolbarMoreLabel)
-            .accessibilityValue(isEnabled ? Copy.selectedCount(selectedCount) : Copy.toolbarSelectionRequired)
-            .help(isEnabled ? Copy.toolbarMoreLabel : Copy.toolbarSelectionRequired)
+            .accessibilityLabel(Copy.Accessibility.toolbarMoreLabel)
+            .accessibilityValue(isEnabled ? Copy.Panel.selectedCount(selectedCount) : Copy.Accessibility.toolbarSelectionRequired)
+            .help(isEnabled ? Copy.Accessibility.toolbarMoreLabel : Copy.Accessibility.toolbarSelectionRequired)
         }
     }
 
     @ViewBuilder
     private var selectionActions: some View {
         Button(action: actions.shareSelection) {
-            Label(Copy.toolbarShareLabel, systemImage: "square.and.arrow.up")
+            Label(Copy.Accessibility.toolbarShareLabel, systemImage: "square.and.arrow.up")
         }
 
         Divider()
         if !albums.isEmpty {
-            Menu(Copy.addToAlbum) {
+            Menu(Copy.Navigation.addToAlbum) {
                 ForEach(albums, id: \.id) { album in
                     Button {
                         actions.setSelectionAlbumMembership(album.id, album.membershipState.shouldContainAfterToggle)
@@ -65,14 +65,14 @@ struct NativePhotosToolbarSelectionControls: View {
                 }
                 if let create = actions.createProject {
                     Divider()
-                    Button(Copy.menuNewAlbum + "…", action: create)
+                    Button(Copy.Navigation.menuNewAlbum + "…", action: create)
                 }
             }
         } else if let create = actions.createProject {
-            Button(Copy.menuNewAlbum + "…", action: create)
+            Button(Copy.Navigation.menuNewAlbum + "…", action: create)
         }
         if !tags.isEmpty {
-            Menu(Copy.addTag) {
+            Menu(Copy.Navigation.addTag) {
                 ForEach(tags, id: \.id) { tag in
                     Button {
                         actions.setSelectionTagMembership(tag.id, tag.membershipState.shouldContainAfterToggle)
@@ -82,28 +82,28 @@ struct NativePhotosToolbarSelectionControls: View {
                 }
             }
         }
-        Menu(Copy.ratingCategory) {
+        Menu(Copy.Navigation.ratingCategory) {
             PhotoRatingMenuOptions(current: BatchRatingScope.commonRating(selected), onSet: actions.setSelectionRating)
         }
 
         Divider()
         if selected.contains(where: { LibraryMediaKind.candidate(for: $0.fileURL) == .image }) {
-            Menu(Copy.viewerToolbarRotateLabel) {
-                Button(action: actions.rotateSelectionLeft) { Label(Copy.contextMenuRotateLeft, systemImage: "rotate.left") }
-                Button(action: actions.rotateSelectionRight) { Label(Copy.contextMenuRotateRight, systemImage: "rotate.right") }
+            Menu(Copy.Accessibility.viewerToolbarRotateLabel) {
+                Button(action: actions.rotateSelectionLeft) { Label(Copy.Navigation.contextMenuRotateLeft, systemImage: "rotate.left") }
+                Button(action: actions.rotateSelectionRight) { Label(Copy.Navigation.contextMenuRotateRight, systemImage: "rotate.right") }
             }
             if selectedCount == 1 {
-                Button(action: actions.markupSelection) { Label(Copy.toolbarMarkupLabel, systemImage: "pencil.tip.crop.circle") }
+                Button(action: actions.markupSelection) { Label(Copy.Accessibility.toolbarMarkupLabel, systemImage: "pencil.tip.crop.circle") }
             }
         }
-        Button(action: actions.revealSelectionInFinder) { Label(Copy.revealInFinder, systemImage: "folder") }
+        Button(action: actions.revealSelectionInFinder) { Label(Copy.Navigation.revealInFinder, systemImage: "folder") }
         if LibraryToolbarMoreActionAvailability.shouldShowMergeDuplicates(inDuplicatesMode: isInDuplicatesMode) {
-            Button(action: actions.mergeDuplicates) { Label(Copy.toolbarMergeDuplicates, systemImage: "checkmark.circle") }
+            Button(action: actions.mergeDuplicates) { Label(Copy.Accessibility.toolbarMergeDuplicates, systemImage: "checkmark.circle") }
         }
 
         Divider()
         Button(role: .destructive, action: actions.deleteSelection) {
-            Label(Copy.toolbarMoveToRecycleBin, systemImage: "trash")
+            Label(Copy.Accessibility.toolbarMoveToRecycleBin, systemImage: "trash")
         }
     }
 }

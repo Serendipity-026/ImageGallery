@@ -2,11 +2,11 @@
 extension DefaultTimeSource {
     var displayName: String {
         switch self {
-        case .exif:       return Copy.settingsImportTimeSourceEXIF
-        case .createdAt:  return Copy.settingsImportTimeSourceCreatedAt
-        case .importedAt: return Copy.settingsImportTimeSourceImportedAt
+        case .exif:       return Copy.Settings.settingsImportTimeSourceEXIF
+        case .createdAt:  return Copy.Settings.settingsImportTimeSourceCreatedAt
+        case .importedAt: return Copy.Settings.settingsImportTimeSourceImportedAt
         // @unknown default 兜底。
-        @unknown default: return Copy.settingsImportTimeSourceEXIF
+        @unknown default: return Copy.Settings.settingsImportTimeSourceEXIF
         }
     }
 
@@ -24,11 +24,11 @@ extension DefaultTimeSource {
 extension ThumbnailCacheQuality {
     var displayName: String {
         switch self {
-        case .low:    return Copy.settingsThumbnailCacheQualityLow
-        case .medium: return Copy.settingsThumbnailCacheQualityMedium
-        case .high:   return Copy.settingsThumbnailCacheQualityHigh
+        case .low:    return Copy.Settings.settingsThumbnailCacheQualityLow
+        case .medium: return Copy.Settings.settingsThumbnailCacheQualityMedium
+        case .high:   return Copy.Settings.settingsThumbnailCacheQualityHigh
         // @unknown default 兜底。
-        @unknown default: return Copy.settingsThumbnailCacheQualityMedium
+        @unknown default: return Copy.Settings.settingsThumbnailCacheQualityMedium
         }
     }
 }

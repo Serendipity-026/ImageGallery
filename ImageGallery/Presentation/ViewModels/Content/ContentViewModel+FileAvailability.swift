@@ -84,13 +84,13 @@ extension ContentViewModel {
         }
         if !newlyUnavailable.isEmpty {
             enqueueToast(
-                Copy.unavailableOriginalsFound(newlyUnavailable.count),
+                Copy.Action.unavailableOriginalsFound(newlyUnavailable.count),
                 type: .warning,
                 duration: .long
             )
         } else if !restored.isEmpty {
             enqueueToast(
-                Copy.availableOriginalsRestored(restored.count),
+                Copy.Action.availableOriginalsRestored(restored.count),
                 type: .success,
                 duration: .normal
             )

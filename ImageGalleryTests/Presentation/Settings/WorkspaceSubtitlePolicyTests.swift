@@ -17,9 +17,9 @@ struct WorkspaceSubtitlePolicyTests {
 
     @Test(arguments: [0, 1, 2, 100])
     func localizedCounts(_ count: Int) {
-        for text in [Copy.workspacePhotoCount(count), Copy.a11yGridPhotoCount(count),
-                     Copy.toastMovedToRecycleBinCount(count), Copy.restoredShort(count),
-                     Copy.permanentlyDeleted(count), Copy.undoRestore(count)] {
+        for text in [Copy.Navigation.workspacePhotoCount(count), Copy.Accessibility.a11yGridPhotoCount(count),
+                     Copy.Batch.toastMovedToRecycleBinCount(count), Copy.Action.restoredShort(count),
+                     Copy.Action.permanentlyDeleted(count), Copy.Batch.undoRestore(count)] {
             #expect(text.contains(String(count)))
             #expect(!text.contains("%"))
             if count == 1 { #expect(!text.contains("1 items")) }
@@ -28,12 +28,12 @@ struct WorkspaceSubtitlePolicyTests {
 
     @Test(arguments: [1, 7, 30, 90])
     func retentionMatchesSettings(_ days: Int) {
-        let duration = Copy.trashRetentionDays(days)
+        let duration = Copy.Models.trashRetentionDays(days)
         #expect(duration.contains(String(days)))
         if days == 1 { #expect(!duration.contains("1 days")) }
-        for text in [Copy.deletePhotosConfirm(retentionDays: days), Copy.hintTrashAutoPurge(days: days),
-                     Copy.movedToRecycleBin(retentionDays: days), Copy.autoDeleteAfterDays(days),
-                     Copy.duplicatesExplanation(retentionDays: days)] {
+        for text in [Copy.Feedback.deletePhotosConfirm(retentionDays: days), Copy.Library.hintTrashAutoPurge(days: days),
+                     Copy.Action.movedToRecycleBin(retentionDays: days), Copy.Feedback.autoDeleteAfterDays(days),
+                     Copy.Feedback.duplicatesExplanation(retentionDays: days)] {
             #expect(text.contains(duration))
             #expect(!text.contains("%"))
         }
@@ -41,31 +41,31 @@ struct WorkspaceSubtitlePolicyTests {
 
     @Test func selectionTakesPrecedenceOverScopeSize() {
         let subtitle = WorkspaceSubtitlePolicy.subtitle(selectedCount: 3, totalCount: 480)
-        #expect(subtitle == Copy.selectedCount(3))
+        #expect(subtitle == Copy.Panel.selectedCount(3))
     }
 
     @Test func emptySelectionReportsScopeSize() {
         let subtitle = WorkspaceSubtitlePolicy.subtitle(selectedCount: 0, totalCount: 480)
-        #expect(subtitle == Copy.workspacePhotoCount(480))
+        #expect(subtitle == Copy.Navigation.workspacePhotoCount(480))
         #expect(!subtitle.isEmpty)
     }
 
     @Test func singleSelectionReportsOne() {
         #expect(
             WorkspaceSubtitlePolicy.subtitle(selectedCount: 1, totalCount: 12)
-                == Copy.selectedCount(1)
+                == Copy.Panel.selectedCount(1)
         )
     }
 
     @Test func emptyScopeStillProducesReadableCount() {
         let subtitle = WorkspaceSubtitlePolicy.subtitle(selectedCount: 0, totalCount: 0)
-        #expect(subtitle == Copy.workspacePhotoCount(0))
+        #expect(subtitle == Copy.Navigation.workspacePhotoCount(0))
     }
 
     @Test func negativeCountsClampToZero() {
         #expect(
             WorkspaceSubtitlePolicy.subtitle(selectedCount: 0, totalCount: -5)
-                == Copy.workspacePhotoCount(0)
+                == Copy.Navigation.workspacePhotoCount(0)
         )
     }
 
@@ -98,7 +98,7 @@ struct WorkspaceSubtitlePolicyTests {
             #expect(
                 WorkspaceSubtitlePolicy.subtitle(
                     for: selection, selectedCount: 0, totalCount: 42
-                ) == Copy.workspacePhotoCount(42)
+                ) == Copy.Navigation.workspacePhotoCount(42)
             )
         }
     }

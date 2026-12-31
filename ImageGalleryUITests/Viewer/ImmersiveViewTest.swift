@@ -321,7 +321,7 @@ final class ImmersiveViewTest: BaseUITestCase, @unchecked Sendable {
     func test_dismissViewerWithEscape() throws {
         // 1 张测试图已通过启动 fixture 导入。
         // V6.95.1 范式: top chrome 显示 "在 Finder 中显示" button
-        //   Copy.immersiveRevealInFinder = "在 Finder 中显示" (Copy+EmptyState.swift)
+        //   Copy.Feedback.immersiveRevealInFinder = "在 Finder 中显示" (Copy+EmptyState.swift)
         XCTAssertTrue(app.buttons["viewerToolbarBack"].waitForExistence(timeout: 5),
                       "The fixture should open in the viewer")
 

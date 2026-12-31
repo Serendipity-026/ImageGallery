@@ -102,9 +102,9 @@ struct WindowToolbarSidebarToggleStyler: NSViewRepresentable {
                 item.style = .plain
                 item.backgroundTintColor = nil
             }
-            item.label = Copy.toolbarToggleSidebar
-            item.paletteLabel = Copy.toolbarToggleSidebar
-            item.toolTip = Copy.toolbarToggleSidebar
+            item.label = Copy.Navigation.toolbarToggleSidebar
+            item.paletteLabel = Copy.Navigation.toolbarToggleSidebar
+            item.toolTip = Copy.Navigation.toolbarToggleSidebar
             removeGlassPlatterChrome(around: hostingView)
         }
 

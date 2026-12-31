@@ -82,7 +82,7 @@ final class PhotoRotationCoordinator {
         if !changes.isEmpty {
             let committed = changes
             undoManager.registerUndoOnlyAsyncResult(
-                description: Copy.undoRotate(committed.count),
+                description: Copy.Library.undoRotate(committed.count),
                 affectedPhotoIDs: Set(committed.map { $0.after.photoID }),
                 undo: { [weak self] in
                     guard let self else { return false }

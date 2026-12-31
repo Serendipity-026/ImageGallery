@@ -18,13 +18,13 @@ struct ThumbnailSettingsView: View {
             advancedControls
             viewerControls
 
-            SettingsSection(Copy.settingsCategoryRecovery, recovery: true) {
+            SettingsSection(Copy.Settings.settingsCategoryRecovery, recovery: true) {
                 SettingsRow(
-                    title: Copy.settingsResetViewingLabel,
-                    description: Copy.settingsResetViewingDescription
+                    title: Copy.Feedback.settingsResetViewingLabel,
+                    description: Copy.Feedback.settingsResetViewingDescription
                 ) {
                     FormActionButton(
-                        Copy.settingsResetViewingAction,
+                        Copy.Feedback.settingsResetViewingAction,
                         emphasis: .secondary,
                         action: onRequestResetViewing
                     )
@@ -37,11 +37,11 @@ struct ThumbnailSettingsView: View {
     private var thumbnailControls: some View {
         SettingsSection {
             SettingsRow(
-                title: Copy.settingsThumbnailRowHeightTitle,
+                title: Copy.Settings.settingsThumbnailRowHeightTitle,
                 // The page-level notice already explains when grid-only
                 // preferences take effect. Keep the row description focused
                 // on what this individual control changes.
-                description: Copy.settingsThumbnailRowHeightSubtitle,
+                description: Copy.Settings.settingsThumbnailRowHeightSubtitle,
                 showsDivider: true
             ) {
                 Picker("", selection: thumbnailDensity) {
@@ -52,14 +52,14 @@ struct ThumbnailSettingsView: View {
                 .settingsMenuPickerStyle()
                 .labelsHidden()
                 .fixedSize()
-                .accessibilityLabel(Copy.settingsThumbnailRowHeightTitle)
+                .accessibilityLabel(Copy.Settings.settingsThumbnailRowHeightTitle)
                 .accessibilityIdentifier("settingsThumbnailDensityPicker")
                 .accessibilityValue("\(Int(settings.thumbnailSize))pt")
             }
 
             thumbnailSliderRow(
-                title: Copy.settingsThumbnailSpacingTitle,
-                description: Copy.settingsThumbnailSpacingSubtitle,
+                title: Copy.Settings.settingsThumbnailSpacingTitle,
+                description: Copy.Settings.settingsThumbnailSpacingSubtitle,
                 value: $settings.thumbnailSpacing,
                 range: 2...16,
                 showsDivider: true,
@@ -67,18 +67,18 @@ struct ThumbnailSettingsView: View {
             )
 
             thumbnailSliderRow(
-                title: Copy.settingsThumbnailCornerRadiusTitle,
-                description: Copy.settingsThumbnailCornerRadiusSubtitle,
+                title: Copy.Settings.settingsThumbnailCornerRadiusTitle,
+                description: Copy.Settings.settingsThumbnailCornerRadiusSubtitle,
                 value: $settings.thumbnailCornerRadius,
                 range: 0...16,
                 accessibilityIdentifier: "settingsThumbnailCornerRadiusSlider"
             )
         } header: {
-            Text(Copy.settingsGroupThumbnails)
+            Text(Copy.Settings.settingsGroupThumbnails)
         } footer: {
             if !isGridMode {
                 SettingsAvailabilityNotice(
-                    Copy.settingsGridOnlyNote,
+                    Copy.Settings.settingsGridOnlyNote,
                     accessibilityIdentifier: "settingsGridOnlyNotice"
                 )
             }
@@ -91,34 +91,34 @@ struct ThumbnailSettingsView: View {
     }
 
     private var displayControls: some View {
-        SettingsSection(Copy.settingsGroupDisplay) {
+        SettingsSection(Copy.Settings.settingsGroupDisplay) {
             SettingsRow(
-                title: Copy.settingsThumbnailShowFilenameTitle,
-                description: Copy.settingsThumbnailShowFilenameSubtitle,
+                title: Copy.Settings.settingsThumbnailShowFilenameTitle,
+                description: Copy.Settings.settingsThumbnailShowFilenameSubtitle,
                 showsDivider: true
             ) {
                 Toggle("", isOn: $settings.showFilename)
-                    .settingsSwitch(Copy.settingsThumbnailShowFilenameTitle)
+                    .settingsSwitch(Copy.Settings.settingsThumbnailShowFilenameTitle)
                     .accessibilityIdentifier("settingsShowFilenameToggle")
             }
 
             SettingsRow(
-                title: Copy.settingsThumbnailShowKindBadgesTitle,
-                description: Copy.settingsThumbnailShowKindBadgesSubtitle,
+                title: Copy.Settings.settingsThumbnailShowKindBadgesTitle,
+                description: Copy.Settings.settingsThumbnailShowKindBadgesSubtitle,
                 showsDivider: settings.showKindBadges
             ) {
                 Toggle("", isOn: $settings.showKindBadges)
-                    .settingsSwitch(Copy.settingsThumbnailShowKindBadgesTitle)
+                    .settingsSwitch(Copy.Settings.settingsThumbnailShowKindBadgesTitle)
                     .accessibilityIdentifier("settingsShowKindBadgesToggle")
             }
 
             if settings.showKindBadges {
                 SettingsRow(
-                    title: Copy.settingsThumbnailShowImageKindBadgesTitle
+                    title: Copy.Settings.settingsThumbnailShowImageKindBadgesTitle
                 ) {
                     Toggle("", isOn: $settings.showImageKindBadges)
-                        .settingsSwitch(Copy.settingsThumbnailShowImageKindBadgesTitle)
-                        .help(Copy.settingsThumbnailShowImageKindBadgesSubtitle)
+                        .settingsSwitch(Copy.Settings.settingsThumbnailShowImageKindBadgesTitle)
+                        .help(Copy.Settings.settingsThumbnailShowImageKindBadgesSubtitle)
                         .accessibilityIdentifier("settingsShowImageKindBadgesToggle")
                 }
             }
@@ -131,10 +131,10 @@ struct ThumbnailSettingsView: View {
     @ViewBuilder
     private var advancedControls: some View {
         if settings.showsAdvancedSettings {
-            SettingsSection(Copy.settingsCategoryAdvanced) {
+            SettingsSection(Copy.Settings.settingsCategoryAdvanced) {
                 SettingsRow(
-                    title: Copy.settingsThumbnailCacheQualityTitle,
-                    description: Copy.settingsThumbnailCacheQualitySubtitle
+                    title: Copy.Settings.settingsThumbnailCacheQualityTitle,
+                    description: Copy.Settings.settingsThumbnailCacheQualitySubtitle
                 ) {
                     Picker("", selection: $settings.thumbnailCacheQuality) {
                         ForEach(ThumbnailCacheQuality.allCases) { quality in
@@ -144,7 +144,7 @@ struct ThumbnailSettingsView: View {
                     .settingsMenuPickerStyle()
                     .labelsHidden()
                     .fixedSize()
-                    .accessibilityLabel(Copy.settingsThumbnailCacheQualityTitle)
+                    .accessibilityLabel(Copy.Settings.settingsThumbnailCacheQualityTitle)
                     .accessibilityIdentifier("settingsThumbnailCacheQualityPicker")
                 }
             }
@@ -152,40 +152,40 @@ struct ThumbnailSettingsView: View {
     }
 
     private var viewerControls: some View {
-        SettingsSection(Copy.settingsViewerSettingsGroup) {
+        SettingsSection(Copy.Settings.settingsViewerSettingsGroup) {
             if PhotoViewerFilmstripAvailability.isEnabled {
                 SettingsRow(
-                    title: Copy.settingsViewerFilmstripVisibilityTitle,
-                    description: Copy.settingsViewerFilmstripVisibilitySubtitle,
+                    title: Copy.Settings.settingsViewerFilmstripVisibilityTitle,
+                    description: Copy.Settings.settingsViewerFilmstripVisibilitySubtitle,
                     showsDivider: true
                 ) {
                     Toggle("", isOn: $settings.viewerFilmstripVisible)
-                        .settingsSwitch(Copy.settingsViewerFilmstripVisibilityTitle)
+                        .settingsSwitch(Copy.Settings.settingsViewerFilmstripVisibilityTitle)
                         .accessibilityIdentifier("settingsViewerFilmstripVisibleToggle")
                 }
             }
 
             SettingsRow(
-                title: Copy.settingsViewerStartsFocusedTitle,
-                description: Copy.settingsViewerStartsFocusedSubtitle,
+                title: Copy.Settings.settingsViewerStartsFocusedTitle,
+                description: Copy.Settings.settingsViewerStartsFocusedSubtitle,
                 showsDivider: true
             ) {
                 Toggle("", isOn: $settings.viewerStartsFocused)
-                    .settingsSwitch(Copy.settingsViewerStartsFocusedTitle)
+                    .settingsSwitch(Copy.Settings.settingsViewerStartsFocusedTitle)
                     .accessibilityIdentifier("settingsViewerStartsFocusedToggle")
             }
 
             if PhotoViewerFilmstripAvailability.isEnabled {
                 SettingsRow(
-                    title: Copy.settingsViewerFilmstripDensityTitle,
-                    description: Copy.settingsViewerFilmstripDensitySubtitle,
+                    title: Copy.Settings.settingsViewerFilmstripDensityTitle,
+                    description: Copy.Settings.settingsViewerFilmstripDensitySubtitle,
                     showsDivider: true
                 ) {
                     SettingsSegmentedControl(
                         options: FilmstripDensity.allCases,
                         selection: $settings.viewerFilmstripDensity,
                         label: { $0.displayName },
-                        accessibilityLabel: Copy.settingsViewerFilmstripDensityTitle,
+                        accessibilityLabel: Copy.Settings.settingsViewerFilmstripDensityTitle,
                         accessibilityIdentifier: "settingsViewerFilmstripDensityPicker",
                         totalWidth: 168
                     )
@@ -193,8 +193,8 @@ struct ThumbnailSettingsView: View {
             }
 
             SettingsRow(
-                title: Copy.settingsSlideshowIntervalTitle,
-                description: Copy.settingsSlideshowIntervalSubtitle
+                title: Copy.Settings.settingsSlideshowIntervalTitle,
+                description: Copy.Settings.settingsSlideshowIntervalSubtitle
             ) {
                 Picker("", selection: $settings.slideshowInterval) {
                     ForEach(SlideshowInterval.allCases) { interval in
@@ -204,7 +204,7 @@ struct ThumbnailSettingsView: View {
                 .settingsMenuPickerStyle()
                 .labelsHidden()
                 .fixedSize()
-                .accessibilityLabel(Copy.settingsSlideshowIntervalTitle)
+                .accessibilityLabel(Copy.Settings.settingsSlideshowIntervalTitle)
                 .accessibilityIdentifier("settingsSlideshowIntervalPicker")
             }
         }

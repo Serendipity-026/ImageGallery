@@ -13,27 +13,27 @@ struct NativePhotosToolbarZoomControls: View {
             Button {
                 zoomOut()
             } label: {
-                Label(Copy.a11yToolbarZoomOut, systemImage: "minus.magnifyingglass")
+                Label(Copy.Accessibility.a11yToolbarZoomOut, systemImage: "minus.magnifyingglass")
                     .photosToolbarSymbol(opticalScale: ToolbarIconStyle.OpticalScale.magnifyingGlass)
             }
             .photosToolbarButtonControl()
             .accessibilityIdentifier("libraryToolbarZoomOut")
-            .accessibilityLabel(Copy.a11yToolbarZoomOut)
+            .accessibilityLabel(Copy.Accessibility.a11yToolbarZoomOut)
             .disabled(ThumbnailDensity.smaller(than: thumbnailSize) == nil)
-            .help(Copy.a11yToolbarZoomOut)
+            .help(Copy.Accessibility.a11yToolbarZoomOut)
 
             } else {
             Button {
                 zoomIn()
             } label: {
-                Label(Copy.a11yToolbarZoomIn, systemImage: "plus.magnifyingglass")
+                Label(Copy.Accessibility.a11yToolbarZoomIn, systemImage: "plus.magnifyingglass")
                     .photosToolbarSymbol(opticalScale: ToolbarIconStyle.OpticalScale.magnifyingGlass)
             }
             .photosToolbarButtonControl()
             .accessibilityIdentifier("libraryToolbarZoomIn")
-            .accessibilityLabel(Copy.a11yToolbarZoomIn)
+            .accessibilityLabel(Copy.Accessibility.a11yToolbarZoomIn)
             .disabled(ThumbnailDensity.larger(than: thumbnailSize) == nil)
-            .help(Copy.a11yToolbarZoomIn)
+            .help(Copy.Accessibility.a11yToolbarZoomIn)
             }
         }
     }

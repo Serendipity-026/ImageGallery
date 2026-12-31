@@ -129,13 +129,13 @@ final class BrowserExtensionInstallFlow {
 
     var resultMessage: String {
         switch outcome {
-        case .failed: Copy.settingsBrowserInstallResultFailed
-        case .checking: Copy.settingsBrowserInstallResultChecking
-        case .complete: Copy.settingsBrowserInstallResultComplete
+        case .failed: Copy.Import.settingsBrowserInstallResultFailed
+        case .checking: Copy.Import.settingsBrowserInstallResultChecking
+        case .complete: Copy.Import.settingsBrowserInstallResultComplete
         // `%ld`, not `%@`: an Int handed to `%@` is read as an object pointer
         // and segfaults inside CFStringAppendFormat.
         case .needsUser(let count):
-            String(format: Copy.settingsBrowserInstallResultPending, count)
+            String(format: Copy.Import.settingsBrowserInstallResultPending, count)
         }
     }
 
@@ -146,7 +146,7 @@ final class BrowserExtensionInstallFlow {
     /// fail and look like a broken install.
     var restartHint: String? {
         guard didRegisterHost, case .chromium = target else { return nil }
-        return String(format: Copy.settingsBrowserInstallReloadHint, target.displayName)
+        return String(format: Copy.Import.settingsBrowserInstallReloadHint, target.displayName)
     }
 
     // MARK: Lifecycle
@@ -163,10 +163,10 @@ final class BrowserExtensionInstallFlow {
 
     private static func title(for kind: Step.Kind) -> String {
         switch kind {
-        case .bundle: Copy.settingsBrowserInstallStepBundle
-        case .registerHost: Copy.settingsBrowserInstallStepRegisterHost
-        case .loadExtension: Copy.settingsBrowserInstallStepLoad
-        case .enable: Copy.settingsBrowserInstallStepEnable
+        case .bundle: Copy.Import.settingsBrowserInstallStepBundle
+        case .registerHost: Copy.Import.settingsBrowserInstallStepRegisterHost
+        case .loadExtension: Copy.Import.settingsBrowserInstallStepLoad
+        case .enable: Copy.Import.settingsBrowserInstallStepEnable
         }
     }
 
@@ -203,7 +203,7 @@ final class BrowserExtensionInstallFlow {
         // a bare `let` of an optional chain is "unknown" to it, and unknown
         // arguments are rejected rather than trusted.
         let name: String = chromiumExtensionFolder()?.lastPathComponent ?? "Chrome"
-        return String(format: Copy.settingsBrowserInstallLoadDetail, name)
+        return String(format: Copy.Import.settingsBrowserInstallLoadDetail, name)
     }
 
     // MARK: Actions
@@ -241,11 +241,11 @@ final class BrowserExtensionInstallFlow {
         defer { isBusy = false }
         do {
             let manifestURL = try hostInstaller.install(for: browser)
-            notice = String(format: Copy.settingsBrowserInstallHostDone, manifestURL.lastPathComponent)
-            setState(.registerHost, to: .done(Copy.settingsBrowserInstallHostDoneShort))
+            notice = String(format: Copy.Import.settingsBrowserInstallHostDone, manifestURL.lastPathComponent)
+            setState(.registerHost, to: .done(Copy.Import.settingsBrowserInstallHostDoneShort))
             didRegisterHost = true
         } catch is CancellationError {
-            notice = Copy.settingsBrowserInstallHostCancelled
+            notice = Copy.Import.settingsBrowserInstallHostCancelled
             setState(.registerHost, to: hostState(for: browser))
         } catch {
             notice = error.localizedDescription
@@ -261,7 +261,7 @@ final class BrowserExtensionInstallFlow {
         // confirm button disabled.
         if let folder = chromiumExtensionFolder() {
             let directory = BrowserExtensionIntegration.handoffDirectory(for: folder)
-            notice = String(format: Copy.settingsBrowserInstallPathCopiedDetail, directory.path)
+            notice = String(format: Copy.Import.settingsBrowserInstallPathCopiedDetail, directory.path)
         }
     }
 
@@ -282,12 +282,12 @@ final class BrowserExtensionInstallFlow {
         switch target {
         case .chromium:
             return chromiumExtensionFolder() != nil
-                ? .done(Copy.settingsBrowserInstallBundleReady)
-                : .failed(Copy.settingsBrowserInstallMissingExtension)
+                ? .done(Copy.Import.settingsBrowserInstallBundleReady)
+                : .failed(Copy.Import.settingsBrowserInstallMissingExtension)
         case .safari:
             return safariExtensionBundle() != nil
-                ? .done(Copy.settingsBrowserInstallBundleReady)
-                : .failed(Copy.settingsBrowserInstallMissingSafariExtension)
+                ? .done(Copy.Import.settingsBrowserInstallBundleReady)
+                : .failed(Copy.Import.settingsBrowserInstallMissingSafariExtension)
         }
     }
 
@@ -297,28 +297,28 @@ final class BrowserExtensionInstallFlow {
 
     static func safariEnableState(for enablement: SafariExtensionEnablement) -> StepState {
         switch enablement {
-        case .enabled: .done(Copy.settingsBrowserInstallEnableDone)
-        case .disabled: .needsUser(Copy.settingsBrowserInstallEnableDetail)
-        case .unknown: .needsUser(Copy.settingsBrowserSafariUnknownDescription)
+        case .enabled: .done(Copy.Import.settingsBrowserInstallEnableDone)
+        case .disabled: .needsUser(Copy.Import.settingsBrowserInstallEnableDetail)
+        case .unknown: .needsUser(Copy.Import.settingsBrowserSafariUnknownDescription)
         }
     }
 
     private func hostState(for browser: ChromiumBrowser) -> StepState {
         switch hostInstaller.state(for: browser) {
         case .installed:
-            return .done(Copy.settingsBrowserInstallHostDoneShort)
+            return .done(Copy.Import.settingsBrowserInstallHostDoneShort)
         case .notInstalled:
-            return .needsUser(Copy.settingsBrowserInstallHostMissing)
+            return .needsUser(Copy.Import.settingsBrowserInstallHostMissing)
         case .outdated(_, let reason):
             // A moved app only needs re-registering. A changed extension ID also
             // needs the person to reload the extension in the browser, or the
             // browser keeps presenting the old ID and the fresh manifest is
             // still refused.
             return .needsUser(reason == .extensionIdentityChanged
-                ? Copy.settingsBrowserInstallHostReidentified
-                : Copy.settingsBrowserInstallHostOutdated)
+                ? Copy.Import.settingsBrowserInstallHostReidentified
+                : Copy.Import.settingsBrowserInstallHostOutdated)
         case .needsPermission:
-            return .needsUser(Copy.settingsBrowserInstallHostNeedsGrant)
+            return .needsUser(Copy.Import.settingsBrowserInstallHostNeedsGrant)
         case .unavailable(let reason):
             return .failed(reason)
         }

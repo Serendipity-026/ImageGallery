@@ -5,7 +5,7 @@ struct NativePhotosToolbarSortMenu: View {
 
     var body: some View {
         Menu {
-            Picker(Copy.a11yToolbarSortOptions, selection: $sortOption) {
+            Picker(Copy.Accessibility.a11yToolbarSortOptions, selection: $sortOption) {
                 ForEach(SortOption.allCases) { option in
                     Text(option.label).tag(option)
                 }
@@ -13,15 +13,15 @@ struct NativePhotosToolbarSortMenu: View {
             .pickerStyle(.inline)
             .labelsHidden()
         } label: {
-            Label(Copy.sort, systemImage: "arrow.up.arrow.down")
+            Label(Copy.Navigation.sort, systemImage: "arrow.up.arrow.down")
                 .photosToolbarSymbol()
         }
         // A non-default sort is an active state, matching the filter control's
         // accent treatment so the current ordering is visible at a glance.
         .photosToolbarMenuControl(isActive: sortOption != .defaultValue)
         .accessibilityIdentifier("libraryToolbarSort")
-        .help(Copy.sortHelp(sortOption.label))
-        .accessibilityLabel(Copy.a11yToolbarSortOptions)
+        .help(Copy.Accessibility.sortHelp(sortOption.label))
+        .accessibilityLabel(Copy.Accessibility.a11yToolbarSortOptions)
         .accessibilityValue(sortOption.label)
     }
 }

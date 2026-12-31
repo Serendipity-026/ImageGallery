@@ -75,14 +75,14 @@ struct NativePhotoCellAccessibilityMetadata: Equatable {
         label = filename
         self.isSelected = isSelected
         var valueParts = [
-            isSelected ? Copy.accessibilitySelected : Copy.accessibilityUnselected,
-            rating > 0 ? Copy.ratingStars(rating) : Copy.detailNoRating,
+            isSelected ? Copy.Accessibility.accessibilitySelected : Copy.Accessibility.accessibilityUnselected,
+            rating > 0 ? Copy.Navigation.ratingStars(rating) : Copy.Feedback.detailNoRating,
             colorLabel == nil
                 ? PhotoColorLabelPresentation.name(for: nil)
                 : "\(String(localized: "colorLabel", defaultValue: "色标")): \(PhotoColorLabelPresentation.name(for: colorLabel))",
         ]
-        if isKeyboardFocused { valueParts.append(Copy.a11yPhotoKeyboardFocused) }
-        if isUnavailable { valueParts.append(Copy.a11yPhotoUnavailable) }
+        if isKeyboardFocused { valueParts.append(Copy.Accessibility.a11yPhotoKeyboardFocused) }
+        if isUnavailable { valueParts.append(Copy.Accessibility.a11yPhotoUnavailable) }
         value = valueParts.joined(separator: "，")
 
         var details: [String]
@@ -94,14 +94,14 @@ struct NativePhotoCellAccessibilityMetadata: Equatable {
         default: details = ["\(width) × \(height)"]
         }
         if isUnavailable {
-            details.append(Copy.a11yPhotoUnavailable)
+            details.append(Copy.Accessibility.a11yPhotoUnavailable)
         }
         if mediaKind == .webLink {
             details.append(String(localized: "mediaOpenExternalHint", defaultValue: "按下在默认应用中打开"))
         } else if mediaKind == .document || mediaKind == .video || mediaKind == .audio {
             details.append(String(localized: "mediaOpenPreviewHint", defaultValue: "按下打开预览"))
         } else {
-            details.append(Copy.a11yThumbnailCellHint)
+            details.append(Copy.Accessibility.a11yThumbnailCellHint)
         }
         help = details.joined(separator: "，")
     }

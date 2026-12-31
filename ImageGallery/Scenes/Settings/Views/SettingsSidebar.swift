@@ -38,7 +38,7 @@ struct SettingsSidebar: View {
             order: SettingsCategory.allCases,
             focus: $isSidebarFocused
         ))
-        .accessibilityLabel(Copy.settingsTitle)
+        .accessibilityLabel(Copy.Settings.settingsTitle)
     }
 
     private var optionalSelection: Binding<SettingsCategory?> {

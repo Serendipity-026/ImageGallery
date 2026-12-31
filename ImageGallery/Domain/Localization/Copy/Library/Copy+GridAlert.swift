@@ -7,7 +7,7 @@
 
 import Foundation
 
-extension Copy {
+extension Copy.Library {
     static let gridViewTitleAll = String(localized: "gridViewTitleAll", defaultValue: "全部素材")
     // status: "X 张 · Y" (%lld + %@) + " · 已筛选 (X)" suffix
     static func statusCountAndSize(_ count: Int, size: String) -> String {

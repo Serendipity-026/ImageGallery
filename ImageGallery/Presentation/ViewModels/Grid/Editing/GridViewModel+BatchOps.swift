@@ -32,10 +32,10 @@ extension GridViewModel {
             return recycled
         }
         // Toast 和 ⌘Z 必须通过同一个 manager 消费 entry，才能保持 redo 状态一致。
-        undoManager.registerUndoOnlyResult(description: Copy.undoDeleteOne, affectedPhotoIDs: [photo.id], undo: undo, redo: redo)
+        undoManager.registerUndoOnlyResult(description: Copy.Batch.undoDeleteOne, affectedPhotoIDs: [photo.id], undo: undo, redo: redo)
         let undoAction = undoManager.undoActionForCurrentEntry()
         dependencies.actions.enqueueToast(
-            Copy.movedToRecycleBin(retentionDays: settings.trashRetentionDays),
+            Copy.Action.movedToRecycleBin(retentionDays: settings.trashRetentionDays),
             .info,
             .normal,
             undoAction
@@ -56,7 +56,7 @@ extension GridViewModel {
             let restored = service.restore(capturedPhotos)
             self.invalidatePhotoData()
             if restored {
-                self.dependencies.actions.enqueueToast(Copy.toastRestored(capturedPhotos.count), .success, .normal, nil)
+                self.dependencies.actions.enqueueToast(Copy.Batch.toastRestored(capturedPhotos.count), .success, .normal, nil)
             }
             return restored
         }
@@ -68,10 +68,10 @@ extension GridViewModel {
             return recycled
         }
         // Toast 和 ⌘Z 必须通过同一个 manager 消费 entry，才能保持 redo 状态一致。
-        undoManager.registerUndoOnlyResult(description: Copy.undoDeleteMany(count), affectedPhotoIDs: Set(photos.map(\.id)), undo: undo, redo: redo)
+        undoManager.registerUndoOnlyResult(description: Copy.Batch.undoDeleteMany(count), affectedPhotoIDs: Set(photos.map(\.id)), undo: undo, redo: redo)
         let undoAction = undoManager.undoActionForCurrentEntry()
         dependencies.actions.enqueueToast(
-            Copy.toastMovedToRecycleBinCount(count),
+            Copy.Batch.toastMovedToRecycleBinCount(count),
             .info,
             .normal,
             undoAction

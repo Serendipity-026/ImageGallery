@@ -15,8 +15,8 @@ struct LibraryEmptyStatePresentationTests {
             sidebarSelection: .recentlyDeleted, trashRetentionDays: 14
         )
 
-        #expect(result.title == Copy.emptyRecycleBin)
-        #expect(result.subtitle == Copy.hintTrashAutoPurge(days: 14))
+        #expect(result.title == Copy.Feedback.emptyRecycleBin)
+        #expect(result.subtitle == Copy.Library.hintTrashAutoPurge(days: 14))
         #expect(result.action == nil)
         #expect(result.secondaryAction == nil)
     }
@@ -27,7 +27,7 @@ struct LibraryEmptyStatePresentationTests {
             sidebarSelection: .tag(UUID()), tagName: "素材", trashRetentionDays: 30
         )
 
-        #expect(result.title == Copy.emptyTagInName("素材"))
+        #expect(result.title == Copy.Feedback.emptyTagInName("素材"))
         #expect(result.action == .showAll)
         #expect(result.secondaryAction == nil)
     }
@@ -37,8 +37,8 @@ struct LibraryEmptyStatePresentationTests {
             isRecycleBin: true, searchText: "example", hasActiveFilters: true,
             sidebarSelection: .recentlyDeleted, trashRetentionDays: 30
         )
-        #expect(result.title == Copy.emptyNoMatchCombined)
-        #expect(result.subtitle == Copy.hintSearchAndFilterAdjust)
+        #expect(result.title == Copy.Feedback.emptyNoMatchCombined)
+        #expect(result.subtitle == Copy.Feedback.hintSearchAndFilterAdjust)
         #expect(result.action == .clearSearch)
         #expect(result.secondaryAction == .clearFilters)
     }
@@ -52,8 +52,8 @@ struct LibraryEmptyStatePresentationTests {
             trashRetentionDays: 30
         )
 
-        #expect(result.title == Copy.emptyNoPhotosYet)
-        #expect(result.subtitle == Copy.hintStartImport)
+        #expect(result.title == Copy.Feedback.emptyNoPhotosYet)
+        #expect(result.subtitle == Copy.Feedback.hintStartImport)
         #expect(result.secondaryAction == nil)
         #expect(result.action == LibraryEmptyStateAction.importPhotos)
     }
@@ -68,8 +68,8 @@ struct LibraryEmptyStatePresentationTests {
             trashRetentionDays: 30
         )
 
-        #expect(result.title == Copy.emptyNoMatchSearch)
-        #expect(result.subtitle == Copy.hintSearchOther)
+        #expect(result.title == Copy.Feedback.emptyNoMatchSearch)
+        #expect(result.subtitle == Copy.Feedback.hintSearchOther)
         #expect(result.action == LibraryEmptyStateAction.clearSearch)
     }
 
@@ -83,8 +83,8 @@ struct LibraryEmptyStatePresentationTests {
             trashRetentionDays: 30
         )
 
-        #expect(result.title == Copy.emptyNoMatchFilter)
-        #expect(result.subtitle == Copy.hintFilterAdjust)
+        #expect(result.title == Copy.Feedback.emptyNoMatchFilter)
+        #expect(result.subtitle == Copy.Feedback.hintFilterAdjust)
         #expect(result.secondaryAction == nil)
         #expect(result.action == LibraryEmptyStateAction.clearFilters)
     }
@@ -99,7 +99,7 @@ struct LibraryEmptyStatePresentationTests {
             trashRetentionDays: 30
         )
 
-        #expect(result.title == Copy.emptyFolderInName("旅行"))
+        #expect(result.title == Copy.Feedback.emptyFolderInName("旅行"))
         #expect(result.action == LibraryEmptyStateAction.showAll)
     }
 
@@ -112,8 +112,8 @@ struct LibraryEmptyStatePresentationTests {
             trashRetentionDays: 30
         )
 
-        #expect(result.title == Copy.emptyScopedInName("音频"))
-        #expect(result.subtitle == Copy.hintScopedImport("音频"))
+        #expect(result.title == Copy.Feedback.emptyScopedInName("音频"))
+        #expect(result.subtitle == Copy.Feedback.hintScopedImport("音频"))
         #expect(result.action == LibraryEmptyStateAction.showAll)
     }
 
@@ -127,8 +127,8 @@ struct LibraryEmptyStatePresentationTests {
             trashRetentionDays: 30
         )
 
-        #expect(result.title == Copy.emptyScopedInName("精选"))
-        #expect(result.subtitle == Copy.hintSmartFolderAdjust)
+        #expect(result.title == Copy.Feedback.emptyScopedInName("精选"))
+        #expect(result.subtitle == Copy.Feedback.hintSmartFolderAdjust)
         #expect(result.action == LibraryEmptyStateAction.showAll)
     }
 }

@@ -32,17 +32,17 @@ enum AccentColor: String, CaseIterable, Identifiable {
     /// 用户可见的本地化名。
     var displayName: String {
         switch self {
-        case .system:   return Copy.accentColorSystem
-        case .blue:     return Copy.accentColorBlue
-        case .purple:   return Copy.accentColorPurple
-        case .pink:     return Copy.accentColorPink
-        case .red:      return Copy.accentColorRed
-        case .orange:   return Copy.accentColorOrange
-        case .yellow:   return Copy.accentColorYellow
-        case .green:    return Copy.accentColorGreen
-        case .graphite: return Copy.accentColorGraphite
+        case .system:   return Copy.Models.accentColorSystem
+        case .blue:     return Copy.Models.accentColorBlue
+        case .purple:   return Copy.Models.accentColorPurple
+        case .pink:     return Copy.Models.accentColorPink
+        case .red:      return Copy.Models.accentColorRed
+        case .orange:   return Copy.Models.accentColorOrange
+        case .yellow:   return Copy.Models.accentColorYellow
+        case .green:    return Copy.Models.accentColorGreen
+        case .graphite: return Copy.Models.accentColorGraphite
         // Unknown future values fall back to the persisted default.
-        @unknown default: return Copy.accentColorSystem
+        @unknown default: return Copy.Models.accentColorSystem
         }
     }
 }

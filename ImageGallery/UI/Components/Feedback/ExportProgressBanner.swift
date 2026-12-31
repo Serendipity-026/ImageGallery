@@ -16,9 +16,9 @@ struct ExportProgressBanner: View {
     var body: some View {
         ProgressBanner(
             content: ProgressBannerContent(
-                title: Copy.exportProgressSummary(current: progress.current, total: progress.total),
-                cancellingTitle: Copy.exportProgressCancelling,
-                cancelTitle: Copy.cancel,
+                title: Copy.Batch.exportProgressSummary(current: progress.current, total: progress.total),
+                cancellingTitle: Copy.Batch.exportProgressCancelling,
+                cancelTitle: Copy.Navigation.cancel,
                 currentFilename: progress.currentFilename,
                 fraction: progress.total > 0 ? progress.fraction : nil,
                 isCancelling: progress.isCancelling,

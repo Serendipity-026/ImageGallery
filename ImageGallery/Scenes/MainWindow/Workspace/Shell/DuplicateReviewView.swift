@@ -19,8 +19,8 @@ struct DuplicateReviewView: View {
                 // second, redundant "0 groups / 0 photos" message above it.
                 EmptyStateView(
                     icon: "checkmark.circle",
-                    title: Copy.duplicatesNone,
-                    subtitle: Copy.duplicateReviewEmptyDetail
+                    title: Copy.Feedback.duplicatesNone,
+                    subtitle: Copy.Library.duplicateReviewEmptyDetail
                 )
                 .accessibilityIdentifier("duplicateReviewEmpty")
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -43,9 +43,9 @@ struct DuplicateReviewView: View {
         }
         .sheet(isPresented: $workspaceToolbarState.showingDuplicateConfirmation) {
             AppConfirmationDialog(
-                title: Copy.duplicateCleanupConfirmTitle,
-                message: Copy.duplicateCleanupConfirmMessage(cleanableCount(groups)),
-                actionTitle: Copy.duplicateCleanupConfirmAction,
+                title: Copy.Library.duplicateCleanupConfirmTitle,
+                message: Copy.Library.duplicateCleanupConfirmMessage(cleanableCount(groups)),
+                actionTitle: Copy.Library.duplicateCleanupConfirmAction,
                 isDestructive: true,
                 onConfirm: cleanDuplicates
             )
@@ -84,15 +84,15 @@ struct DuplicateReviewView: View {
         let recommendation = workspaceToolbarState.duplicateRecommendations[hash]
         return VStack(alignment: .leading, spacing: Spacing.md) {
             HStack {
-                Text(Copy.duplicateGroupTitle(index + 1))
+                Text(Copy.Library.duplicateGroupTitle(index + 1))
                     .font(Typography.panelSectionTitle)
-                Text(Copy.duplicateGroupPhotoCount(group.count))
+                Text(Copy.Library.duplicateGroupPhotoCount(group.count))
                     .font(Typography.caption)
                     .foregroundStyle(Surface.textSecondary)
                 Spacer()
                 if let recommendation {
                     Label(
-                        Copy.duplicateRecommendationSummary(recommendation.reasons),
+                        Copy.Library.duplicateRecommendationSummary(recommendation.reasons),
                         systemImage: "sparkles"
                     )
                     .font(Typography.caption)
@@ -171,7 +171,7 @@ private struct DuplicateCandidateCard: View {
                 ZStack(alignment: .topTrailing) {
                     thumbnail
                     if isRecommended {
-                        Text(Copy.duplicateRecommendedBadge)
+                        Text(Copy.Library.duplicateRecommendedBadge)
                             .font(Typography.caption2.weight(.semibold))
                             .padding(.horizontal, Spacing.xsPlus)
                             .padding(.vertical, Spacing.xs)
@@ -211,7 +211,7 @@ private struct DuplicateCandidateCard: View {
                 .font(Typography.caption)
                 .foregroundStyle(Surface.textSecondary)
                 Label(
-                    isKeeper ? Copy.duplicateKeepThisCopy : Copy.duplicateChooseAsKeeper,
+                    isKeeper ? Copy.Library.duplicateKeepThisCopy : Copy.Library.duplicateChooseAsKeeper,
                     systemImage: isKeeper ? "checkmark.circle.fill" : "circle"
                 )
                 .font(Typography.caption)
@@ -231,7 +231,7 @@ private struct DuplicateCandidateCard: View {
         .buttonStyle(OverviewItemButtonStyle(cornerRadius: Radius.lg))
         .accessibilityIdentifier("duplicateCandidate-\(photo.id.uuidString)")
         .accessibilityLabel(photo.filename)
-        .accessibilityValue(isKeeper ? Copy.duplicateKeepThisCopy : Copy.duplicateChooseAsKeeper)
+        .accessibilityValue(isKeeper ? Copy.Library.duplicateKeepThisCopy : Copy.Library.duplicateChooseAsKeeper)
         // The accent border is a selection state, not just decoration. Mirror
         // it into the accessibility tree so VoiceOver users can distinguish
         // the chosen keeper from other candidates in a duplicate group.

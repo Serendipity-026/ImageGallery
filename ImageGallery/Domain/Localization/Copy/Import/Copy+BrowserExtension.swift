@@ -8,7 +8,7 @@
 
 import Foundation
 
-extension Copy {
+extension Copy.Import {
     // MARK: - 分类
     static let settingsCategoryBrowser = String(
         localized: "settingsCategoryBrowser",

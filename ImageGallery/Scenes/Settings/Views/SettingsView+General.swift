@@ -13,10 +13,10 @@ struct GeneralSettingsView: View {
 
     var body: some View {
         SettingsPane(title: SettingsCategory.general.title) {
-            SettingsSection(Copy.settingsGroupInterface) {
+            SettingsSection(Copy.Settings.settingsGroupInterface) {
                 SettingsRow(
-                    title: Copy.settingsLanguageTitle,
-                    description: Copy.settingsLanguageSubtitle,
+                    title: Copy.Settings.settingsLanguageTitle,
+                    description: Copy.Settings.settingsLanguageSubtitle,
                     showsDivider: true
                 ) {
                     Picker("", selection: $settings.appLanguage) {
@@ -27,19 +27,19 @@ struct GeneralSettingsView: View {
                     .settingsMenuPickerStyle()
                     .labelsHidden()
                     .fixedSize()
-                    .accessibilityLabel(Copy.settingsLanguageTitle)
+                    .accessibilityLabel(Copy.Settings.settingsLanguageTitle)
                     .accessibilityIdentifier("settingsLanguagePicker")
                 }
 
                 SettingsRow(
-                    title: Copy.settingsAppearanceLabel,
-                    description: Copy.settingsAppearanceSubtitle,
+                    title: Copy.Feedback.settingsAppearanceLabel,
+                    description: Copy.Settings.settingsAppearanceSubtitle,
                 ) {
                     SettingsSegmentedControl(
                         options: AppearanceMode.allCases,
                         selection: $settings.appAppearanceMode,
                         label: { $0.displayName },
-                        accessibilityLabel: Copy.settingsAppearanceLabel,
+                        accessibilityLabel: Copy.Feedback.settingsAppearanceLabel,
                         accessibilityIdentifier: "settingsAppearancePicker",
                         totalWidth: SettingsLayoutMetrics.valueWidth
                     )
@@ -48,7 +48,7 @@ struct GeneralSettingsView: View {
 
             SettingsSection {
                 SettingsRow(
-                    title: Copy.settingsThumbnailModeTitle,
+                    title: Copy.Settings.settingsThumbnailModeTitle,
                     showsDivider: true
                 ) {
                     Picker("", selection: $settings.appViewMode) {
@@ -59,12 +59,12 @@ struct GeneralSettingsView: View {
                     .settingsMenuPickerStyle()
                     .labelsHidden()
                     .fixedSize()
-                    .accessibilityLabel(Copy.settingsThumbnailModeTitle)
+                    .accessibilityLabel(Copy.Settings.settingsThumbnailModeTitle)
                     .accessibilityIdentifier("settingsViewModePicker")
                 }
 
                 SettingsRow(
-                    title: Copy.settingsDefaultSortTitle
+                    title: Copy.Settings.settingsDefaultSortTitle
                 ) {
                     Picker("", selection: $settings.sortOption) {
                         ForEach(SortOption.allCases) { option in
@@ -74,37 +74,37 @@ struct GeneralSettingsView: View {
                     .settingsMenuPickerStyle()
                     .labelsHidden()
                     .fixedSize()
-                    .accessibilityLabel(Copy.settingsDefaultSortTitle)
+                    .accessibilityLabel(Copy.Settings.settingsDefaultSortTitle)
                     .accessibilityIdentifier("settingsDefaultSortPicker")
                 }
             } header: {
-                Text(Copy.settingsGroupDefaultBehavior)
+                Text(Copy.Settings.settingsGroupDefaultBehavior)
             } footer: {
-                Text(Copy.settingsDefaultBehaviorSubtitle)
+                Text(Copy.Settings.settingsDefaultBehaviorSubtitle)
                     .font(Typography.settingsRowDescription)
                     .foregroundStyle(Surface.textSecondary)
                     .fixedSize(horizontal: false, vertical: true)
             }
 
-            SettingsSection(Copy.settingsCategoryAdvanced) {
+            SettingsSection(Copy.Settings.settingsCategoryAdvanced) {
                 SettingsAdvancedVisibilityRow(isEnabled: $settings.showsAdvancedSettings)
             }
 
-            SettingsSection(Copy.settingsCategoryRecovery, recovery: true) {
+            SettingsSection(Copy.Settings.settingsCategoryRecovery, recovery: true) {
                 SettingsRow(
-                    title: Copy.settingsResetAllLabel,
-                    description: Copy.settingsResetConfirmMessage
+                    title: Copy.Feedback.settingsResetAllLabel,
+                    description: Copy.Feedback.settingsResetConfirmMessage
                 ) {
                     // This resets preferences only. Reserve destructive red for
                     // actions that remove photos or user data; confirmation stays
                     // in the alert below.
                     FormActionButton(
-                        Copy.settingsResetAll,
+                        Copy.Feedback.settingsResetAll,
                         emphasis: .secondary,
                         action: onRequestResetAll
                     )
                         .accessibilityIdentifier("settingsResetAllButton")
-                        .help(Copy.settingsResetAllTooltip)
+                        .help(Copy.Feedback.settingsResetAllTooltip)
                 }
             }
         }

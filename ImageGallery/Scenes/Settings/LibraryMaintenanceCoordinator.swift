@@ -48,7 +48,7 @@ final class LibraryMaintenanceCoordinator {
             defer { if accessed { destination.stopAccessingSecurityScopedResource() } }
             guard LibraryBackupActivity.begin() else {
                 await MainActor.run {
-                    self?.reportMessage = Copy.settingsBackupAlreadyRunning
+                    self?.reportMessage = Copy.Settings.settingsBackupAlreadyRunning
                     self?.backupProgress = nil
                     self?.backupTask = nil
                 }
@@ -77,9 +77,9 @@ final class LibraryMaintenanceCoordinator {
                         Task { @MainActor in self?.backupProgress = fraction }
                     }
                 )
-                await MainActor.run { self?.reportMessage = Copy.settingsBackupComplete }
+                await MainActor.run { self?.reportMessage = Copy.Settings.settingsBackupComplete }
             } catch LibraryBackupService.ServiceError.cancelled, is CancellationError {
-                await MainActor.run { self?.reportMessage = Copy.settingsBackupCancelled }
+                await MainActor.run { self?.reportMessage = Copy.Settings.settingsBackupCancelled }
             } catch {
                 await MainActor.run { self?.reportMessage = error.localizedDescription }
             }
@@ -97,7 +97,7 @@ final class LibraryMaintenanceCoordinator {
         panel.canChooseFiles = false
         panel.canChooseDirectories = true
         panel.allowsMultipleSelection = false
-        panel.prompt = Copy.settingsRestoreBackup
+        panel.prompt = Copy.Settings.settingsRestoreBackup
         guard panel.runModal() == .OK, let packageURL = panel.url else { return }
         requestRestoreConfirmation(for: packageURL)
     }
@@ -144,13 +144,13 @@ final class LibraryMaintenanceCoordinator {
                 }
             } catch LibraryBackupService.ServiceError.cancelled {
                 await MainActor.run {
-                    self?.reportMessage = Copy.settingsRestoreValidationCancelled
+                    self?.reportMessage = Copy.Settings.settingsRestoreValidationCancelled
                     self?.restoreProgress = nil
                     self?.restoreTask = nil
                 }
             } catch is CancellationError {
                 await MainActor.run {
-                    self?.reportMessage = Copy.settingsRestoreValidationCancelled
+                    self?.reportMessage = Copy.Settings.settingsRestoreValidationCancelled
                     self?.restoreProgress = nil
                     self?.restoreTask = nil
                 }

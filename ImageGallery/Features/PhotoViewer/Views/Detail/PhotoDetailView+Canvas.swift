@@ -224,32 +224,32 @@ extension PhotoDetailView {
                 Button {
                     handleRestore()
                 } label: {
-                    Label(Copy.restoreSelected, systemImage: IconNames.arrowUturnBackward)
+                    Label(Copy.Navigation.restoreSelected, systemImage: IconNames.arrowUturnBackward)
                 }
 
                 Button(role: .destructive) {
                     handleDelete()
                 } label: {
-                    Label(Copy.permanentlyDeleteSelected, systemImage: IconNames.trashFill)
+                    Label(Copy.Navigation.permanentlyDeleteSelected, systemImage: IconNames.trashFill)
                 }
             } else {
                 if isPDFDocument || isMarkdownDocument {
-                    Button(Copy.zoomPopoverFit) { zoomViewer(.fit) }
-                    Button(Copy.zoomPopoverZoomIn) { zoomViewer(.larger) }
-                    Button(Copy.zoomPopoverZoomOut) { zoomViewer(.smaller) }
+                    Button(Copy.Accessibility.zoomPopoverFit) { zoomViewer(.fit) }
+                    Button(Copy.Accessibility.zoomPopoverZoomIn) { zoomViewer(.larger) }
+                    Button(Copy.Accessibility.zoomPopoverZoomOut) { zoomViewer(.smaller) }
                     Divider()
                 }
                 if viewerKind == .image {
                     Button {
                         performZoomAction { viewModel.resetZoom() }
                     } label: {
-                        Label(Copy.zoomPopoverFit, systemImage: IconNames.fitWindow)
+                        Label(Copy.Accessibility.zoomPopoverFit, systemImage: IconNames.fitWindow)
                     }
 
                     Button {
                         performZoomAction { viewModel.actualSize() }
                     } label: {
-                        Label(Copy.zoomPopoverActualSize, systemImage: "1.magnifyingglass")
+                        Label(Copy.Accessibility.zoomPopoverActualSize, systemImage: "1.magnifyingglass")
                     }
 
                     Divider()
@@ -257,32 +257,32 @@ extension PhotoDetailView {
                     Button {
                         performZoomAction { viewModel.zoomIn() }
                     } label: {
-                        Label(Copy.zoomPopoverZoomIn, systemImage: IconNames.plusMagnifyingglass)
+                        Label(Copy.Accessibility.zoomPopoverZoomIn, systemImage: IconNames.plusMagnifyingglass)
                     }
 
                     Button {
                         performZoomAction { viewModel.zoomOut() }
                     } label: {
-                        Label(Copy.zoomPopoverZoomOut, systemImage: IconNames.minusMagnifyingglass)
+                        Label(Copy.Accessibility.zoomPopoverZoomOut, systemImage: IconNames.minusMagnifyingglass)
                     }
 
                     Divider()
                 }
 
                 Button(action: openCurrentFileExternally) {
-                    Label(Copy.openInDefaultApp, systemImage: IconNames.arrowUpForwardApp)
+                    Label(Copy.Navigation.openInDefaultApp, systemImage: IconNames.arrowUpForwardApp)
                 }
                 Button(action: handleRevealInFinder) {
-                    Label(Copy.revealInFinder, systemImage: IconNames.folder)
+                    Label(Copy.Navigation.revealInFinder, systemImage: IconNames.folder)
                 }
                 Divider()
                 Button { viewModel.toggleInspector() } label: {
-                    Label(viewModel.isInspectorOpen ? Copy.inspectorCloseLabel : Copy.contextMenuShowInfo,
+                    Label(viewModel.isInspectorOpen ? Copy.Panel.inspectorCloseLabel : Copy.Navigation.contextMenuShowInfo,
                           systemImage: IconNames.infoCircle)
                 }
                 Divider()
                 Button(role: .destructive, action: handleDelete) {
-                    Label(Copy.delete, systemImage: IconNames.trash)
+                    Label(Copy.Navigation.delete, systemImage: IconNames.trash)
                 }
             }
         }

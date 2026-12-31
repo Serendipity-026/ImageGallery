@@ -12,7 +12,7 @@
 
 import Foundation
 
-extension Copy {
+extension Copy.Navigation {
     // MARK: - 选中操作条 + Toast + 上下文菜单
     // 复用 Copy.tagLabel / Copy.delete / Copy.selectedCount / Copy.sidebarUnfiled / Copy.create.
     // Copy.more 保留为通用 label.

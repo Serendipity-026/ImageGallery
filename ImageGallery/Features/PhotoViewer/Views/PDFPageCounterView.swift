@@ -18,10 +18,10 @@ struct PDFPageCounterView: View {
         let total = position.pageCount
         ZStack(alignment: .trailing) {
             // Reserve the final page's width so the separator stays still across 9 → 10.
-            Text(Copy.viewerPDFPagePosition(current: total, total: total))
+            Text(Copy.Detail.viewerPDFPagePosition(current: total, total: total))
                 .hidden()
                 .accessibilityHidden(true)
-            Text(Copy.viewerPDFPagePosition(current: position.currentPageNumber, total: total))
+            Text(Copy.Detail.viewerPDFPagePosition(current: position.currentPageNumber, total: total))
                 .contentTransition(reduceMotion ? .identity : .numericText())
                 .animation(
                     Animations.resolved(Animations.selectionFeedback, reduceMotion: reduceMotion),
@@ -36,7 +36,7 @@ struct PDFPageCounterView: View {
         .padding(.vertical, Spacing.sm)
         .viewerChromeCapsuleSurface()
         .accessibilityLabel(
-            Copy.a11yViewerPDFPagePosition(
+            Copy.Accessibility.a11yViewerPDFPagePosition(
                 current: position.currentPageNumber,
                 total: position.pageCount
             )

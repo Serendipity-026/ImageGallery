@@ -4,21 +4,21 @@ import Testing
 @MainActor
 struct AccessibilityMetadataTests {
     @Test func selectedPhotoLabelIncludesFilenameRatingAndState() {
-        let label = Copy.accessibilityPhotoLabel("IMG_1001.jpg", rating: 4, selected: true)
+        let label = Copy.Accessibility.accessibilityPhotoLabel("IMG_1001.jpg", rating: 4, selected: true)
 
         #expect(label.contains("IMG_1001.jpg"))
         #expect(label.contains("4"))
-        #expect(label.contains(Copy.accessibilitySelected))
+        #expect(label.contains(Copy.Accessibility.accessibilitySelected))
     }
 
     @Test func gridCountValueCommunicatesDisplayedItems() {
-        let value = Copy.a11yGridPhotoCount(12)
+        let value = Copy.Accessibility.a11yGridPhotoCount(12)
 
         #expect(value.contains("12"))
     }
 
     @Test func viewerChangeAnnouncementIncludesFilenameAndPosition() {
-        let value = Copy.a11yViewerPhotoChanged("IMG_1002.jpg", current: 2, total: 9)
+        let value = Copy.Accessibility.a11yViewerPhotoChanged("IMG_1002.jpg", current: 2, total: 9)
 
         #expect(value.contains("IMG_1002.jpg"))
         #expect(value.contains("2"))
@@ -26,7 +26,7 @@ struct AccessibilityMetadataTests {
     }
 
     @Test func healthResultAnnouncementIncludesIssueCount() {
-        let value = Copy.a11yLibraryHealthIssuesFound(4)
+        let value = Copy.Accessibility.a11yLibraryHealthIssuesFound(4)
 
         #expect(value.contains("4"))
     }

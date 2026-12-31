@@ -7,7 +7,7 @@
 
 import Foundation
 
-extension Copy {
+extension Copy.Action {
     // MARK: - 动作结果
     static func imported(_ count: Int) -> String {
         if count == 1 {
@@ -22,7 +22,7 @@ extension Copy {
         }
         return String.localizedStringWithFormat(String(localized: "exported", defaultValue: "已导出 %lld 张图片"), count)
     }
-    static func movedToRecycleBin(retentionDays: Int) -> String { String.localizedStringWithFormat(String(localized: "movedToRecycleBin", defaultValue: "已移到「最近删除」（%@后永久删除）"), trashRetentionDays(retentionDays)) }
+    static func movedToRecycleBin(retentionDays: Int) -> String { String.localizedStringWithFormat(String(localized: "movedToRecycleBin", defaultValue: "已移到「最近删除」（%@后永久删除）"), Copy.Models.trashRetentionDays(retentionDays)) }
     static func movedDuplicates(_ count: Int) -> String {
         if count == 1 {
             return String(localized: "movedDuplicatesOne", defaultValue: "已移到「最近删除」 1 张重复图")

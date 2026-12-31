@@ -162,7 +162,7 @@ struct PhotoViewerFilmstripThumbnail: View {
         .help(photo.filename)
         .accessibilityLabel(photo.filename)
         .accessibilityHint(
-            Copy.viewerFilmstripThumbnailHint
+            Copy.Accessibility.viewerFilmstripThumbnailHint
         )
         .accessibilityAddTraits(isSelected ? .isSelected : [])
         // A stable photo ID is not enough here: a rename, relink, or repair

@@ -22,7 +22,7 @@ struct AlbumManualOrderSheet: View {
     }
 
     var body: some View {
-        AppDialog(title: Copy.albumAdjustOrder, message: Copy.albumAdjustOrderHint) {
+        AppDialog(title: Copy.Library.albumAdjustOrder, message: Copy.Library.albumAdjustOrderHint) {
             List {
                 ForEach(orderedAlbums) { album in
                     Label(album.name, systemImage: album.icon)
@@ -34,10 +34,10 @@ struct AlbumManualOrderSheet: View {
             .frame(minWidth: 330, minHeight: 140, idealHeight: 280, maxHeight: 280)
 
         } actions: {
-            Button(Copy.cancel, role: .cancel) { dismiss() }
+            Button(Copy.Navigation.cancel, role: .cancel) { dismiss() }
                 .sheetSecondaryActionStyle()
                 .keyboardShortcut(.cancelAction)
-            Button(Copy.albumSheetSave) {
+            Button(Copy.Library.albumSheetSave) {
                 if let failure = onSave(orderedAlbums) {
                     saveFailureMessage = failure
                 } else {
@@ -51,7 +51,7 @@ struct AlbumManualOrderSheet: View {
                 get: { saveFailureMessage != nil },
                 set: { if !$0 { saveFailureMessage = nil } }
             )) {
-            AppInformationDialog(title: Copy.albumAdjustOrder, message: saveFailureMessage ?? "")
+            AppInformationDialog(title: Copy.Library.albumAdjustOrder, message: saveFailureMessage ?? "")
         }
     }
 }
@@ -74,21 +74,21 @@ struct AlbumFolderManagerSheet: View {
     }
 
     var body: some View {
-        AppDialog(title: Copy.albumFolderManagerTitle, message: Copy.albumFolderManageHint, width: 510) {
+        AppDialog(title: Copy.Library.albumFolderManagerTitle, message: Copy.Library.albumFolderManageHint, width: 510) {
             HStack(spacing: Spacing.sm) {
-                TextField(formPrompt: Copy.albumFolderName, text: $newFolderName)
+                TextField(formPrompt: Copy.Library.albumFolderName, text: $newFolderName)
                     .formField()
                     .onSubmit(addRootFolder)
-                Button(Copy.albumFolderAdd, action: addRootFolder)
+                Button(Copy.Library.albumFolderAdd, action: addRootFolder)
                     .sheetSecondaryActionStyle()
                     .disabled(newFolderName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
             }
 
             if state.folders.isEmpty {
                 ContentUnavailableView(
-                    Copy.albumFolderEmptyTitle,
+                    Copy.Library.albumFolderEmptyTitle,
                     systemImage: "folder",
-                    description: Text(Copy.albumFolderEmptyMessage)
+                    description: Text(Copy.Library.albumFolderEmptyMessage)
                 )
                 .frame(minHeight: 210)
             } else {
@@ -98,7 +98,7 @@ struct AlbumFolderManagerSheet: View {
                             HStack(spacing: Spacing.sm) {
                                 Image(systemName: "folder.fill")
                                     .foregroundStyle(Surface.textSecondary)
-                                TextField(formPrompt: Copy.albumFolderName, text: $folder.name)
+                                TextField(formPrompt: Copy.Library.albumFolderName, text: $folder.name)
                                     .formField()
                                 Spacer()
                                 Button(role: .destructive) {
@@ -107,12 +107,12 @@ struct AlbumFolderManagerSheet: View {
                                     Image(systemName: "trash")
                                 }
                                 .buttonStyle(.borderless)
-                                .help(Copy.albumFolderDeleteHint)
-                                .accessibilityLabel(Copy.a11yDeleteAlbumFolder)
+                                .help(Copy.Library.albumFolderDeleteHint)
+                                .accessibilityLabel(Copy.Accessibility.a11yDeleteAlbumFolder)
                             }
 
-                            Picker(Copy.albumFolderParent, selection: $folder.parentID) {
-                                Text(Copy.albumFolderTopLevel)
+                            Picker(Copy.Library.albumFolderParent, selection: $folder.parentID) {
+                                Text(Copy.Library.albumFolderTopLevel)
                                     .tag(nil as UUID?)
                                 ForEach(availableParents(for: folder)) { candidate in
                                     Text(state.displayPath(for: candidate)).tag(candidate.id as UUID?)
@@ -128,10 +128,10 @@ struct AlbumFolderManagerSheet: View {
             }
 
         } actions: {
-            Button(Copy.cancel, role: .cancel) { dismiss() }
+            Button(Copy.Navigation.cancel, role: .cancel) { dismiss() }
                 .sheetSecondaryActionStyle()
                 .keyboardShortcut(.cancelAction)
-            Button(Copy.albumSheetSave) {
+            Button(Copy.Library.albumSheetSave) {
                 state.normalize(for: albums)
                 onSave(state)
                 dismiss()

@@ -31,8 +31,8 @@ struct NativePhotoContextMenuTests {
 
         let rootMenu = try #require(rootView.menu(for: event))
         let thumbnailMenu = try #require(canvas.menu(for: event))
-        #expect(rootMenu.items.contains { $0.title == Copy.contextMenuOpen })
-        #expect(thumbnailMenu.items.contains { $0.title == Copy.contextMenuOpen })
+        #expect(rootMenu.items.contains { $0.title == Copy.Navigation.contextMenuOpen })
+        #expect(thumbnailMenu.items.contains { $0.title == Copy.Navigation.contextMenuOpen })
     }
 
     @Test func thumbnailCanvasRoutesContextMenuFromItsImageSubtree() throws {
@@ -72,7 +72,7 @@ struct NativePhotoContextMenuTests {
             #expect(common == (value == 0 ? 0 : nil))
             let (item, _) = makeItem(actions: actions(commonSelectionRating: { common }))
             let menu = try #require(item.makeContextMenu())
-            let ratings = try #require(menu.item(withTitle: Copy.ratingCategory)?.submenu)
+            let ratings = try #require(menu.item(withTitle: Copy.Navigation.ratingCategory)?.submenu)
             #expect(ratings.items.allSatisfy { $0.state == .off })
             #expect(ratings.items.last?.isEnabled == (value != 0))
         }
@@ -93,24 +93,24 @@ struct NativePhotoContextMenuTests {
 
         let menu = try #require(item.makeContextMenu())
         #expect(preparedPhotoID == photo.id)
-        #expect(menu.items.map(\.title).contains(Copy.contextMenuOpen))
+        #expect(menu.items.map(\.title).contains(Copy.Navigation.contextMenuOpen))
         #expect(!menu.items.map(\.title).contains("取消收藏"))
         #expect(!menu.items.map(\.title).contains("收藏"))
-        #expect(menu.items.map(\.title).contains(Copy.contextMenuRotateSubmenu))
-        #expect(menu.items.map(\.title).contains(Copy.contextMenuShare))
-        #expect(menu.items.map(\.title).contains(Copy.addToAlbum))
-        #expect(menu.items.map(\.title).contains(Copy.adjustCaptureDate))
-        #expect(menu.items.map(\.title).contains(Copy.contextMenuShowInfo))
-        #expect(menu.items.map(\.title).contains(Copy.revealInFinder))
-        #expect(menu.items.map(\.title).contains(Copy.delete))
+        #expect(menu.items.map(\.title).contains(Copy.Navigation.contextMenuRotateSubmenu))
+        #expect(menu.items.map(\.title).contains(Copy.Navigation.contextMenuShare))
+        #expect(menu.items.map(\.title).contains(Copy.Navigation.addToAlbum))
+        #expect(menu.items.map(\.title).contains(Copy.Detail.adjustCaptureDate))
+        #expect(menu.items.map(\.title).contains(Copy.Navigation.contextMenuShowInfo))
+        #expect(menu.items.map(\.title).contains(Copy.Navigation.revealInFinder))
+        #expect(menu.items.map(\.title).contains(Copy.Navigation.delete))
 
-        let ratingMenu = try #require(menu.items.first(where: { $0.title == Copy.ratingCategory })?.submenu)
+        let ratingMenu = try #require(menu.items.first(where: { $0.title == Copy.Navigation.ratingCategory })?.submenu)
         #expect(ratingMenu.items.filter { !$0.isSeparatorItem }.map(\.tag) == [1, 2, 3, 4, 5, 0])
         #expect(ratingMenu.items.dropLast().last?.isSeparatorItem == true)
-        #expect(ratingMenu.items.last?.title == Copy.toolbarRatingClear)
+        #expect(ratingMenu.items.last?.title == Copy.Accessibility.toolbarRatingClear)
         #expect(ratingMenu.items.first(where: { $0.tag == 3 })?.state == .on)
 
-        let albumMenu = try #require(menu.items.first(where: { $0.title == Copy.addToAlbum })?.submenu)
+        let albumMenu = try #require(menu.items.first(where: { $0.title == Copy.Navigation.addToAlbum })?.submenu)
         let travelItem = try #require(albumMenu.items.first(where: { $0.title == "旅行" }))
         #expect(travelItem.state == .on)
     }
@@ -131,14 +131,14 @@ struct NativePhotoContextMenuTests {
         ))
         let menu = try #require(item.makeContextMenu())
 
-        perform(menu.items.first { $0.title == Copy.ratingCategory }?.submenu?.items.first { $0.tag == 4 })
-        perform(menu.items.first { $0.title == Copy.contextMenuRotateSubmenu }?.submenu?.items.first)
-        perform(menu.items.first { $0.title == Copy.contextMenuShare })
-        perform(menu.items.first { $0.title == Copy.addToAlbum }?.submenu?.items.first { $0.title == "旅行" })
-        perform(menu.items.first { $0.title == Copy.adjustCaptureDate })
-        perform(menu.items.first { $0.title == Copy.contextMenuShowInfo })
-        perform(menu.items.first { $0.title == Copy.revealInFinder })
-        perform(menu.items.first { $0.title == Copy.delete })
+        perform(menu.items.first { $0.title == Copy.Navigation.ratingCategory }?.submenu?.items.first { $0.tag == 4 })
+        perform(menu.items.first { $0.title == Copy.Navigation.contextMenuRotateSubmenu }?.submenu?.items.first)
+        perform(menu.items.first { $0.title == Copy.Navigation.contextMenuShare })
+        perform(menu.items.first { $0.title == Copy.Navigation.addToAlbum }?.submenu?.items.first { $0.title == "旅行" })
+        perform(menu.items.first { $0.title == Copy.Detail.adjustCaptureDate })
+        perform(menu.items.first { $0.title == Copy.Navigation.contextMenuShowInfo })
+        perform(menu.items.first { $0.title == Copy.Navigation.revealInFinder })
+        perform(menu.items.first { $0.title == Copy.Navigation.delete })
 
         #expect(events == [
             "rating:4", "left", "share", "album:\(albumID.uuidString):true", "date", "info", "finder", "delete",

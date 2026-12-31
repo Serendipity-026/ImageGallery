@@ -224,7 +224,7 @@ delete history unless removing dead code.
 
 ### Localization
 
-- All user-facing strings → `Copy.<key>` (see `Domain/Localization/Copy/Copy.swift`).
+- All user-facing strings → `Copy.<Area>.<key>` (e.g. `Copy.Panel.selectedCount`; areas are nested namespaces `AI / Accessibility / Action / Batch / Detail / LocalVision / Models / Panel / Settings / Feedback / Import / Library / Navigation`, declared in `Domain/Localization/Copy/Copy.swift` and extended in the matching `Copy+*.swift` files).
 - New keys are auto-extracted into `Localizable.xcstrings` by Xcode.
 - Tests in 3 locales: `zh-Hans` (default), `zh-Hant`, `en`. Add `ja-JP`
   when the locale arrives.
@@ -381,7 +381,7 @@ Same as commit prefix: `V6.85 short summary — what + why`.
 - [ ] No `try!` in production paths
 - [ ] No bare `catch {}` — log via `Logger`
 - [ ] Inline `V<x.y>:` comment added for any non-obvious change
-- [ ] User-facing strings moved to `Copy.<key>` for i18n
+- [ ] User-facing strings moved to `Copy.<Area>.<key>` for i18n
 - [ ] New `@Model` field → schema version + migration plan updated
 
 ---

@@ -227,7 +227,7 @@ struct ContentViewModelImportTests {
 
         model.importVM.importProgress = ImportProgress(current: 2, total: 2, isImporting: true)
         #expect(model.importVM.importProgress?.current == 1)
-        #expect(model.importVM.importProgress?.title == Copy.importProgressCancelling)
+        #expect(model.importVM.importProgress?.title == Copy.Library.importProgressCancelling)
         #expect(task.isCancelled)
         #expect(model.importVM.currentImportTask != nil)
         #expect(model.importVM.activeImportOperationID == operationID)

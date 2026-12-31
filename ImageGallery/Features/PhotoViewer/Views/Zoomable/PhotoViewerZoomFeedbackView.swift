@@ -10,7 +10,7 @@ struct PhotoViewerZoomFeedbackView: View {
             Text(verbatim: "800%").hidden().accessibilityHidden(true)
             Text(text)
                 .transaction { $0.animation = nil }
-                .accessibilityLabel(Copy.zoomPopoverTitle)
+                .accessibilityLabel(Copy.Accessibility.zoomPopoverTitle)
                 .accessibilityValue(text)
                 .accessibilityIdentifier("viewerZoomFeedback")
         }

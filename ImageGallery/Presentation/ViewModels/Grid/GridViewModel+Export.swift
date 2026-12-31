@@ -36,8 +36,8 @@ extension GridViewModel {
     /// - canChooseDirectories + canCreateDirectories: macOS 标准 export panel
     private func runExportPanel() -> URL? {
         let panel = NSOpenPanel()
-        panel.title = Copy.exportPanelTitle
-        panel.prompt = Copy.exportPanelPrompt
+        panel.title = Copy.Batch.exportPanelTitle
+        panel.prompt = Copy.Batch.exportPanelPrompt
         panel.canChooseFiles = false
         panel.canChooseDirectories = true
         panel.allowsMultipleSelection = false

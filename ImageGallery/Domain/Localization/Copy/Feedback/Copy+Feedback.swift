@@ -7,7 +7,7 @@
 
 import Foundation
 
-extension Copy {
+extension Copy.Feedback {
     //   跟 undoRotate 同 pattern — %lld 张照片 (虽然 markup 实际只 1 张, 但统一 pattern)
     static func undoMarkup(_ count: Int) -> String {
         String.localizedStringWithFormat(String(localized: "undoMarkup", defaultValue: "标注 %lld 张照片"), count)

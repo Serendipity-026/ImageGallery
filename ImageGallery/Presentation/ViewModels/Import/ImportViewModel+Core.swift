@@ -78,7 +78,7 @@ extension ImportViewModel {
         guard importProgress == nil, importDuplicateCheck == nil else { return }
         let panel = NSOpenPanel()
         if let directory { panel.directoryURL = directory }
-        panel.title = Copy.importPanelTitle
+        panel.title = Copy.Batch.importPanelTitle
         panel.allowsMultipleSelection = true
         panel.canChooseDirectories = true
         panel.canChooseFiles = true
@@ -93,7 +93,7 @@ extension ImportViewModel {
         let imageURLs = Self.expandFolders(panel.urls)
             .filter { ImageImporter.supportedFileExtensions.contains($0.pathExtension.lowercased()) }
         guard !imageURLs.isEmpty else {
-            lastImportReport = ImportReport(startedAt: .now, entries: [.init(filename: Copy.toolbarImport, outcome: .failed, reason: Copy.importNoImagesFound)])
+            lastImportReport = ImportReport(startedAt: .now, entries: [.init(filename: Copy.Navigation.toolbarImport, outcome: .failed, reason: Copy.Import.importNoImagesFound)])
             return
         }
         importProgress = ImportProgress(current: 0, total: 0, isImporting: true)

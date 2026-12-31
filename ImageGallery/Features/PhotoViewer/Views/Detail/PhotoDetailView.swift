@@ -236,7 +236,7 @@ struct PhotoDetailView: View {
     func announceCurrentPhoto() {
         guard let photo = viewModel.currentPhoto else { return }
         AccessibilityAnnouncement.post(
-            Copy.a11yViewerPhotoChanged(
+            Copy.Accessibility.a11yViewerPhotoChanged(
                 photo.filename,
                 current: viewModel.currentIndex + 1,
                 total: photos.count

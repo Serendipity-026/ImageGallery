@@ -53,18 +53,18 @@ struct PhotosSidebar: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: LayoutMetrics.sidebarSectionSpacing) {
                     sidebarSection(
-                        title: Copy.sidebarSectionBrowse,
+                        title: Copy.Navigation.sidebarSectionBrowse,
                         isExpanded: $isBrowseExpanded
                     ) {
                         row(String(localized: "sidebarAllMedia", defaultValue: "全部素材"), systemImage: "square.stack.3d.up", count: stats.inLibraryCount, tag: .all)
                             .accessibilityIdentifier("sidebar-allPhotos")
-                        row(Copy.sidebarRecent7Days, systemImage: "clock.arrow.circlepath", count: stats.recent7DaysCount, tag: .recent7Days)
-                        row(Copy.sidebarLargeFiles, systemImage: "externaldrive", count: stats.largeFilesCount, tag: .largeFiles)
+                        row(Copy.Navigation.sidebarRecent7Days, systemImage: "clock.arrow.circlepath", count: stats.recent7DaysCount, tag: .recent7Days)
+                        row(Copy.Navigation.sidebarLargeFiles, systemImage: "externaldrive", count: stats.largeFilesCount, tag: .largeFiles)
                     }
 
                     sidebarSection(
-                        title: Copy.diskSidebarSectionTitle, isExpanded: $diskFoldersExpanded,
-                        help: Copy.diskSidebarAddFolderHelp, createAccessibilityIdentifier: "addDiskFolder",
+                        title: Copy.Library.diskSidebarSectionTitle, isExpanded: $diskFoldersExpanded,
+                        help: Copy.Library.diskSidebarAddFolderHelp, createAccessibilityIdentifier: "addDiskFolder",
                         alwaysShowCreate: true,
                         onCreate: {
                             diskFolders.choose { id in
@@ -92,14 +92,14 @@ struct PhotosSidebar: View {
                     }
 
                     sidebarSection(
-                        title: Copy.sidebarSectionOrganize,
+                        title: Copy.Navigation.sidebarSectionOrganize,
                         isExpanded: $isOrganizeExpanded
                     ) {
-                        row(Copy.sidebarUnfiled, systemImage: "tray", count: stats.unfiledCount, tag: .unfiled)
+                        row(Copy.Navigation.sidebarUnfiled, systemImage: "tray", count: stats.unfiledCount, tag: .unfiled)
                             .accessibilityIdentifier("sidebar-unfiled")
-                        row(Copy.sidebarDuplicates, systemImage: "doc.on.doc", count: stats.duplicatePhotoCount, tag: .duplicates)
+                        row(Copy.Navigation.sidebarDuplicates, systemImage: "doc.on.doc", count: stats.duplicatePhotoCount, tag: .duplicates)
                             .accessibilityIdentifier("sidebar-duplicates")
-                        row(Copy.sidebarSectionRecycleBin, systemImage: "trash", count: stats.trashedCount, tag: .recentlyDeleted)
+                        row(Copy.Navigation.sidebarSectionRecycleBin, systemImage: "trash", count: stats.trashedCount, tag: .recentlyDeleted)
                             .accessibilityIdentifier("sidebar-recycleBin")
                             // Match albums/tags: the recycle bin is also a manageable
                             // sidebar object, so it gets a native context menu. The
@@ -108,21 +108,21 @@ struct PhotosSidebar: View {
                                 Button(role: .destructive) {
                                     onEmptyTrash()
                                 } label: {
-                                    Label(Copy.settingsEmptyTrashTitle, systemImage: "trash.slash")
+                                    Label(Copy.Import.settingsEmptyTrashTitle, systemImage: "trash.slash")
                                 }
                                 .disabled(stats.trashedCount == 0)
                             }
                     }
 
                     sidebarSection(
-                        title: Copy.sidebarSectionAlbums,
+                        title: Copy.Navigation.sidebarSectionAlbums,
                         isExpanded: $isAlbumsExpanded,
-                        roleHint: Copy.sidebarAlbumRoleHint,
-                        help: Copy.newAlbum,
+                        roleHint: Copy.Navigation.sidebarAlbumRoleHint,
+                        help: Copy.Navigation.newAlbum,
                         createAccessibilityIdentifier: "sidebar-add-album",
                         onCreate: onCreateAlbum
                     ) {
-                        row(Copy.sidebarAllAlbums, systemImage: "rectangle.stack", count: folders.count, tag: .albums)
+                        row(Copy.Navigation.sidebarAllAlbums, systemImage: "rectangle.stack", count: folders.count, tag: .albums)
                             .accessibilityIdentifier("sidebar-allAlbums")
 
                         albumFolderRows(parentID: nil)
@@ -131,7 +131,7 @@ struct PhotosSidebar: View {
 
                     if !smartFolders.isEmpty {
                         sidebarSection(
-                            title: Copy.sidebarSectionSmartFolders,
+                            title: Copy.Navigation.sidebarSectionSmartFolders,
                             isExpanded: $isSmartFoldersExpanded
                         ) {
                             ForEach(smartFolders) { smartFolder in
@@ -144,13 +144,13 @@ struct PhotosSidebar: View {
                                         Button {
                                             onRenameSmartFolder(smartFolder)
                                         } label: {
-                                            Label(Copy.renameSmartFolder, systemImage: "pencil")
+                                            Label(Copy.Navigation.renameSmartFolder, systemImage: "pencil")
                                         }
 
                                         Button(role: .destructive) {
                                             onDeleteSmartFolder(smartFolder)
                                         } label: {
-                                            Label(Copy.deleteSmartFolder, systemImage: "trash")
+                                            Label(Copy.Navigation.deleteSmartFolder, systemImage: "trash")
                                         }
                                     }
                             }
@@ -158,14 +158,14 @@ struct PhotosSidebar: View {
                     }
 
                     sidebarSection(
-                        title: Copy.sidebarSectionTags,
+                        title: Copy.Navigation.sidebarSectionTags,
                         isExpanded: $isTagsExpanded,
-                        roleHint: Copy.sidebarTagRoleHint,
-                        help: Copy.newTag,
+                        roleHint: Copy.Navigation.sidebarTagRoleHint,
+                        help: Copy.Navigation.newTag,
                         createAccessibilityIdentifier: "sidebar-add-tag",
                         onCreate: onCreateTag
                     ) {
-                        row(Copy.sidebarAllTags, systemImage: "tag", count: tags.count, tag: .tags)
+                        row(Copy.Navigation.sidebarAllTags, systemImage: "tag", count: tags.count, tag: .tags)
                             .accessibilityIdentifier("sidebar-allTags")
 
                         ForEach(tags) { tag in
@@ -179,13 +179,13 @@ struct PhotosSidebar: View {
                                     Button {
                                         onRenameTag(tag)
                                     } label: {
-                                        Label(Copy.renameTag, systemImage: "pencil")
+                                        Label(Copy.Navigation.renameTag, systemImage: "pencil")
                                     }
 
                                     Button(role: .destructive) {
                                         onDeleteTag(tag)
                                     } label: {
-                                        Label(Copy.deleteTag, systemImage: "trash")
+                                        Label(Copy.Navigation.deleteTag, systemImage: "trash")
                                     }
                                 }
                         }
@@ -195,9 +195,9 @@ struct PhotosSidebar: View {
                 .padding(.top, Spacing.md)
                 .padding(.bottom, Spacing.lg)
             }
-            .alert(Copy.diskSidebarAddFolderFailedTitle, isPresented: Binding(
+            .alert(Copy.Library.diskSidebarAddFolderFailedTitle, isPresented: Binding(
                 get: { diskFolders.error != nil }, set: { if !$0 { diskFolders.error = nil } }
-            )) { Button(Copy.ok) { diskFolders.error = nil } } message: { Text(diskFolders.error ?? "") }
+            )) { Button(Copy.Feedback.ok) { diskFolders.error = nil } } message: { Text(diskFolders.error ?? "") }
             .task { await diskFolders.refreshVolumes() }
             .onReceive(NSWorkspace.shared.notificationCenter.publisher(for: NSWorkspace.didMountNotification)) { _ in
                 Task { await diskFolders.refreshVolumes() }

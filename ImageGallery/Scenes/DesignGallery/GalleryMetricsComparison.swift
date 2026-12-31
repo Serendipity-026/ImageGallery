@@ -63,7 +63,7 @@ struct GalleryMetricsComparison: View {
                 }
                 .frame(minHeight: LayoutMetrics.compactControlHeight)
             }
-            FormActionButton(Copy.visionStart, emphasis: .secondary) { }
+            FormActionButton(Copy.LocalVision.visionStart, emphasis: .secondary) { }
                 .disabled(true)
         }
         .padding(Spacing.md)

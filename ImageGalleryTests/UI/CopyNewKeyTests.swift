@@ -3,7 +3,7 @@
 //  ImageGalleryTests
 //
 //  V6.62 (P3.1 + P3.2): 新 toast key 测试 — drag-drop fetch 失败提示
-//  验证 Copy.toastBatchMoveFetchFailed 接受 reason 字符串并返回本地化结果
+//  验证 Copy.Batch.toastBatchMoveFetchFailed 接受 reason 字符串并返回本地化结果
 //
 
 import Testing
@@ -14,7 +14,7 @@ struct CopyNewKeyTests {
 
     @Test func toastBatchMoveFetchFailed_includesReason() {
         // 场景: drag-drop fetch 失败 (DB corruption), 用户看到具体原因
-        let msg = Copy.toastBatchMoveFetchFailed("disk full")
+        let msg = Copy.Batch.toastBatchMoveFetchFailed("disk full")
         #expect(msg.contains("disk full"))
         #expect(msg.contains("失败") || msg.contains("fail"))
     }
@@ -28,20 +28,20 @@ struct CopyNewKeyTests {
 extension CopyNewKeyTests {
     @Test func legacyImportLocationMigrationFailed_usesLocalizedCopy() {
         // V6.167: V6.139 加的 Copy key 当时 0 en, V6.167 补 "The legacy default import location could not be migrated. Please re-select in Preferences."
-        let msg = Copy.legacyImportLocationMigrationFailed
+        let msg = Copy.Feedback.legacyImportLocationMigrationFailed
         #expect(msg.contains("迁移") || msg.contains("migrated"))
     }
 
     @Test func markupSaveFailed_usesLocalizedCopy() {
         // V6.167: V6.161 加的 Copy key 当时 0 en, V6.167 补 "Markup save failed"
         // 跟 GalleryError.markupSaveFailed userMessage 走同一 i18n key
-        let msg = Copy.markupSaveFailed
+        let msg = Copy.Feedback.markupSaveFailed
         #expect(msg.contains("标注") || msg.contains("Markup"))
     }
 
     @Test func pendingPhotoNotFound_usesLocalizedCopy() {
         // V6.167: V6.95.53 加的 Copy key 当时 0 en, V6.167 补 "The specified photo was not found. It may be in the Recycle Bin or outside the current filter."
-        let msg = Copy.pendingPhotoNotFound
+        let msg = Copy.Action.pendingPhotoNotFound
         #expect(msg.contains("照片") || msg.contains("photo"))
     }
 

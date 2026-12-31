@@ -61,10 +61,10 @@ struct PhotoInfoInspectorView: View {
         VStack(spacing: 0) {
             if showsHeader {
                 HStack(spacing: Spacing.sm) {
-                    InspectorHeading(title: Copy.toolbarInspectorLabel) { EmptyView() }
+                    InspectorHeading(title: Copy.Accessibility.toolbarInspectorLabel) { EmptyView() }
                     Spacer(minLength: 0)
                     InspectorCloseButton(
-                        label: Copy.inspectorCloseLabel, identifier: "photoInfoInspectorClose", action: onClose
+                        label: Copy.Panel.inspectorCloseLabel, identifier: "photoInfoInspectorClose", action: onClose
                     )
                 }
                 .padding(.horizontal, PhotosChromeRhythm.horizontalInset)
@@ -75,13 +75,13 @@ struct PhotoInfoInspectorView: View {
 
             ScrollView(.vertical) {
                 VStack(alignment: .leading, spacing: PhotoInfoInspectorMetrics.sectionSpacing) {
-                    InspectorSection(title: Copy.inspectorSectionAlbum, rowSpacing: rowSpacing) {
+                    InspectorSection(title: Copy.Panel.inspectorSectionAlbum, rowSpacing: rowSpacing) {
                         if let photo {
                             ratingMenu(for: photo)
                             colorSwatchRow(for: photo)
                             tagChips(for: photo)
                             albumMenu(for: photo)
-                            inspectorControlRow(label: Copy.inspectorLabelNote, alignment: .center) {
+                            inspectorControlRow(label: Copy.Panel.inspectorLabelNote, alignment: .center) {
                                 PhotoNoteEditor(
                                     photo: photo,
                                     isEditingText: $isNoteEditing,
@@ -90,16 +90,16 @@ struct PhotoInfoInspectorView: View {
                                 .id(photo.id)
                             }
                         } else {
-                            inspectorRow(label: Copy.inspectorLabelRating, value: Copy.detailNoRating)
+                            inspectorRow(label: Copy.Panel.inspectorLabelRating, value: Copy.Feedback.detailNoRating)
                             inspectorRow(label: String(localized: "colorLabel", defaultValue: "色标"), value: PhotoColorLabelPresentation.name(for: nil))
-                            inspectorRow(label: Copy.inspectorLabelTags, value: Copy.inspectorNoTags)
-                            inspectorRow(label: Copy.sidebarSectionAlbums, value: Copy.batchInfoNoneValue)
+                            inspectorRow(label: Copy.Panel.inspectorLabelTags, value: Copy.Panel.inspectorNoTags)
+                            inspectorRow(label: Copy.Navigation.sidebarSectionAlbums, value: Copy.Library.batchInfoNoneValue)
                         }
                     }
 
-                    InspectorSection(title: Copy.inspectorSectionBasic, divided: true, rowSpacing: rowSpacing) {
+                    InspectorSection(title: Copy.Panel.inspectorSectionBasic, divided: true, rowSpacing: rowSpacing) {
                         if let photo {
-                            inspectorControlRow(label: Copy.inspectorLabelFilename) {
+                            inspectorControlRow(label: Copy.Panel.inspectorLabelFilename) {
                                 Button { onRename(photo) } label: {
                                     Text(verbatim: photo.filename)
                                         .font(Typography.panelFieldValue)
@@ -111,11 +111,11 @@ struct PhotoInfoInspectorView: View {
                                         .frame(maxWidth: .infinity, minHeight: PhotosChromeRhythm.panelActionHeight, alignment: .trailing)
                                 }
                                 .buttonStyle(.plain)
-                                .help("\(Copy.renamePhotoTitle)\n\(photo.filename)")
+                                .help("\(Copy.Navigation.renamePhotoTitle)\n\(photo.filename)")
                                 .accessibilityIdentifier("photoInfoRename")
                             }
                         } else {
-                            inspectorRow(label: Copy.inspectorLabelFilename, value: "—")
+                            inspectorRow(label: Copy.Panel.inspectorLabelFilename, value: "—")
                         }
                         if let photo {
                             inspectorRow(label: String(localized: "tableColumnFileType", defaultValue: "文件类型"),
@@ -158,7 +158,7 @@ struct PhotoInfoInspectorView: View {
                                 .frame(maxWidth: .infinity, alignment: .trailing)
                             }
                         }
-                        inspectorRow(label: Copy.inspectorLabelFileSize,
+                        inspectorRow(label: Copy.Panel.inspectorLabelFileSize,
                                      value: photo.map { FileSizeFormatter.format($0.fileSize) } ?? "—")
                             .accessibilityIdentifier("photoInfoFileSize")
                         if let pdfPageCount, pdfPageCount > 0 {
@@ -173,25 +173,25 @@ struct PhotoInfoInspectorView: View {
                                 .accessibilityIdentifier("photoInfoDuration")
                         }
                         if let dimensions {
-                            inspectorRow(label: Copy.inspectorLabelDimensions,
-                                         value: Copy.imageDimensions(width: dimensions.width, height: dimensions.height))
+                            inspectorRow(label: Copy.Panel.inspectorLabelDimensions,
+                                         value: Copy.Panel.imageDimensions(width: dimensions.width, height: dimensions.height))
                             inspectorRow(label: String(localized: "inspectorAspectRatio", defaultValue: "比例"),
                                          value: PhotoInfoInspectorLocation.aspectRatio(width: dimensions.width, height: dimensions.height))
                         }
                     }
 
-                    InspectorSection(title: Copy.inspectorSectionLocation, divided: true, rowSpacing: rowSpacing) {
+                    InspectorSection(title: Copy.Panel.inspectorSectionLocation, divided: true, rowSpacing: rowSpacing) {
                         if let photo {
-                            inspectorControlRow(label: Copy.inspectorLabelPath) {
-                                FilePathReadout(path: photo.fileURL.path, label: Copy.inspectorLabelPath, identifier: "photoInfoPath", startsCollapsed: true)
+                            inspectorControlRow(label: Copy.Panel.inspectorLabelPath) {
+                                FilePathReadout(path: photo.fileURL.path, label: Copy.Panel.inspectorLabelPath, identifier: "photoInfoPath", startsCollapsed: true)
                                     .font(Typography.panelFieldValue)
                                     .foregroundStyle(Surface.textPrimary)
                             }
-                            inspectorControlRow(label: Copy.inspectorLabelFolder) {
+                            inspectorControlRow(label: Copy.Panel.inspectorLabelFolder) {
                                 Button {
                                     NSWorkspace.shared.activateFileViewerSelecting([photo.fileURL])
                                 } label: {
-                                    Text(Copy.revealInFinder)
+                                    Text(Copy.Navigation.revealInFinder)
                                         .font(Typography.panelFieldValue)
                                         .underline()
                                         .foregroundStyle(InkPalette.link)
@@ -220,28 +220,28 @@ struct PhotoInfoInspectorView: View {
                         DisclosureGroup(isExpanded: $isEXIFExpanded) {
                             VStack(alignment: .leading, spacing: PhotoInfoInspectorMetrics.rowSpacing) {
                                 if let camera = metadata.camera {
-                                    inspectorRow(label: Copy.inspectorLabelCamera, value: camera)
+                                    inspectorRow(label: Copy.Panel.inspectorLabelCamera, value: camera)
                                 }
                                 if let lens = metadata.lens {
-                                    inspectorRow(label: Copy.inspectorLabelLens, value: lens)
+                                    inspectorRow(label: Copy.Panel.inspectorLabelLens, value: lens)
                                 }
                                 if let focal = metadata.formattedFocalLength {
-                                    inspectorRow(label: Copy.inspectorLabelFocalLength, value: focal)
+                                    inspectorRow(label: Copy.Panel.inspectorLabelFocalLength, value: focal)
                                 }
                                 if let aperture = metadata.formattedAperture {
-                                    inspectorRow(label: Copy.inspectorLabelAperture, value: aperture)
+                                    inspectorRow(label: Copy.Panel.inspectorLabelAperture, value: aperture)
                                 }
                                 if let shutter = metadata.formattedShutterSpeed {
-                                    inspectorRow(label: Copy.inspectorLabelShutter, value: shutter)
+                                    inspectorRow(label: Copy.Panel.inspectorLabelShutter, value: shutter)
                                 }
                                 if let iso = metadata.iso {
-                                    inspectorRow(label: Copy.inspectorLabelISO, value: "ISO \(iso)")
+                                    inspectorRow(label: Copy.Panel.inspectorLabelISO, value: "ISO \(iso)")
                                 }
                             }
                             .padding(.top, Spacing.sm)
                         } label: {
                             HStack {
-                                Text(Copy.inspectorSectionEXIF)
+                                Text(Copy.Panel.inspectorSectionEXIF)
                                     .font(Typography.panelGroupTitle)
                                     .foregroundStyle(Surface.textSecondary)
                             }
@@ -277,7 +277,7 @@ struct PhotoInfoInspectorView: View {
             Spacer(minLength: 0)
         }
         .accessibilityElement(children: .contain)
-        .accessibilityLabel(Copy.toolbarInspectorLabel)
+        .accessibilityLabel(Copy.Accessibility.toolbarInspectorLabel)
         .accessibilityIdentifier("photoInfoInspector")
         .onChange(of: isNoteEditing) { _, _ in
             isEditingText = isNoteEditing || isCaptureDateFocused

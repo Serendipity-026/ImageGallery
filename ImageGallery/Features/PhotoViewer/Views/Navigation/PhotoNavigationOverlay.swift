@@ -28,8 +28,8 @@ struct PhotoNavigationOverlay: View {
                     accessibilityIdentifier: "viewerPreviousPhoto",
                     action: onPrev
                 )
-                .help(Copy.immersivePrevHelp)
-                .accessibilityLabel(Copy.previousPhoto)
+                .help(Copy.Feedback.immersivePrevHelp)
+                .accessibilityLabel(Copy.Navigation.previousPhoto)
                 .position(
                     PhotoNavigationOverlayLayout.controlCenter(
                         isPrevious: true,
@@ -45,8 +45,8 @@ struct PhotoNavigationOverlay: View {
                     accessibilityIdentifier: "viewerNextPhoto",
                     action: onNext
                 )
-                .help(Copy.immersiveNextHelp)
-                .accessibilityLabel(Copy.nextPhoto)
+                .help(Copy.Feedback.immersiveNextHelp)
+                .accessibilityLabel(Copy.Navigation.nextPhoto)
                 .position(
                     PhotoNavigationOverlayLayout.controlCenter(
                         isPrevious: false,

@@ -29,12 +29,12 @@ extension ContentViewModel {
                 grid.selection = grid.selection.selectingSingle(photo.id)
                 Logger.app.info("Consumed pending photo ID \(photoID, privacy: .public)")
             } else {
-                enqueueToast(Copy.pendingPhotoNotFound, type: .warning)
+                enqueueToast(Copy.Action.pendingPhotoNotFound, type: .warning)
                 Logger.app.warning("Pending photo ID not found: \(photoID, privacy: .public)")
             }
         case .managedFileURL(let url):
             if !grid.openRecentPhoto(at: url) {
-                enqueueToast(Copy.pendingPhotoNotFound, type: .warning)
+                enqueueToast(Copy.Action.pendingPhotoNotFound, type: .warning)
                 Logger.app.warning("Pending managed file URL not found")
             }
         }
@@ -44,7 +44,7 @@ extension ContentViewModel {
     func checkLegacyMigrationFailed() {
         if settings.legacyMigrationFailed {
             settings.legacyMigrationFailed = false
-            enqueueToast(Copy.legacyImportLocationMigrationFailed, type: .warning, duration: .long, undoAction: nil)
+            enqueueToast(Copy.Feedback.legacyImportLocationMigrationFailed, type: .warning, duration: .long, undoAction: nil)
         }
     }
 }

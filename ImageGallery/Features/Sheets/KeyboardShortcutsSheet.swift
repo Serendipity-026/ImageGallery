@@ -15,66 +15,66 @@ struct KeyboardShortcutsSheet: View {
     @Environment(\.dismiss) private var dismiss
 
     var body: some View {
-        AppFormDialog(title: Copy.keyboardShortcutsTitle, width: 540, height: DialogMetrics.maximumHeight) {
+        AppFormDialog(title: Copy.Feedback.keyboardShortcutsTitle, width: 540, height: DialogMetrics.maximumHeight) {
             VStack(alignment: .leading, spacing: Spacing.lg) {
                 shortcutsSection(
-                    title: Copy.shortcutsSectionFile,
+                    title: Copy.Settings.shortcutsSectionFile,
                     items: [
-                        .init(icon: "square.and.arrow.down", label: Copy.shortcutsImportImage, keys: "⌘O"),
-                        .init(icon: IconNames.folderBadgePlus, label: Copy.shortcutsNewFolder, keys: "⇧⌘N"),
-                        .init(icon: "square.and.arrow.up", label: Copy.shortcutsExportSelected, keys: "⌘E")
+                        .init(icon: "square.and.arrow.down", label: Copy.Settings.shortcutsImportImage, keys: "⌘O"),
+                        .init(icon: IconNames.folderBadgePlus, label: Copy.Settings.shortcutsNewFolder, keys: "⇧⌘N"),
+                        .init(icon: "square.and.arrow.up", label: Copy.Settings.shortcutsExportSelected, keys: "⌘E")
                     ]
                 )
                 shortcutsSection(
-                    title: Copy.shortcutsSectionEdit,
+                    title: Copy.Settings.shortcutsSectionEdit,
                     items: [
-                        .init(icon: IconNames.docOnDoc, label: Copy.shortcutsCopyToPasteboard, keys: "⌘C"),
-                        .init(icon: IconNames.arrowUturnBackward, label: Copy.shortcutsUndo, keys: "⌘Z"),
-                        .init(icon: IconNames.arrowUturnForward, label: Copy.shortcutsRedo, keys: "⌘⇧Z")
+                        .init(icon: IconNames.docOnDoc, label: Copy.Settings.shortcutsCopyToPasteboard, keys: "⌘C"),
+                        .init(icon: IconNames.arrowUturnBackward, label: Copy.Settings.shortcutsUndo, keys: "⌘Z"),
+                        .init(icon: IconNames.arrowUturnForward, label: Copy.Settings.shortcutsRedo, keys: "⌘⇧Z")
                     ]
                 )
                 shortcutsSection(
-                    title: Copy.shortcutsSectionOrganize,
+                    title: Copy.Settings.shortcutsSectionOrganize,
                     items: [
-                        .init(icon: "checkmark.circle", label: Copy.shortcutsSelectAll, keys: "⌘A"),
-                        .init(icon: "xmark.circle", label: Copy.shortcutsDeselectAll, keys: "Esc"),
-                        .init(icon: "star", label: Copy.shortcutsSetRating, keys: "⌘0–⌘5"),
-                        .init(icon: "trash", label: Copy.shortcutsMoveToRecycleBin, keys: "⌘⌫")
+                        .init(icon: "checkmark.circle", label: Copy.Settings.shortcutsSelectAll, keys: "⌘A"),
+                        .init(icon: "xmark.circle", label: Copy.Settings.shortcutsDeselectAll, keys: "Esc"),
+                        .init(icon: "star", label: Copy.Settings.shortcutsSetRating, keys: "⌘0–⌘5"),
+                        .init(icon: "trash", label: Copy.Settings.shortcutsMoveToRecycleBin, keys: "⌘⌫")
                     ]
                 )
                 shortcutsSection(
-                    title: Copy.shortcutsSectionView,
+                    title: Copy.Settings.shortcutsSectionView,
                     items: [
-                        .init(icon: IconNames.squareGrid2x2, label: Copy.shortcutsViewGrid, keys: "⌥1"),
-                        .init(icon: IconNames.listBullet, label: Copy.shortcutsViewList, keys: "⌥2"),
-                        .init(icon: IconNames.arrowUpLeftArrowDownRight, label: Copy.shortcutsImmersive, keys: "↩")
+                        .init(icon: IconNames.squareGrid2x2, label: Copy.Settings.shortcutsViewGrid, keys: "⌥1"),
+                        .init(icon: IconNames.listBullet, label: Copy.Settings.shortcutsViewList, keys: "⌥2"),
+                        .init(icon: IconNames.arrowUpLeftArrowDownRight, label: Copy.Settings.shortcutsImmersive, keys: "↩")
                     ]
                 )
                 shortcutsSection(
-                    title: Copy.shortcutsSectionSidebar,
+                    title: Copy.Settings.shortcutsSectionSidebar,
                     items: [
-                        .init(icon: IconNames.sidebarLeading, label: Copy.shortcutsToggleSidebar, keys: "⌃⌘S"),
-                        .init(icon: IconNames.sidebarRight, label: Copy.shortcutsToggleDetail, keys: "⌃⌘D"),
-                        .init(icon: IconNames.infoCircle, label: Copy.shortcutsToggleInfo, keys: "⌘I")
+                        .init(icon: IconNames.sidebarLeading, label: Copy.Settings.shortcutsToggleSidebar, keys: "⌃⌘S"),
+                        .init(icon: IconNames.sidebarRight, label: Copy.Settings.shortcutsToggleDetail, keys: "⌃⌘D"),
+                        .init(icon: IconNames.infoCircle, label: Copy.Settings.shortcutsToggleInfo, keys: "⌘I")
                     ]
                 )
                 shortcutsSection(
-                    title: Copy.shortcutsSectionSortFilter,
+                    title: Copy.Settings.shortcutsSectionSortFilter,
                     items: [
-                        .init(icon: IconNames.arrowUpArrowDown, label: Copy.shortcutsToggleSort, keys: "⌘⇧S"),
-                        .init(icon: "line.3.horizontal.decrease", label: Copy.shortcutsResetFilter, keys: "⌘R"),
-                        .init(icon: "magnifyingglass", label: Copy.shortcutsFocusSearch, keys: "⌘F")
+                        .init(icon: IconNames.arrowUpArrowDown, label: Copy.Settings.shortcutsToggleSort, keys: "⌘⇧S"),
+                        .init(icon: "line.3.horizontal.decrease", label: Copy.Settings.shortcutsResetFilter, keys: "⌘R"),
+                        .init(icon: "magnifyingglass", label: Copy.Settings.shortcutsFocusSearch, keys: "⌘F")
                     ]
                 )
                 shortcutsSection(
-                    title: Copy.shortcutsSectionNavigation,
+                    title: Copy.Settings.shortcutsSectionNavigation,
                     items: [
-                        .init(icon: IconNames.arrowLeft, label: Copy.shortcutsPrevPhoto, keys: "← / ⌘["),
-                        .init(icon: IconNames.arrowRight, label: Copy.shortcutsNextPhoto, keys: "→ / ⌘]"),
-                        .init(icon: IconNames.plusMagnifyingglass, label: Copy.shortcutsZoomIn, keys: "⌘+"),
-                        .init(icon: IconNames.minusMagnifyingglass, label: Copy.shortcutsZoomOut, keys: "⌘-"),
-                        .init(icon: IconNames.fitWindow, label: Copy.zoomPopoverFit, keys: "⌥⌘0"),
-                        .init(icon: "gearshape", label: Copy.shortcutsOpenSettings, keys: "⌘,")
+                        .init(icon: IconNames.arrowLeft, label: Copy.Settings.shortcutsPrevPhoto, keys: "← / ⌘["),
+                        .init(icon: IconNames.arrowRight, label: Copy.Settings.shortcutsNextPhoto, keys: "→ / ⌘]"),
+                        .init(icon: IconNames.plusMagnifyingglass, label: Copy.Settings.shortcutsZoomIn, keys: "⌘+"),
+                        .init(icon: IconNames.minusMagnifyingglass, label: Copy.Settings.shortcutsZoomOut, keys: "⌘-"),
+                        .init(icon: IconNames.fitWindow, label: Copy.Accessibility.zoomPopoverFit, keys: "⌥⌘0"),
+                        .init(icon: "gearshape", label: Copy.Settings.shortcutsOpenSettings, keys: "⌘,")
                     ]
                 )
                 shortcutsSection(
@@ -88,13 +88,13 @@ struct KeyboardShortcutsSheet: View {
                 )
             }
         } actions: {
-            Button(Copy.done, role: .cancel) { dismiss() }
+            Button(Copy.Feedback.done, role: .cancel) { dismiss() }
                 .sheetSecondaryActionStyle()
                 .keyboardShortcut(.cancelAction)
                 .accessibilityIdentifier("shortcutsDone")
         }
         .accessibilityElement(children: .contain)
-        .accessibilityLabel(Copy.a11yKeyboardShortcuts)
+        .accessibilityLabel(Copy.Accessibility.a11yKeyboardShortcuts)
     }
 
     /// 单个 section: title + 列表

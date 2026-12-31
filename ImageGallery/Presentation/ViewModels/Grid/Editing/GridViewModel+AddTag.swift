@@ -51,7 +51,7 @@ extension GridViewModel {
         invalidatePhotoData()
         reconcileSelectionToVisiblePhotos()
 
-        let description = shouldContain ? Copy.undoAddTag(tag.name) : Copy.undoRemoveTag(tag.name)
+        let description = shouldContain ? Copy.Detail.undoAddTag(tag.name) : Copy.Detail.undoRemoveTag(tag.name)
         undoManager.registerUndoOnlyResult(
             description: description,
             affectedPhotoIDs: Set(photos.map(\.id)),
@@ -80,7 +80,7 @@ extension GridViewModel {
         )
         let undoAction = undoManager.undoActionForCurrentEntry()
         dependencies.actions.enqueueToast(
-            Copy.toastTagMembership(photos.count, tagName: tag.name, isAdded: shouldContain),
+            Copy.Batch.toastTagMembership(photos.count, tagName: tag.name, isAdded: shouldContain),
             .success,
             .normal,
             undoAction,

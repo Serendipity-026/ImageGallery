@@ -51,7 +51,7 @@ extension GridViewModel {
         )
         guard selected.count > 1 else { return }
         dependencies.actions.enqueueToast(
-            Copy.toastColorLabel(photos.count, colorName: color.map { PhotoColorLabelPresentation.name(for: $0) }),
+            Copy.Batch.toastColorLabel(photos.count, colorName: color.map { PhotoColorLabelPresentation.name(for: $0) }),
             .success,
             .normal,
             undoManager.undoActionForCurrentEntry(),
@@ -82,7 +82,7 @@ extension GridViewModel {
             for (photo, value) in zip(photosToRate, originalRatings) { photo.rating = value }
             return
         }
-        let description = Copy.undoRate(rating)
+        let description = Copy.Batch.undoRate(rating)
         undoManager.registerUndoOnlyResult(
             description: description,
             affectedPhotoIDs: Set(photosToRate.map(\.id)),
@@ -108,7 +108,7 @@ extension GridViewModel {
         // stay toasted because the affected photos may be scrolled away.
         guard selected.count > 1 else { return }
         dependencies.actions.enqueueToast(
-            Copy.toastRated(photosToRate.count, rating: rating),
+            Copy.Batch.toastRated(photosToRate.count, rating: rating),
             .success,
             .normal,
             undoAction,

@@ -22,13 +22,13 @@ struct PhotosToolbarDeleteAction: View {
     var body: some View {
         PhotosToolbarCluster {
             Button(role: .destructive, action: onDelete) {
-                Label(Copy.toolbarMoveToRecycleBin, systemImage: IconNames.trash)
+                Label(Copy.Accessibility.toolbarMoveToRecycleBin, systemImage: IconNames.trash)
                     .photosToolbarSymbol()
             }
             .photosToolbarButtonControl()
             .disabled(!hasSelection)
-            .help(Copy.toolbarMoveToRecycleBin)
-            .accessibilityLabel(Copy.toolbarMoveToRecycleBin)
+            .help(Copy.Accessibility.toolbarMoveToRecycleBin)
+            .accessibilityLabel(Copy.Accessibility.toolbarMoveToRecycleBin)
             .accessibilityIdentifier("libraryToolbarDelete")
         }
     }

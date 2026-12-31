@@ -30,10 +30,10 @@ enum SlideshowInterval: Int, CaseIterable, Identifiable {
 
     var label: String {
         switch self {
-        case .oneSecond:    return Copy.slideshowIntervalOneSecond
-        case .threeSeconds: return Copy.slideshowIntervalThreeSeconds
-        case .fiveSeconds:  return Copy.slideshowIntervalFiveSeconds
-        case .tenSeconds:   return Copy.slideshowIntervalTenSeconds
+        case .oneSecond:    return Copy.Settings.slideshowIntervalOneSecond
+        case .threeSeconds: return Copy.Settings.slideshowIntervalThreeSeconds
+        case .fiveSeconds:  return Copy.Settings.slideshowIntervalFiveSeconds
+        case .tenSeconds:   return Copy.Settings.slideshowIntervalTenSeconds
         }
     }
 }

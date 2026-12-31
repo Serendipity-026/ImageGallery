@@ -50,8 +50,8 @@ struct FilterPanelView: View {
                             .contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)
-                    .accessibilityLabel(Copy.a11yCreateSmartFolder)
-                    .help(Copy.a11yCreateSmartFolder)
+                    .accessibilityLabel(Copy.Accessibility.a11yCreateSmartFolder)
+                    .help(Copy.Accessibility.a11yCreateSmartFolder)
                     .accessibilityHint(String(localized: "smartFolderExcludesSearch", defaultValue: "智能项目保存筛选条件，不包含当前搜索词或侧边栏范围。"))
                     .accessibilityIdentifier("activeFiltersCreateSmartFolder")
                 }
@@ -88,13 +88,13 @@ struct FilterPanelView: View {
         .padding(.vertical, isSidebar ? Spacing.md : PopoverMetrics.padding)
         .frame(minWidth: 250, maxWidth: isSidebar ? .infinity : 270, maxHeight: isSidebar ? .infinity : nil, alignment: .topLeading)
         .accessibilityElement(children: .contain)
-        .accessibilityLabel(Copy.a11yFilterPanel)
+        .accessibilityLabel(Copy.Accessibility.a11yFilterPanel)
         .accessibilityIdentifier("libraryFilterInspector")
     }
 
     private var titleBar: some View {
         HStack(spacing: Spacing.sm) {
-            InspectorHeading(title: Copy.filter) {
+            InspectorHeading(title: Copy.Navigation.filter) {
                 HStack(spacing: Spacing.xs) {
                     if !scopeTitle.isEmpty {
                         Text(String(localized: "searchScope", defaultValue: "范围：") + scopeTitle)
@@ -121,7 +121,7 @@ struct FilterPanelView: View {
                 Button {
                     filterState.removeAll()
                 } label: {
-                    Text(Copy.activeFiltersClear)
+                    Text(Copy.Library.activeFiltersClear)
                         .font(Typography.panelAction)
                         .foregroundStyle(Surface.textSecondary)
                         .padding(.horizontal, Spacing.xxs)
@@ -135,7 +135,7 @@ struct FilterPanelView: View {
                 .accessibilityIdentifier("activeFiltersClearAll")
             }
             InspectorCloseButton(
-                label: Copy.filterCloseLabel, identifier: "libraryFilterClose", action: onClose
+                label: Copy.Library.filterCloseLabel, identifier: "libraryFilterClose", action: onClose
             )
             .keyboardShortcut(.cancelAction)
         }
@@ -178,8 +178,8 @@ struct FilterPanelView: View {
             let value = label.value ?? "none"
             if filterState.colorLabels.contains(value) { items.append(.init(dimension: .colorLabelOption(value), title: label.name)) }
         }
-        if filterState.unratedOnly { items.append(.init(dimension: .rating, title: Copy.detailNoRating)) }
-        else if filterState.minRating > 0 { items.append(.init(dimension: .rating, title: Copy.filterShowMinimumRating(filterState.minRating))) }
+        if filterState.unratedOnly { items.append(.init(dimension: .rating, title: Copy.Feedback.detailNoRating)) }
+        else if filterState.minRating > 0 { items.append(.init(dimension: .rating, title: Copy.Library.filterShowMinimumRating(filterState.minRating))) }
         if let size = filterState.sizeRange { items.append(.init(dimension: .sizeRange, title: size.title)) }
         if let date = filterState.importDateDescription { items.append(.init(dimension: .importDate, title: date)) }
         return items
@@ -205,7 +205,7 @@ struct FilterPanelView: View {
     }
 
     var projectSummary: String {
-        if filterState.folders.isEmpty { return Copy.allAlbumsTitle }
+        if filterState.folders.isEmpty { return Copy.Batch.allAlbumsTitle }
         let names = FilterProjectOptions.matches(folders, query: "")
             .filter { filterState.folders.contains($0.folder.id) }
             .map { $0.folder.name }

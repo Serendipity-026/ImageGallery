@@ -29,8 +29,8 @@ private extension View {
             .sheet(isPresented: configuration.showingBatchDelete) {
                 AppConfirmationDialog(
                     title: configuration.batchDeleteTitle,
-                    message: Copy.deletePhotosConfirm(retentionDays: configuration.retentionDays),
-                    actionTitle: Copy.toolbarMoveToRecycleBin,
+                    message: Copy.Feedback.deletePhotosConfirm(retentionDays: configuration.retentionDays),
+                    actionTitle: Copy.Accessibility.toolbarMoveToRecycleBin,
                     actionIdentifier: "confirmRecycleDelete",
                     isDestructive: true,
                     onConfirm: configuration.confirmBatchDelete
@@ -43,8 +43,8 @@ private extension View {
             .sheet(isPresented: configuration.showingRenameFolder, onDismiss: {
                 configuration.renameFolderName.wrappedValue = ""
             }) {
-                AppTextEntryDialog(title: Copy.renameAlbum, placeholder: Copy.folderNamePlaceholder,
-                                   text: configuration.renameFolderName, actionTitle: Copy.rename,
+                AppTextEntryDialog(title: Copy.Navigation.renameAlbum, placeholder: Copy.Navigation.folderNamePlaceholder,
+                                   text: configuration.renameFolderName, actionTitle: Copy.Navigation.rename,
                                    onConfirm: configuration.confirmRenameFolder)
             }
     }
@@ -54,8 +54,8 @@ private extension View {
             .sheet(isPresented: configuration.showingRenameTag, onDismiss: {
                 configuration.renameTagName.wrappedValue = ""
             }) {
-                AppTextEntryDialog(title: Copy.renameTag, placeholder: Copy.tagNamePlaceholder,
-                                   text: configuration.renameTagName, actionTitle: Copy.rename,
+                AppTextEntryDialog(title: Copy.Navigation.renameTag, placeholder: Copy.Navigation.tagNamePlaceholder,
+                                   text: configuration.renameTagName, actionTitle: Copy.Navigation.rename,
                                    onConfirm: configuration.confirmRenameTag)
             }
     }
@@ -64,9 +64,9 @@ private extension View {
         self
             .sheet(isPresented: configuration.showingEmptyTrash) {
                 AppConfirmationDialog(
-                    title: Copy.emptyRecycleBinConfirmTitle,
-                    message: Copy.emptyRecycleBinConfirm,
-                    actionTitle: Copy.settingsEmptyTrashConfirmAction,
+                    title: Copy.Panel.emptyRecycleBinConfirmTitle,
+                    message: Copy.Panel.emptyRecycleBinConfirm,
+                    actionTitle: Copy.Import.settingsEmptyTrashConfirmAction,
                     actionIdentifier: "confirmEmptyTrash",
                     isDestructive: true,
                     onConfirm: configuration.confirmEmptyTrash
@@ -79,8 +79,8 @@ private extension View {
             .sheet(isPresented: configuration.showingRenameSmartFolder, onDismiss: {
                 configuration.renameSmartFolderName.wrappedValue = ""
             }) {
-                AppTextEntryDialog(title: Copy.renameSmartFolder, placeholder: Copy.smartFolderNamePlaceholder,
-                                   text: configuration.renameSmartFolderName, actionTitle: Copy.rename,
+                AppTextEntryDialog(title: Copy.Navigation.renameSmartFolder, placeholder: Copy.Navigation.smartFolderNamePlaceholder,
+                                   text: configuration.renameSmartFolderName, actionTitle: Copy.Navigation.rename,
                                    onConfirm: configuration.confirmRenameSmartFolder)
             }
     }
@@ -90,8 +90,8 @@ private extension View {
             .sheet(isPresented: configuration.showingPermanentDelete) {
                 AppConfirmationDialog(
                     title: configuration.permanentDeleteTitle(),
-                    message: Copy.permanentlyDeleteWarning,
-                    actionTitle: Copy.settingsEmptyTrashConfirmAction,
+                    message: Copy.Panel.permanentlyDeleteWarning,
+                    actionTitle: Copy.Import.settingsEmptyTrashConfirmAction,
                     actionIdentifier: "confirmPermanentDelete",
                     isDestructive: true,
                     onConfirm: configuration.confirmPermanentDelete
@@ -107,15 +107,15 @@ private extension View {
                     configuration.cancelDuplicateImport()
                 } }
             )) {
-                AppDialog(title: configuration.duplicateDialogTitle, message: Copy.importDuplicateMessage) {
+                AppDialog(title: configuration.duplicateDialogTitle, message: Copy.Feedback.importDuplicateMessage) {
                     EmptyView()
                 } actions: {
-                    Button(Copy.cancel, role: .cancel, action: configuration.cancelDuplicateImport)
+                    Button(Copy.Navigation.cancel, role: .cancel, action: configuration.cancelDuplicateImport)
                         .sheetSecondaryActionStyle()
                         .keyboardShortcut(.cancelAction)
-                    Button(Copy.importAll, action: configuration.confirmImportAllDuplicates)
+                    Button(Copy.Navigation.importAll, action: configuration.confirmImportAllDuplicates)
                         .sheetSecondaryActionStyle()
-                    Button(Copy.skipAll, action: configuration.confirmSkipDuplicates)
+                    Button(Copy.Navigation.skipAll, action: configuration.confirmSkipDuplicates)
                         .sheetPrimaryActionStyle()
                 }
             }

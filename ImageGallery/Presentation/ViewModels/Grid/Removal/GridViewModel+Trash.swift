@@ -34,8 +34,8 @@ extension GridViewModel {
         let trashed = allPhotos.filter { $0.isInTrash }
         await startPermanentDeletion(trashed, operation: .purgeAll, successMessage: { result in
             result.cleanupErrors.isEmpty
-                ? Copy.recycledBinEmptied(result.deletedCount)
-                : Copy.recordsDeletedPendingCleanup(result.deletedCount)
+                ? Copy.Action.recycledBinEmptied(result.deletedCount)
+                : Copy.Action.recordsDeletedPendingCleanup(result.deletedCount)
         })
     }
 
@@ -67,14 +67,14 @@ extension GridViewModel {
             return restored
         }
         undoManager.registerUndoOnlyResult(
-            description: Copy.undoRestore(count),
+            description: Copy.Batch.undoRestore(count),
             affectedPhotoIDs: Set(photos.map(\.id)),
             undo: undo,
             redo: redo
         )
         let undoAction = undoManager.undoActionForCurrentEntry()
         dependencies.actions.enqueueToast(
-            Copy.restoredShort(count),
+            Copy.Action.restoredShort(count),
             .success,
             .normal,
             undoAction
@@ -86,8 +86,8 @@ extension GridViewModel {
         let photos = selectedPhotosInVisible.filter { $0.isInTrash }
         await startPermanentDeletion(photos, operation: .purge, successMessage: { result in
             result.cleanupErrors.isEmpty
-                ? Copy.permanentlyDeleted(result.deletedCount)
-                : Copy.recordsDeletedPendingCleanup(result.deletedCount)
+                ? Copy.Action.permanentlyDeleted(result.deletedCount)
+                : Copy.Action.recordsDeletedPendingCleanup(result.deletedCount)
         })
     }
 
@@ -122,7 +122,7 @@ extension GridViewModel {
             refreshRelationSnapshots()
             invalidatePhotoData()
             dependencies.actions.enqueueToast(
-                Copy.duplicateCleanupComplete(result.recycledCount, merged: result.mergedFieldCount),
+                Copy.Library.duplicateCleanupComplete(result.recycledCount, merged: result.mergedFieldCount),
                 .success,
                 .normal,
                 nil

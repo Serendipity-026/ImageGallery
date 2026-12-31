@@ -52,7 +52,7 @@ struct FilePathReadout: View {
     }
 
     private var collapsedTitle: String {
-        startsCollapsed ? Copy.sidebarExpand : String(localized: "filterShowAll", defaultValue: "显示全部")
+        startsCollapsed ? Copy.Navigation.sidebarExpand : String(localized: "filterShowAll", defaultValue: "显示全部")
     }
 
     private var copyButton: some View {
@@ -63,9 +63,9 @@ struct FilePathReadout: View {
                 .contentShape(Rectangle())
         }
         .buttonStyle(InspectorButtonStyle(shape: RoundedRectangle(cornerRadius: Radius.sm)))
-        .accessibilityLabel("\(Copy.copyAction) \(label)")
+        .accessibilityLabel("\(Copy.Navigation.copyAction) \(label)")
         .accessibilityIdentifier(identifier + "Copy")
-        .help("\(Copy.copyAction) \(label)")
+        .help("\(Copy.Navigation.copyAction) \(label)")
     }
 
     private var pathText: some View {
@@ -74,7 +74,7 @@ struct FilePathReadout: View {
             .textSelection(.enabled)
             .help(path)
             .accessibilityIdentifier(identifier)
-            .contextMenu { Button(Copy.copyAction) { copy() } }
+            .contextMenu { Button(Copy.Navigation.copyAction) { copy() } }
     }
 
     func copy(to pasteboard: NSPasteboard = .general) {

@@ -93,7 +93,7 @@ struct MarkupSheet: View {
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
         .frame(minWidth: 800, minHeight: 600)
-        .accessibilityLabel(Copy.a11yMarkupEditor)
+        .accessibilityLabel(Copy.Accessibility.a11yMarkupEditor)
         .onAppear {
             session.begin()
             if let data = photo.markupData {
@@ -127,8 +127,8 @@ struct MarkupSheet: View {
                     .activeToolMark(selectedTool == .pen)
             }
             .buttonStyle(.plain)
-            .help(Copy.markupTool("pen"))
-            .accessibilityLabel(Copy.markupTool("pen"))
+            .help(Copy.Feedback.markupTool("pen"))
+            .accessibilityLabel(Copy.Feedback.markupTool("pen"))
             .accessibilityAddTraits(selectedTool == .pen ? .isSelected : [])
             Button {
                 selectedTool = .marker
@@ -141,8 +141,8 @@ struct MarkupSheet: View {
                     .activeToolMark(selectedTool == .marker)
             }
             .buttonStyle(.plain)
-            .help(Copy.markupTool("marker"))
-            .accessibilityLabel(Copy.markupTool("marker"))
+            .help(Copy.Feedback.markupTool("marker"))
+            .accessibilityLabel(Copy.Feedback.markupTool("marker"))
             .accessibilityAddTraits(selectedTool == .marker ? .isSelected : [])
             Button {
                 selectedTool = .eraser
@@ -155,8 +155,8 @@ struct MarkupSheet: View {
                     .activeToolMark(selectedTool == .eraser)
             }
             .buttonStyle(.plain)
-            .help(Copy.markupTool("eraser"))
-            .accessibilityLabel(Copy.markupTool("eraser"))
+            .help(Copy.Feedback.markupTool("eraser"))
+            .accessibilityLabel(Copy.Feedback.markupTool("eraser"))
             .accessibilityAddTraits(selectedTool == .eraser ? .isSelected : [])
             Divider().frame(height: 20)
             // In-sheet 局部 undo/redo，不接入 SwiftData undo。
@@ -169,8 +169,8 @@ struct MarkupSheet: View {
             }
             .buttonStyle(.plain)
             .disabled(canvas.strokeCount() == 0)
-            .help(Copy.markupUndoLastStroke)
-            .accessibilityLabel(Copy.markupUndoLastStroke)
+            .help(Copy.Accessibility.markupUndoLastStroke)
+            .accessibilityLabel(Copy.Accessibility.markupUndoLastStroke)
             Button {
                 canvas.redoLastStroke()
                 canvasVersion += 1
@@ -180,17 +180,17 @@ struct MarkupSheet: View {
             }
             .buttonStyle(.plain)
             .disabled(!canvas.canRedo())
-            .help(Copy.redo)
-            .accessibilityLabel(Copy.redo)
+            .help(Copy.Navigation.redo)
+            .accessibilityLabel(Copy.Navigation.redo)
             // 粗细档：pen 1:1，marker 倍率 2x，eraser 固定 18pt。
-            Picker(Copy.markupStrokeWidthLabel, selection: $strokeWidth) {
+            Picker(Copy.Action.markupStrokeWidthLabel, selection: $strokeWidth) {
                 ForEach(MarkupStrokeWidth.allCases) { w in
                     Text(w.displayName).tag(w)
                 }
             }
             .pickerStyle(.segmented)
             .frame(width: 100)
-            .help(Copy.markupStrokeWidth)
+            .help(Copy.Accessibility.markupStrokeWidth)
             // 颜色选择
             ForEach(MarkupPaletteColor.allCases) { color in
                 Button {
@@ -211,10 +211,10 @@ struct MarkupSheet: View {
                 .accessibilityAddTraits(selectedColor == color.nsColor ? .isSelected : [])
             }
             Spacer()
-            Button(Copy.markupSheetCancel, role: .cancel) { session.end(); dismiss() }
+            Button(Copy.Feedback.markupSheetCancel, role: .cancel) { session.end(); dismiss() }
                 .sheetSecondaryActionStyle()
                 .keyboardShortcut(.cancelAction)
-            Button(Copy.markupSheetDone) { save() }
+            Button(Copy.Feedback.markupSheetDone) { save() }
                 .keyboardShortcut(.defaultAction)
                 .sheetPrimaryActionStyle()
         }
@@ -277,13 +277,13 @@ private enum MarkupPaletteColor: CaseIterable, Identifiable {
 
     var displayName: String {
         switch self {
-        case .black: return Copy.accentColorGraphite
-        case .red: return Copy.accentColorRed
-        case .orange: return Copy.accentColorOrange
-        case .yellow: return Copy.accentColorYellow
-        case .green: return Copy.accentColorGreen
-        case .blue: return Copy.accentColorBlue
-        case .purple: return Copy.accentColorPurple
+        case .black: return Copy.Models.accentColorGraphite
+        case .red: return Copy.Models.accentColorRed
+        case .orange: return Copy.Models.accentColorOrange
+        case .yellow: return Copy.Models.accentColorYellow
+        case .green: return Copy.Models.accentColorGreen
+        case .blue: return Copy.Models.accentColorBlue
+        case .purple: return Copy.Models.accentColorPurple
         }
     }
 }

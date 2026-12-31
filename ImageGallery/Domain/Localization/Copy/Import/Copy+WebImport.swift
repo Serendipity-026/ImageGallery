@@ -7,7 +7,7 @@
 
 import Foundation
 
-extension Copy {
+extension Copy.Import {
     static let webPageConfirmTitle = String(localized: "webPageConfirmTitle", defaultValue: "保存网页")
     static let webPageConfirmMessage = String(
         localized: "webPageConfirmMessage",

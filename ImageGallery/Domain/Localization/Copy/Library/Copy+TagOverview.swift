@@ -7,7 +7,7 @@
 
 import Foundation
 
-extension Copy {
+extension Copy.Library {
     // MARK: - 标签概览
 
     static let tagOverviewEmptyTitle = String(localized: "tagOverviewEmptyTitle", defaultValue: "还没有标签")

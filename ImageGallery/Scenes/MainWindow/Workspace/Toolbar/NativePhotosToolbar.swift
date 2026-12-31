@@ -36,28 +36,28 @@ struct NativePhotosToolbar: CustomizableToolbarContent {
                         Image(systemName: "minus").photosToolbarSymbol()
                     }
                     .photosToolbarButtonControl()
-                    .accessibilityLabel(Copy.a11yToolbarZoomOut)
+                    .accessibilityLabel(Copy.Accessibility.a11yToolbarZoomOut)
                     .accessibilityIdentifier("libraryToolbarZoomOut")
-                    .help(Copy.a11yToolbarZoomOut)
+                    .help(Copy.Accessibility.a11yToolbarZoomOut)
                     .disabled(ThumbnailDensity.smaller(than: thumbnailSize) == nil)
                     ChromeSlider(
                         value: $thumbnailSize,
                         range: Double(ThumbnailSizingPolicy.minimum)...Double(ThumbnailSizingPolicy.maximum),
                         step: 1,
                         width: ToolbarIconStyle.zoomSliderWidth,
-                        accessibilityLabel: Copy.a11yToolbarThumbnailSize,
+                        accessibilityLabel: Copy.Accessibility.a11yToolbarThumbnailSize,
                         accessibilityValue: "\(Int(thumbnailSize.rounded())) pt",
                         accessibilityIdentifier: "libraryThumbnailZoomSlider",
-                        help: Copy.thumbnailDensityHelp,
+                        help: Copy.Accessibility.thumbnailDensityHelp,
                         pointerValue: { ThumbnailSizingPolicy.snapped($0) }
                     )
                     Button(action: zoomIn) {
                         Image(systemName: "plus").photosToolbarSymbol()
                     }
                     .photosToolbarButtonControl()
-                    .accessibilityLabel(Copy.a11yToolbarZoomIn)
+                    .accessibilityLabel(Copy.Accessibility.a11yToolbarZoomIn)
                     .accessibilityIdentifier("libraryToolbarZoomIn")
-                    .help(Copy.a11yToolbarZoomIn)
+                    .help(Copy.Accessibility.a11yToolbarZoomIn)
                     .disabled(ThumbnailDensity.larger(than: thumbnailSize) == nil)
                 }
             }
@@ -83,10 +83,10 @@ struct ToolbarSearchField: NSViewRepresentable {
         isFocused: Binding<Bool>,
         isComposing: Binding<Bool>,
         onSubmit: @escaping () -> Void,
-        prompt: String = Copy.searchHint,
+        prompt: String = Copy.Navigation.searchHint,
         identifier: String = "libraryToolbarSearch",
-        accessibilityLabel: String = Copy.search,
-        accessibilityHelp: String = Copy.searchHelpSyntax,
+        accessibilityLabel: String = Copy.Navigation.search,
+        accessibilityHelp: String = Copy.Navigation.searchHelpSyntax,
         onCancelEmpty: @escaping () -> Void = {},
         onMoveSuggestion: @escaping (Int) -> Bool = { _ in false }
     ) {

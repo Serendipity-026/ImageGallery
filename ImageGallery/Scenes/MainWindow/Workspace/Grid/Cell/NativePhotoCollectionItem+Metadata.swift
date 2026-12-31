@@ -136,7 +136,7 @@ extension NativePhotoCollectionItem {
         let current = actions.commonSelectionRating()
         let menu = NSMenu()
         let none = NSMenuItem(
-            title: Copy.detailNoRating,
+            title: Copy.Feedback.detailNoRating,
             action: #selector(selectCompactRating(_:)),
             keyEquivalent: ""
         )
@@ -146,11 +146,11 @@ extension NativePhotoCollectionItem {
         menu.addItem(none)
         for value in 1...5 {
             let item = NSMenuItem(
-                title: Copy.ratingStars(value),
+                title: Copy.Navigation.ratingStars(value),
                 action: #selector(selectCompactRating(_:)),
                 keyEquivalent: ""
             )
-            if value == current { item.title = Copy.ratingStars(value) + " · " + String(localized: "photoRatingClearHint", defaultValue: "清除评分") }
+            if value == current { item.title = Copy.Navigation.ratingStars(value) + " · " + String(localized: "photoRatingClearHint", defaultValue: "清除评分") }
             item.tag = value
             item.target = self
             item.state = photo.rating == value ? .on : .off

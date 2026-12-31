@@ -7,7 +7,7 @@
 
 import Foundation
 
-extension Copy {
+extension Copy.Models {
     // MARK: - 模型枚举 displayName
     // AccentColor — 强调色 9 个 case
     static let accentColorSystem = String(localized: "accentColorSystem", defaultValue: "跟随系统")

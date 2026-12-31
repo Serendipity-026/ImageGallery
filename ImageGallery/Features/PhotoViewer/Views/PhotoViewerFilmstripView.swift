@@ -131,12 +131,12 @@ struct PhotoViewerFilmstripView: View {
                 Animations.resolved(Animations.hoverFeedback, reduceMotion: reduceMotion),
                 value: isHovering
             )
-            .help(Copy.viewerFilmstripHide)
-            .accessibilityLabel(Copy.a11yViewerFilmstripHide)
+            .help(Copy.Accessibility.viewerFilmstripHide)
+            .accessibilityLabel(Copy.Accessibility.a11yViewerFilmstripHide)
         }
         .overlay(alignment: .topLeading) {
             if let previewIndex {
-                Text(Copy.a11yViewerFilmstripPreview(current: previewIndex + 1, total: photos.count))
+                Text(Copy.Accessibility.a11yViewerFilmstripPreview(current: previewIndex + 1, total: photos.count))
                     .font(Typography.caption2.weight(.medium))
                     .foregroundStyle(Surface.textPrimary)
                     .padding(.horizontal, Spacing.sm)
@@ -145,7 +145,7 @@ struct PhotoViewerFilmstripView: View {
                     .padding(Spacing.xs)
                     .transition(.opacity.combined(with: .offset(y: -4)))
                     .accessibilityLabel(
-                        Copy.a11yViewerFilmstripPreview(current: previewIndex + 1, total: photos.count)
+                        Copy.Accessibility.a11yViewerFilmstripPreview(current: previewIndex + 1, total: photos.count)
                     )
             }
         }
@@ -179,10 +179,10 @@ struct PhotoViewerFilmstripView: View {
         .onHover { isHovering = $0 }
         .onDisappear { previewIndex = nil }
         .accessibilityElement(children: .contain)
-        .accessibilityLabel(Copy.viewerFilmstrip)
+        .accessibilityLabel(Copy.Accessibility.viewerFilmstrip)
         .accessibilityIdentifier("viewerFilmstrip")
-        .accessibilityHint(Copy.viewerFilmstripShortcut)
-        .help(Copy.viewerFilmstripExpandHint)
+        .accessibilityHint(Copy.Accessibility.viewerFilmstripShortcut)
+        .help(Copy.Accessibility.viewerFilmstripExpandHint)
     }
 
     private var currentPhotoID: UUID? {

@@ -82,21 +82,21 @@ struct BatchRenameSheet: View {
     // MARK: - Body
 
     var body: some View {
-        AppDialog(title: Copy.batchRenameSheetTitle(photos.count), width: 440) {
+        AppDialog(title: Copy.Navigation.batchRenameSheetTitle(photos.count), width: 440) {
             // 模板输入
             VStack(alignment: .leading, spacing: Spacing.xs) {
-                Text(Copy.batchRenameTemplateTitle)
+                Text(Copy.Library.batchRenameTemplateTitle)
                     .font(Typography.subheadline)
                     .foregroundStyle(Surface.textSecondary)
-                Text(Copy.batchRenameTokenHint)
+                Text(Copy.Navigation.batchRenameTokenHint)
                     .font(Typography.caption)
                     .foregroundStyle(Surface.textSecondary)
                     .lineSpacing(Spacing.xxs)
                     .fixedSize(horizontal: false, vertical: true)
                     .accessibilityIdentifier("batchRenameHint")
-                TextField(formPrompt: Copy.batchRenameTemplatePlaceholder, text: $template)
+                TextField(formPrompt: Copy.Navigation.batchRenameTemplatePlaceholder, text: $template)
                     .accessibilityIdentifier("batchRenameTemplate")
-                    .formField(error: isValid && !isTemplateRenderable ? Copy.batchRenameTemplateInvalid : nil)
+                    .formField(error: isValid && !isTemplateRenderable ? Copy.Navigation.batchRenameTemplateInvalid : nil)
                     .onSubmit {
                         applyIfValid()
                     }
@@ -106,11 +106,11 @@ struct BatchRenameSheet: View {
             if !previews.isEmpty {
                 VStack(alignment: .leading, spacing: Spacing.xs) {
                     HStack(spacing: Spacing.xs) {
-                        Text(Copy.batchRenamePreviewTitle)
+                        Text(Copy.Library.batchRenamePreviewTitle)
                             .font(Typography.subheadline)
                             .foregroundStyle(Surface.textSecondary)
                         if photos.count > 3 {
-                            Text(Copy.batchRenamePreviewSuffix(photos.count))
+                            Text(Copy.Navigation.batchRenamePreviewSuffix(photos.count))
                                 .font(Typography.caption)
                                 .foregroundStyle(Surface.textSecondary)
                         }
@@ -134,7 +134,7 @@ struct BatchRenameSheet: View {
             // Within-batch collision 警告
             if withinBatchCollisionCount > 0 {
                 Label(
-                    Copy.batchRenameCollisionWarning(withinBatchCollisionCount),
+                    Copy.Library.batchRenameCollisionWarning(withinBatchCollisionCount),
                     systemImage: IconNames.exclamationmarkTriangleFill
                 )
                 .font(Typography.caption)
@@ -143,14 +143,14 @@ struct BatchRenameSheet: View {
             }
 
         } actions: {
-            Button(Copy.cancel, role: .cancel) {
+            Button(Copy.Navigation.cancel, role: .cancel) {
                 session.end()
                 dismiss()
             }
             .sheetSecondaryActionStyle()
             .keyboardShortcut(.cancelAction)
 
-            Button(Copy.apply) {
+            Button(Copy.Navigation.apply) {
                 applyIfValid()
             }
             .sheetPrimaryActionStyle()
@@ -159,7 +159,7 @@ struct BatchRenameSheet: View {
             .accessibilityIdentifier("batchRenameApply")
         }
         .accessibilityElement(children: .contain)
-        .accessibilityLabel(Copy.a11yBatchRenamePanel)
+        .accessibilityLabel(Copy.Accessibility.a11yBatchRenamePanel)
         .onAppear { session.begin() }
         .onDisappear { session.end() }
     }

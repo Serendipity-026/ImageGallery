@@ -11,8 +11,8 @@ struct StorageErrorBanner: View {
     let message: String
     let onRetry: () -> Void
     let onDismiss: () -> Void
-    var title = Copy.storageUnavailableTitle
-    var retryTitle = Copy.storageRetry
+    var title = Copy.Feedback.storageUnavailableTitle
+    var retryTitle = Copy.Feedback.storageRetry
 
     @Environment(\.inMessageCenter) private var inMessageCenter
 

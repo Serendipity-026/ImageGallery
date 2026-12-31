@@ -89,10 +89,10 @@ final class ChromiumHostInstaller {
 
     func state(for browser: ChromiumBrowser) -> State {
         guard Self.extensionFolder() != nil, Self.hostName() != nil else {
-            return .unavailable(reason: Copy.settingsBrowserInstallMissingExtension)
+            return .unavailable(reason: Copy.Import.settingsBrowserInstallMissingExtension)
         }
         guard Self.hostExecutableURL != nil else {
-            return .unavailable(reason: Copy.settingsBrowserInstallMissingHost)
+            return .unavailable(reason: Copy.Import.settingsBrowserInstallMissingHost)
         }
         guard let bookmark = defaults.data(forKey: bookmarkKey(for: browser)) else {
             return .notInstalled
@@ -102,7 +102,7 @@ final class ChromiumHostInstaller {
                 let url = try manifestURL(in: root, browser: browser)
                 guard let data = try? Data(contentsOf: url) else { return .notInstalled }
                 guard let hostURL = Self.hostExecutableURL else {
-                    return .unavailable(reason: Copy.settingsBrowserInstallMissingHost)
+                    return .unavailable(reason: Copy.Import.settingsBrowserInstallMissingHost)
                 }
                 // A manifest that survived an app move still exists, so
                 // existence alone would report a host that cannot start. The
@@ -139,13 +139,13 @@ final class ChromiumHostInstaller {
     @discardableResult
     func install(for browser: ChromiumBrowser) throws -> URL {
         guard let folder = Self.extensionFolder() else {
-            throw InstallError(message: Copy.settingsBrowserInstallMissingExtension)
+            throw InstallError(message: Copy.Import.settingsBrowserInstallMissingExtension)
         }
         guard let hostURL = Self.hostExecutableURL else {
-            throw InstallError(message: Copy.settingsBrowserInstallMissingHost)
+            throw InstallError(message: Copy.Import.settingsBrowserInstallMissingHost)
         }
         guard let hostName = Self.hostName() else {
-            throw InstallError(message: Copy.settingsBrowserInstallMissingExtension)
+            throw InstallError(message: Copy.Import.settingsBrowserInstallMissingExtension)
         }
 
         let payload = try ChromiumHostManifest.json(
@@ -202,7 +202,7 @@ final class ChromiumHostInstaller {
     /// Chromium keeps one host folder per browser, not per profile.
     private func manifestURL(in root: URL, browser: ChromiumBrowser) throws -> URL {
         guard let hostName = Self.hostName() else {
-            throw InstallError(message: Copy.settingsBrowserInstallMissingExtension)
+            throw InstallError(message: Copy.Import.settingsBrowserInstallMissingExtension)
         }
         return root
             .appendingPathComponent("NativeMessagingHosts", isDirectory: true)
@@ -221,7 +221,7 @@ final class ChromiumHostInstaller {
         // manifest could be written somewhere no browser ever looks.
         guard Self.isVendorRoot(root, for: browser) else {
             throw InstallError(message: String(
-                format: Copy.settingsBrowserInstallWrongFolder,
+                format: Copy.Import.settingsBrowserInstallWrongFolder,
                 browser.applicationSupportRoot.path
             ))
         }
@@ -237,7 +237,7 @@ final class ChromiumHostInstaller {
             // The raw Cocoa error names neither the file nor the fix, and this
             // is the one write in the app that happens outside the container.
             throw InstallError(message: String(
-                format: Copy.settingsBrowserInstallWriteFailed,
+                format: Copy.Import.settingsBrowserInstallWriteFailed,
                 destination.path
             ))
         }
@@ -293,9 +293,9 @@ final class ChromiumHostInstaller {
             // nearest ancestor, which is inside `~/Library` — invisible unless
             // hidden files are shown.
             panel.showsHiddenFiles = true
-            panel.prompt = Copy.settingsBrowserInstallGrantAction
+            panel.prompt = Copy.Import.settingsBrowserInstallGrantAction
             panel.message = [
-                String(format: Copy.settingsBrowserInstallGrantMessage, expected.lastPathComponent),
+                String(format: Copy.Import.settingsBrowserInstallGrantMessage, expected.lastPathComponent),
                 rejected
             ]
             .compactMap { $0 }
@@ -308,7 +308,7 @@ final class ChromiumHostInstaller {
 
             guard panel.runModal() == .OK, let url = panel.url else { return nil }
             if Self.isVendorRoot(url, for: browser) { return url }
-            rejected = String(format: Copy.settingsBrowserInstallWrongFolder, expected.path)
+            rejected = String(format: Copy.Import.settingsBrowserInstallWrongFolder, expected.path)
         }
     }
 }

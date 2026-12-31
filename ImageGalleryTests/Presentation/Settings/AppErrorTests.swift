@@ -4,29 +4,29 @@
 //
 //  V6.161 (R-18 follow-up: C21 错误处理统一): AppError + GalleryError 6 @Test funcs
 //   范围: 6 @Test funcs 验证 AppError protocol 4 字段 + GalleryError 6 case userMessage/severity 路由
-//   - GalleryError.markupSaveFailed: userMessage = Copy.markupSaveFailed, severity = .transient
+//   - GalleryError.markupSaveFailed: userMessage = Copy.Feedback.markupSaveFailed, severity = .transient
 //   - GalleryError.recycleBinFailed: userMessage names the failed operation, severity = .transient
 //   - GalleryError.batchRenameFailed: 独立的批量重命名失败文案
-//   - GalleryError.storageUnavailable: userMessage = Copy.storageError, severity = .persistent
-//   - GalleryError.importFailed: userMessage = Copy.importFailed(filename), severity = .transient
-//   - GalleryError.exportFailed: userMessage = Copy.exportFailed(filename), severity = .transient
+//   - GalleryError.storageUnavailable: userMessage = Copy.Action.storageError, severity = .persistent
+//   - GalleryError.importFailed: userMessage = Copy.Action.importFailed(filename), severity = .transient
+//   - GalleryError.exportFailed: userMessage = Copy.Action.exportFailed(filename), severity = .transient
 //
 //  V6.144 + V6.140 范式一致: @Suite struct XxxTests { @Test func ...() } + import Testing
 //  + @testable import ImageGallery, 不需 @MainActor (GalleryError 纯 enum, 无 SwiftData context)
 //  0 source 改动, 纯测试 file 新增
 //
-//  V6.163 (C21 follow-up): importLocationUnavailable 4 reason + Copy.importLocationUnavailable 5 case 收口
+//  V6.163 (C21 follow-up): importLocationUnavailable 4 reason + Copy.Import.importLocationUnavailable 5 case 收口
 //   - GalleryError.importLocationUnavailable: 5 reason (missing/stale/permissionDenied/invalidData/unknown) 文案 + severity
-//   - Copy.importLocationUnavailable(reason:) 5 case → 2 i18n string (missing/permissionDenied 复用现有 key)
+//   - Copy.Import.importLocationUnavailable(reason:) 5 case → 2 i18n string (missing/permissionDenied 复用现有 key)
 //
 //  V6.164 (C21 follow-up): exportFailed 1 site 收口 + 硬编码 string → i18n 真源
-//   - GalleryError.exportFailed(filename:) userMessage = Copy.exportFailed(filename)
+//   - GalleryError.exportFailed(filename:) userMessage = Copy.Action.exportFailed(filename)
 //   - GridViewModel+BatchRename.executeExportCopy L265 硬编码 "导出失败: \(filename)" → core?.present(GalleryError.exportFailed(filename:))
 //
 //  V6.165 (C21 收尾): batchRenameFailed 2 catch 块 (action + undo) 采集 firstError, 最后 present 1 次
 //   - GalleryError.batchRenameFailed case V6.161 创建后 0 caller, V6.165 第一个 caller (GridViewModel+BatchRename)
 //   - 2 catch 块: action (V6.95.0) + undo (V6.95.0), 块\u5185 firstError 采集, 最后 present(GalleryError.batchRenameFailed(underlying:))
-//   - 又 partial-fail count toast (走 Copy.toastBatchRenamePartialFail/UndoPartialFail) 保留, partial 可定位具体原因
+//   - 又 partial-fail count toast (走 Copy.Batch.toastBatchRenamePartialFail/UndoPartialFail) 保留, partial 可定位具体原因
 
 
 import Testing
@@ -48,7 +48,7 @@ struct AppErrorTests {
 
         sink(.exportFailed(filename: "broken.jpg"))
 
-        #expect(receivedMessage == Copy.exportFailed("broken.jpg"))
+        #expect(receivedMessage == Copy.Action.exportFailed("broken.jpg"))
     }
 
     @Test
@@ -61,10 +61,10 @@ struct AppErrorTests {
 
     @Test
     func markupSaveFailed_userMessage_isLocalized() {
-        // V6.138: 旧 onError String 文案 → Copy.markupSaveFailed
-        // V6.161: GalleryError.markupSaveFailed userMessage 走 Copy.markupSaveFailed (i18n 真源)
+        // V6.138: 旧 onError String 文案 → Copy.Feedback.markupSaveFailed
+        // V6.161: GalleryError.markupSaveFailed userMessage 走 Copy.Feedback.markupSaveFailed (i18n 真源)
         let err = GalleryError.markupSaveFailed(underlying: TestError.stub)
-        #expect(err.userMessage == Copy.markupSaveFailed)
+        #expect(err.userMessage == Copy.Feedback.markupSaveFailed)
     }
 
     @Test
@@ -73,16 +73,16 @@ struct AppErrorTests {
         let messages = operations.map { GalleryError.recycleBinFailed(operation: $0, underlying: TestError.stub).userMessage }
         #expect(Set(messages).count == operations.count)
         #expect(messages.allSatisfy { $0.contains(TestError.stub.localizedDescription) })
-        #expect(messages.first == Copy.moveToRecycleBinFailed(TestError.stub.localizedDescription))
-        #expect(messages[3] == Copy.emptyRecycleBinFailed(TestError.stub.localizedDescription))
+        #expect(messages.first == Copy.Action.moveToRecycleBinFailed(TestError.stub.localizedDescription))
+        #expect(messages[3] == Copy.Action.emptyRecycleBinFailed(TestError.stub.localizedDescription))
     }
 
     @Test
     func storageUnavailable_userMessage_isLocalized() {
-        // V6.95.38: 旧 storageErrorMessage = Copy.storageError
-        // V6.161: GalleryError.storageUnavailable userMessage = Copy.storageError
+        // V6.95.38: 旧 storageErrorMessage = Copy.Action.storageError
+        // V6.161: GalleryError.storageUnavailable userMessage = Copy.Action.storageError
         let err = GalleryError.storageUnavailable
-        #expect(err.userMessage == Copy.storageError)
+        #expect(err.userMessage == Copy.Action.storageError)
     }
 
     // MARK: - GalleryError.severity 路由 (决定 present(_:) 走哪条通道)
@@ -180,12 +180,12 @@ extension AppErrorTests {
 
     @Test
     func importLocationUnavailable_5reasons_routeToCorrectMessage() {
-        // V6.163: Copy.importLocationUnavailable(reason) 5 case 收 2 个 i18n key
-        //   .missing / .stale / .invalidData / .unknown → Copy.importLocationMissingMessage (4 复用同一文案)
-        //   .permissionDenied → Copy.importLocationPermissionDeniedMessage (TCC 拒绝)
+        // V6.163: Copy.Import.importLocationUnavailable(reason) 5 case 收 2 个 i18n key
+        //   .missing / .stale / .invalidData / .unknown → Copy.Import.importLocationMissingMessage (4 复用同一文案)
+        //   .permissionDenied → Copy.Import.importLocationPermissionDeniedMessage (TCC 拒绝)
         //   4 个旧站点 (ImportViewModel L120 + handleBookmarkError 3 case) 走 4 个 reason → 走 2 个 string
-        let missingMsg = Copy.importLocationMissingMessage
-        let permissionMsg = Copy.importLocationPermissionDeniedMessage
+        let missingMsg = Copy.Import.importLocationMissingMessage
+        let permissionMsg = Copy.Import.importLocationPermissionDeniedMessage
         #expect(GalleryError.importLocationUnavailable(reason: .missing).userMessage == missingMsg)
         #expect(GalleryError.importLocationUnavailable(reason: .stale).userMessage == missingMsg)
         #expect(GalleryError.importLocationUnavailable(reason: .invalidData).userMessage == missingMsg)
@@ -210,11 +210,11 @@ extension AppErrorTests {
     @Test
     func exportFailed_userMessage_usesLocalizedCopy() {
         // V6.164: GridViewModel+BatchRename.executeExportCopy L265 硬编码 "导出失败: \(filename)"
-        //   V6.164 切到 i18n 真源 Copy.exportFailed(_:) + present(_:)
-        //   验证 userMessage 走 Copy.exportFailed (跟 importFailed 同 formatter 范式)
+        //   V6.164 切到 i18n 真源 Copy.Action.exportFailed(_:) + present(_:)
+        //   验证 userMessage 走 Copy.Action.exportFailed (跟 importFailed 同 formatter 范式)
         let filename = "IMG_0420.heic"
         let err = GalleryError.exportFailed(filename: filename)
-        #expect(err.userMessage == Copy.exportFailed(filename))
+        #expect(err.userMessage == Copy.Action.exportFailed(filename))
     }
 
     @Test
@@ -234,7 +234,7 @@ extension AppErrorTests {
         //   最后 present(GalleryError.batchRenameFailed(underlying: firstError)) 1 次
         let stub = TestError.stub
         let err = GalleryError.batchRenameFailed(underlying: stub)
-        #expect(err.userMessage == Copy.batchRenameFailure(stub.localizedDescription))
+        #expect(err.userMessage == Copy.Action.batchRenameFailure(stub.localizedDescription))
         #expect(err.userMessage.contains(stub.localizedDescription))
     }
 

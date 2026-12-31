@@ -51,10 +51,10 @@ extension ImportReport.Entry {
 extension ImportReport.Outcome {
     var statusLabel: String {
         switch self {
-        case .imported: Copy.importInboxImported
-        case .skipped: Copy.importInboxSkipped
-        case .cancelled: Copy.importInboxCancelled
-        case .failed: Copy.importInboxFailed
+        case .imported: Copy.Library.importInboxImported
+        case .skipped: Copy.Library.importInboxSkipped
+        case .cancelled: Copy.Library.importInboxCancelled
+        case .failed: Copy.Library.importInboxFailed
         }
     }
 }
@@ -88,7 +88,7 @@ struct FeedbackDisclosureStyle: DisclosureGroupStyle {
             }
             .buttonStyle(InspectorButtonStyle(shape: RoundedRectangle(cornerRadius: Radius.sm)))
             .accessibilityIdentifier(identifier)
-            .accessibilityValue(Text(configuration.isExpanded ? Copy.a11ySectionExpanded : Copy.a11ySectionCollapsed))
+            .accessibilityValue(Text(configuration.isExpanded ? Copy.Accessibility.a11ySectionExpanded : Copy.Accessibility.a11ySectionCollapsed))
             if configuration.isExpanded { configuration.content }
         }
     }

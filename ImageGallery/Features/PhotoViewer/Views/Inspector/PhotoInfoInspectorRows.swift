@@ -27,9 +27,9 @@ extension PhotoInfoInspectorView {
                 .help(url.absoluteString)
                 .accessibilityIdentifier(identifier)
                 Spacer(minLength: 0)
-                Button(Copy.copyAction) { copyToPasteboard(url.absoluteString) }
+                Button(Copy.Navigation.copyAction) { copyToPasteboard(url.absoluteString) }
                     .controlSize(.small)
-                    .accessibilityLabel("\(Copy.copyAction) \(label)")
+                    .accessibilityLabel("\(Copy.Navigation.copyAction) \(label)")
                     .accessibilityIdentifier(identifier + "Copy")
             }
         }
@@ -43,7 +43,7 @@ extension PhotoInfoInspectorView {
         inspectorControlRow(label: label) {
             InspectorReadout(value: value)
                 .contextMenu {
-                    Button(Copy.copyAction) {
+                    Button(Copy.Navigation.copyAction) {
                         copyToPasteboard(value)
                     }
                 }
@@ -93,10 +93,10 @@ extension PhotoInfoInspectorView {
     @ViewBuilder
     func tagChips(for photo: Photo) -> some View {
         let selectedIDs = Set(photo.tags.map(\.id))
-        InspectorChoiceRow(label: Copy.inspectorLabelTags) {
+        InspectorChoiceRow(label: Copy.Panel.inspectorLabelTags) {
             VStack(alignment: .leading, spacing: Spacing.xs) {
                 if tags.isEmpty {
-                    Text(Copy.emptyNoTags)
+                    Text(Copy.Navigation.emptyNoTags)
                         .font(Typography.panelSupporting)
                         .foregroundStyle(Surface.textSecondary)
                 } else {
@@ -136,10 +136,10 @@ extension PhotoInfoInspectorView {
 
     func albumMenu(for photo: Photo) -> some View {
         let paths = InspectorProjectPaths(folders: albums)
-        return inspectorControlRow(label: Copy.sidebarSectionAlbums) {
+        return inspectorControlRow(label: Copy.Navigation.sidebarSectionAlbums) {
             Menu {
                 if albums.isEmpty {
-                    Text(Copy.batchInfoNoItems)
+                    Text(Copy.Library.batchInfoNoItems)
                 } else {
                     ForEach(albums) { album in
                         let contains = albumIDs.contains(album.id)
@@ -160,14 +160,14 @@ extension PhotoInfoInspectorView {
             }
             .inspectorMenuControl()
             .help(albumSummary)
-            .accessibilityLabel(Copy.sidebarSectionAlbums)
+            .accessibilityLabel(Copy.Navigation.sidebarSectionAlbums)
             .accessibilityValue(albumSummary)
             .accessibilityIdentifier("photoInfoAlbums")
         }
     }
 
     func ratingMenu(for photo: Photo) -> some View {
-        inspectorControlRow(label: Copy.inspectorLabelRating, alignment: .center) {
+        inspectorControlRow(label: Copy.Panel.inspectorLabelRating, alignment: .center) {
             InspectorRatingControl(rating: photo.rating, identifier: "photoInfoRating") { rating in
                 onSetRating(photo, rating)
             }
@@ -180,7 +180,7 @@ extension PhotoInfoInspectorView {
         if !names.isEmpty { return names.joined(separator: ", ") }
         if !albumNames.isEmpty { return albumNames.joined(separator: ", ") }
         if let fallback = photo?.folder?.name { return fallback }
-        return Copy.batchInfoNoneValue
+        return Copy.Library.batchInfoNoneValue
     }
 
     func copyToPasteboard(_ value: String) {

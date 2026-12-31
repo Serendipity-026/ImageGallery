@@ -95,6 +95,22 @@ scope: Swift
             core.write_text("private extension Model {}\n")
             self.assertEqual(measure(root)["edges"]["Core -> Presentation"], ["Model"])
 
+    def test_inventory_groups_nested_extension_targets_separately(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "ImageGallery" / "Domain").mkdir(parents=True)
+            (root / "ImageGallery/Domain/Copy.swift").write_text(
+                "enum Copy {\n    enum Panel {}\n}\n", encoding="utf-8"
+            )
+            (root / "ImageGallery/Domain/Copy+Panel.swift").write_text(
+                "extension Copy.Panel {\n    static let title = \"T\"\n}\n", encoding="utf-8"
+            )
+            types = measure(root)["types"]
+            self.assertIn("Copy.Panel", types)
+            self.assertEqual(types["Copy.Panel"]["parts"], 1)
+            self.assertEqual(types["Copy.Panel"]["variables"], 1)
+            self.assertNotIn("Panel", types)
+
     def test_layer_ratchet_reports_new_and_retired_dependencies(self):
         changes = health["boundary_changes"]
         known = {"Domain -> Presentation": ["FilterState"]}

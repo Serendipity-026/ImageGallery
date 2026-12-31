@@ -1,6 +1,6 @@
 import Foundation
 
-extension Copy {
+extension Copy.Library {
     static let duplicateReviewTitle = String(localized: "duplicateReviewTitle", defaultValue: "重复照片")
     /// Short toolbar label that survives AppKit item compression.
     static let duplicateReviewShortLabel = String(

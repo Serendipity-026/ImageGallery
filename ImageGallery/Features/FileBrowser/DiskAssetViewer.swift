@@ -24,11 +24,11 @@ struct DiskAssetViewer: View {
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("diskViewer-" + item.name)
         .contextMenu {
-            Button(Copy.diskViewerBackToFolder, action: close)
-            Button(Copy.diskViewerPreviousItem) { move(-1) }.disabled(index == 0)
-            Button(Copy.diskViewerNextItem) { move(1) }.disabled(index + 1 >= count)
+            Button(Copy.Library.diskViewerBackToFolder, action: close)
+            Button(Copy.Library.diskViewerPreviousItem) { move(-1) }.disabled(index == 0)
+            Button(Copy.Library.diskViewerNextItem) { move(1) }.disabled(index + 1 >= count)
             Divider()
-            Button(Copy.revealInFinder) { NSWorkspace.shared.activateFileViewerSelecting([item.url]) }
+            Button(Copy.Navigation.revealInFinder) { NSWorkspace.shared.activateFileViewerSelecting([item.url]) }
         }
         .background(Surface.contentCanvas)
         .focusable().focusEffectDisabled().focused($focused)
@@ -103,9 +103,9 @@ private struct DiskZoomControls: View {
 
     var body: some View {
         HStack {
-            Button { zoom(.smaller) } label: { Label(Copy.zoomPopoverZoomOut, systemImage: "minus.magnifyingglass") }
-            Button { zoom(.fit) } label: { Label(Copy.diskViewerZoomToFit, systemImage: "arrow.down.right.and.arrow.up.left") }
-            Button { zoom(.larger) } label: { Label(Copy.zoomPopoverZoomIn, systemImage: "plus.magnifyingglass") }
+            Button { zoom(.smaller) } label: { Label(Copy.Accessibility.zoomPopoverZoomOut, systemImage: "minus.magnifyingglass") }
+            Button { zoom(.fit) } label: { Label(Copy.Library.diskViewerZoomToFit, systemImage: "arrow.down.right.and.arrow.up.left") }
+            Button { zoom(.larger) } label: { Label(Copy.Accessibility.zoomPopoverZoomIn, systemImage: "plus.magnifyingglass") }
         }.labelStyle(.iconOnly)
     }
 }

@@ -7,7 +7,7 @@
 
 import Foundation
 
-extension Copy {
+extension Copy.Feedback {
     // MARK: - 空态 (含引导)
     static let emptyLibrary = String(localized: "emptyLibrary", defaultValue: "图库还是空的")
     static let emptyLibraryHint = String(localized: "emptyLibraryHint", defaultValue: "把图片拖到这里，或点击 ⌘O 导入")

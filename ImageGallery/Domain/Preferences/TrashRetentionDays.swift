@@ -16,8 +16,8 @@ enum TrashRetentionDays: Int, CaseIterable, Identifiable, Hashable {
     case ninetyDays = 90
 
     var id: Int { rawValue }
-    /// 走 Copy.trashRetentionDays(days:) 保持不同语言的 word order 可控。
-    var displayName: String { Copy.trashRetentionDays(rawValue) }
+    /// 走 Copy.Models.trashRetentionDays(days:) 保持不同语言的 word order 可控。
+    var displayName: String { Copy.Models.trashRetentionDays(rawValue) }
 
     static var defaultValue: TrashRetentionDays { .thirtyDays }
 }

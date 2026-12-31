@@ -145,20 +145,20 @@ extension PhotoStats {
     private static func bucketKey(for date: Date, now: Date, calendar: Calendar) -> (key: String, label: String, sortKey: Date) {
         // 1. today: date 跟 now 同 era/year/month/day
         if calendar.isDate(date, equalTo: now, toGranularity: .day) {
-            return ("today", Copy.dateSectionToday, now)
+            return ("today", Copy.Models.dateSectionToday, now)
         }
         // 2. yesterday: now - 1 day 同 date
         if let yesterday = calendar.date(byAdding: .day, value: -1, to: now),
            calendar.isDate(date, equalTo: yesterday, toGranularity: .day) {
-            return ("yesterday", Copy.dateSectionYesterday, yesterday)
+            return ("yesterday", Copy.Models.dateSectionYesterday, yesterday)
         }
         // 3. 本周（7 天内但不是今天/昨天）
         if let weekAgo = calendar.date(byAdding: .day, value: -7, to: now), date > weekAgo {
-            return ("thisWeek", Copy.dateSectionThisWeek, date)
+            return ("thisWeek", Copy.Models.dateSectionThisWeek, date)
         }
         // 4. 本月（同月但不在 7 天内）
         if calendar.isDate(date, equalTo: now, toGranularity: .month) {
-            return ("thisMonth", Copy.dateSectionThisMonth, date)
+            return ("thisMonth", Copy.Models.dateSectionThisMonth, date)
         }
         // 5. 当前年内其他月
         let year = calendar.component(.year, from: date)
@@ -166,10 +166,10 @@ extension PhotoStats {
         if year == currentYear {
             let month = calendar.component(.month, from: date)
             // 0-pad month to keep keys ISO-like and stable.
-            return (String(format: "%04d-%02d", year, month), Copy.dateSectionMonthLabel(month), date)
+            return (String(format: "%04d-%02d", year, month), Copy.Models.dateSectionMonthLabel(month), date)
         }
         // 6. 往年
-        return ("\(year)", Copy.dateSectionYearLabel(year), date)
+        return ("\(year)", Copy.Models.dateSectionYearLabel(year), date)
     }}
 
 // MARK: - 日期分组

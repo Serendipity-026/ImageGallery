@@ -4,7 +4,7 @@ extension PhotosMainContentView {
     var searchPanelContent: some View {
         VStack(alignment: .leading, spacing: Spacing.md) {
             HStack {
-                Text(Copy.search).font(Typography.panelHeading)
+                Text(Copy.Navigation.search).font(Typography.panelHeading)
                 Spacer()
                 InspectorCloseButton(
                     label: String(localized: "searchClose", defaultValue: "关闭搜索"),
@@ -112,9 +112,9 @@ extension PhotosMainContentView {
                 }
                 .buttonStyle(.plain)
                 .disabled(isSearchComposing)
-                .accessibilityLabel(Copy.clearSearch)
+                .accessibilityLabel(Copy.Feedback.clearSearch)
                 .accessibilityIdentifier("searchClearWords")
-                .help(Copy.clearSearch)
+                .help(Copy.Feedback.clearSearch)
             }
         }
         .frame(maxWidth: .infinity).frame(height: LayoutMetrics.navigationHeight).padding(.horizontal, Spacing.sm)

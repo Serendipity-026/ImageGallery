@@ -47,14 +47,14 @@ struct PhotoNoteEditor: View {
     }
 
     var body: some View {
-        TextField(formPrompt: Copy.inspectorNotePlaceholder, text: Binding(
+        TextField(formPrompt: Copy.Panel.inspectorNotePlaceholder, text: Binding(
             get: { draft },
             set: { draft = $0; updateDraftProtection() }
         ), axis: .vertical)
             .lineLimit(isFocused ? 3...6 : 1...1)
             .formField(focus: $isFocused, expanded: isFocused)
-            .accessibilityLabel(Copy.inspectorLabelNote)
-            .accessibilityHint(Copy.inspectorNoteAccessibilityHint)
+            .accessibilityLabel(Copy.Panel.inspectorLabelNote)
+            .accessibilityHint(Copy.Panel.inspectorNoteAccessibilityHint)
             .accessibilityIdentifier("photoInfoNoteEditor")
             .task(id: draft) {
                 guard draft != committed else { return }

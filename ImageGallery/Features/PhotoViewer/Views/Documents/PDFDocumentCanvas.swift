@@ -73,7 +73,7 @@ struct PDFDocumentCanvas: View {
             .frame(width: columnWidth, height: height)
             .overlay {
                 if unreadableURL == url {
-                    Text(Copy.unreadablePDF)
+                    Text(Copy.Detail.unreadablePDF)
                         .font(Typography.body)
                         .foregroundStyle(Surface.textSecondary)
                         .multilineTextAlignment(.center)

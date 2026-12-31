@@ -72,11 +72,11 @@ struct ViewerToolbar: CustomizableToolbarContent {
         PhotosToolbarGroupItem(id: "viewer.back", placement: .navigation) {
             PhotosToolbarCluster {
                 Button(action: actions.dismiss) {
-                    Label(Copy.viewerToolbarBackLabel, systemImage: "chevron.backward")
+                    Label(Copy.Accessibility.viewerToolbarBackLabel, systemImage: "chevron.backward")
                         .photosToolbarSymbol()
                 }
                 .photosToolbarButtonControl()
-                .help(Copy.viewerToolbarBackLabel)
+                .help(Copy.Accessibility.viewerToolbarBackLabel)
                 .accessibilityIdentifier("viewerToolbarBack")
             }
         }
@@ -85,12 +85,12 @@ struct ViewerToolbar: CustomizableToolbarContent {
         PhotosToolbarGroupItem(id: "viewer.zoom") {
             PhotosToolbarCluster {
                 Button(action: actions.zoomOut) {
-                    Label(Copy.zoomPopoverZoomOut, systemImage: "minus")
+                    Label(Copy.Accessibility.zoomPopoverZoomOut, systemImage: "minus")
                         .photosToolbarSymbol()
                 }
                 .photosToolbarButtonControl()
-                .help(Copy.zoomPopoverZoomOut)
-                .accessibilityLabel(Copy.zoomPopoverZoomOut)
+                .help(Copy.Accessibility.zoomPopoverZoomOut)
+                .accessibilityLabel(Copy.Accessibility.zoomPopoverZoomOut)
                 .accessibilityIdentifier("viewerToolbarZoomOut")
                 .disabled(zoomScale <= Double(ZoomController.minScale))
 
@@ -99,21 +99,21 @@ struct ViewerToolbar: CustomizableToolbarContent {
                     range: Double(ZoomController.minScale)...Double(ZoomController.maxScale),
                     step: 0.05,
                     width: ToolbarIconStyle.zoomSliderWidth,
-                    accessibilityLabel: Copy.zoomPopoverTitle,
+                    accessibilityLabel: Copy.Accessibility.zoomPopoverTitle,
                     accessibilityValue: "\(Int((zoomScale * 100).rounded()))%",
                     accessibilityIdentifier: "viewerToolbarZoomSlider",
-                    help: Copy.toolbarZoomHelp,
+                    help: Copy.Accessibility.toolbarZoomHelp,
                     keyboardFocus: $zoomKeyboardFocusVisible
                 )
                 .disabled(!isEnabled)
 
                 Button(action: actions.zoomIn) {
-                    Label(Copy.zoomPopoverZoomIn, systemImage: "plus")
+                    Label(Copy.Accessibility.zoomPopoverZoomIn, systemImage: "plus")
                         .photosToolbarSymbol()
                 }
                 .photosToolbarButtonControl()
-                .help(Copy.zoomPopoverZoomIn)
-                .accessibilityLabel(Copy.zoomPopoverZoomIn)
+                .help(Copy.Accessibility.zoomPopoverZoomIn)
+                .accessibilityLabel(Copy.Accessibility.zoomPopoverZoomIn)
                 .accessibilityIdentifier("viewerToolbarZoomIn")
                 .disabled(zoomScale >= Double(ZoomController.maxScale))
             }
@@ -128,7 +128,7 @@ struct ViewerToolbar: CustomizableToolbarContent {
                         .accessibilityHidden(true)
                 }
             }
-            .help(Copy.toolbarZoomHelp)
+            .help(Copy.Accessibility.toolbarZoomHelp)
             .disabled(!isEnabled)
             .onDisappear { zoomKeyboardFocusVisible = false }
         }
@@ -137,11 +137,11 @@ struct ViewerToolbar: CustomizableToolbarContent {
         PhotosToolbarGroupItem(id: "viewer.primaryActions") {
             PhotosToolbarCluster {
                 Button(action: actions.share) {
-                    Label(Copy.toolbarShareLabel, systemImage: "square.and.arrow.up")
+                    Label(Copy.Accessibility.toolbarShareLabel, systemImage: "square.and.arrow.up")
                         .photosToolbarSymbol(opticalScale: ToolbarIconStyle.OpticalScale.share)
                 }
                 .photosToolbarButtonControl()
-                .help(Copy.toolbarShareHelp)
+                .help(Copy.Accessibility.toolbarShareHelp)
                 .accessibilityIdentifier("viewerToolbarShare")
 
             }
@@ -151,15 +151,15 @@ struct ViewerToolbar: CustomizableToolbarContent {
         PhotosToolbarGroupItem(id: "viewer.inspector") {
             PhotosToolbarCluster {
                 Button(action: actions.toggleInspector) {
-                    Label(Copy.toolbarInspectorLabel, systemImage: IconNames.infoCircle)
+                    Label(Copy.Accessibility.toolbarInspectorLabel, systemImage: IconNames.infoCircle)
                         .photosToolbarSymbol()
                 }
                 .photosToolbarButtonControl(isActive: context.isInspectorPresented)
                 .activeToolMark(context.isInspectorPresented)
                 .accessibilityAddTraits(context.isInspectorPresented ? .isSelected : [])
-                .help(Copy.toolbarInspectorHelpPhoto)
+                .help(Copy.Accessibility.toolbarInspectorHelpPhoto)
                 .accessibilityValue(
-                    context.isInspectorPresented ? Copy.a11yViewerInspectorShown : Copy.a11yViewerInspectorHidden
+                    context.isInspectorPresented ? Copy.Accessibility.a11yViewerInspectorShown : Copy.Accessibility.a11yViewerInspectorHidden
                 )
                 .accessibilityIdentifier("viewerToolbarInspector")
                 .disabled(!isEnabled)
@@ -173,45 +173,45 @@ struct ViewerToolbar: CustomizableToolbarContent {
                 // browsing control. Keep it available without permanently
                 // claiming a toolbar slot needed by the Viewer essentials.
                 if context.mediaKind == .image {
-                    Menu(Copy.viewerToolbarRotateLabel) {
+                    Menu(Copy.Accessibility.viewerToolbarRotateLabel) {
                         Button(action: actions.rotateLeft) {
-                            Label(Copy.toolbarRotateLeftLabel, systemImage: "rotate.left")
+                            Label(Copy.Accessibility.toolbarRotateLeftLabel, systemImage: "rotate.left")
                         }
                         Button(action: actions.rotateRight) {
-                            Label(Copy.toolbarRotateRightLabel, systemImage: "rotate.right")
+                            Label(Copy.Accessibility.toolbarRotateRightLabel, systemImage: "rotate.right")
                         }
                     }
                     Divider()
                     Button(action: actions.toggleSlideshow) {
-                        Label(Copy.viewerToggleSlideshow, systemImage: "play.rectangle")
+                        Label(Copy.Navigation.viewerToggleSlideshow, systemImage: "play.rectangle")
                     }
                     Divider()
                 }
                 if PhotoViewerFilmstripAvailability.isEnabled {
                     Button(action: actions.toggleFilmstrip) {
                         Label(
-                            context.isFilmstripVisible ? Copy.viewerFilmstripHide : Copy.viewerFilmstripShow,
+                            context.isFilmstripVisible ? Copy.Accessibility.viewerFilmstripHide : Copy.Accessibility.viewerFilmstripShow,
                             systemImage: "rectangle.bottomthird.inset.filled"
                         )
                     }
                     Divider()
                 }
                 if context.mediaKind == .image {
-                    Menu(Copy.zoomPopoverTitle) {
+                    Menu(Copy.Accessibility.zoomPopoverTitle) {
                         Button(action: actions.resetZoom) {
-                            Label(Copy.zoomPopoverFit, systemImage: IconNames.fitWindow)
+                            Label(Copy.Accessibility.zoomPopoverFit, systemImage: IconNames.fitWindow)
                         }
                         Button(action: actions.actualSize) {
-                            Label(Copy.zoomPopoverActualSize, systemImage: "1.magnifyingglass")
+                            Label(Copy.Accessibility.zoomPopoverActualSize, systemImage: "1.magnifyingglass")
                         }
                     }
                     .accessibilityIdentifier("viewerImageZoomMenu")
                 }
-                Menu(Copy.ratingCategory) {
+                Menu(Copy.Navigation.ratingCategory) {
                     PhotoRatingMenuOptions(current: context.rating, onSet: actions.setRating)
                 }
                 if isTriageSession, !albums.isEmpty {
-                    Menu(Copy.triageAddToAlbumAndContinue) {
+                    Menu(Copy.Navigation.triageAddToAlbumAndContinue) {
                         ForEach(albums) { album in
                             Button {
                                 actions.addToAlbum(album)
@@ -223,14 +223,14 @@ struct ViewerToolbar: CustomizableToolbarContent {
                     .accessibilityIdentifier("viewerToolbarTriageAddToAlbum")
                 }
                 Button(action: actions.revealInFinder) {
-                    Label(Copy.toolbarRevealInFinderLabel, systemImage: IconNames.folder)
+                    Label(Copy.Accessibility.toolbarRevealInFinderLabel, systemImage: IconNames.folder)
                 }
                 } label: {
-                    Label(Copy.toolbarMoreLabel, systemImage: "ellipsis")
+                    Label(Copy.Accessibility.toolbarMoreLabel, systemImage: "ellipsis")
                         .photosToolbarSymbol()
                 }
                 .photosToolbarMenuControl()
-                .help(Copy.toolbarMoreLabel)
+                .help(Copy.Accessibility.toolbarMoreLabel)
                 .accessibilityIdentifier("viewerToolbarMore")
                 .disabled(!isEnabled)
             }

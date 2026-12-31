@@ -23,12 +23,12 @@ struct BrowserSettingsView: View {
         SettingsPane(title: SettingsCategory.browser.title) {
             SettingsSection {
                 SettingsRow(
-                    title: Copy.settingsBrowserSafariTitle,
+                    title: Copy.Import.settingsBrowserSafariTitle,
                     description: safariDescription
                 ) {
                     SafariStatusLabel(enablement: integration.safariEnablement)
                     FormActionButton(
-                        Copy.settingsBrowserInstallEntryAction,
+                        Copy.Import.settingsBrowserInstallEntryAction,
                         emphasis: .primary
                     ) {
                         installTarget = .safari
@@ -36,32 +36,32 @@ struct BrowserSettingsView: View {
                     .accessibilityIdentifier("settingsInstallSafariExtensionButton")
                 }
             } header: {
-                Text(Copy.settingsGroupSafariIntegration)
+                Text(Copy.Import.settingsGroupSafariIntegration)
             } footer: {
                 // Footnotes belong to the section, not to a row: a bare notice
                 // row renders inside the control column, leaving the label
                 // column blank and making the text look detached from the card.
                 SettingsAvailabilityNotice(
-                    Copy.settingsBrowserSafariManualNotice,
+                    Copy.Import.settingsBrowserSafariManualNotice,
                     accessibilityIdentifier: "settingsSafariManualEnableNotice"
                 )
             }
 
             SettingsSection {
                 SettingsRow(
-                    title: Copy.settingsBrowserChromiumFolderTitle,
-                    description: Copy.settingsBrowserChromiumFolderDescription,
+                    title: Copy.Import.settingsBrowserChromiumFolderTitle,
+                    description: Copy.Import.settingsBrowserChromiumFolderDescription,
                     showsDivider: !integration.chromiumBrowsers.isEmpty
                 ) {
                     FormActionButton(
-                        Copy.settingsBrowserChromiumRevealAction,
+                        Copy.Import.settingsBrowserChromiumRevealAction,
                         emphasis: .secondary,
                         action: integration.revealExtensionFolder
                     )
                     .accessibilityIdentifier("settingsRevealChromiumExtensionButton")
 
                     FormActionButton(
-                        Copy.settingsBrowserChromiumCopyPathAction,
+                        Copy.Import.settingsBrowserChromiumCopyPathAction,
                         emphasis: .secondary,
                         action: integration.copyExtensionFolderPath
                     )
@@ -75,7 +75,7 @@ struct BrowserSettingsView: View {
                     ) {
                         ChromiumHostBadge(state: hostStates[browser.id])
                         FormActionButton(
-                            Copy.settingsBrowserInstallEntryAction,
+                            Copy.Import.settingsBrowserInstallEntryAction,
                             emphasis: .secondary
                         ) {
                             installTarget = .chromium(browser)
@@ -84,17 +84,17 @@ struct BrowserSettingsView: View {
                     }
                 }
             } header: {
-                Text(Copy.settingsGroupChromiumIntegration)
+                Text(Copy.Import.settingsGroupChromiumIntegration)
             } footer: {
                 VStack(alignment: .leading, spacing: Spacing.xxs) {
                     if integration.chromiumBrowsers.isEmpty {
                         SettingsAvailabilityNotice(
-                            Copy.settingsBrowserChromiumNoBrowser,
+                            Copy.Import.settingsBrowserChromiumNoBrowser,
                             accessibilityIdentifier: "settingsChromiumBrowserMissingNotice"
                         )
                     }
                     SettingsAvailabilityNotice(
-                        Copy.settingsBrowserChromiumHostNotice,
+                        Copy.Import.settingsBrowserChromiumHostNotice,
                         accessibilityIdentifier: "settingsChromiumHostNotice"
                     )
                     SettingsAvailabilityNotice(
@@ -108,8 +108,8 @@ struct BrowserSettingsView: View {
                 BrowserExtensionNoticeRow(notice: notice)
             }
 
-            SettingsSection(Copy.settingsHelpLabel) {
-                SettingsRow(title: Copy.settingsBrowserHelpTitle, description: Copy.settingsBrowserHelpDetail) {
+            SettingsSection(Copy.Feedback.settingsHelpLabel) {
+                SettingsRow(title: Copy.Settings.settingsBrowserHelpTitle, description: Copy.Settings.settingsBrowserHelpDetail) {
                     SettingsBrowserHelpLinks()
                 }
             }
@@ -140,9 +140,9 @@ struct BrowserSettingsView: View {
 
     private var safariDescription: String {
         switch integration.safariEnablement {
-        case .enabled: Copy.settingsBrowserSafariEnabledDescription
-        case .disabled: Copy.settingsBrowserSafariDescription
-        case .unknown: Copy.settingsBrowserSafariUnknownDescription
+        case .enabled: Copy.Import.settingsBrowserSafariEnabledDescription
+        case .disabled: Copy.Import.settingsBrowserSafariDescription
+        case .unknown: Copy.Import.settingsBrowserSafariUnknownDescription
         }
     }
 
@@ -165,12 +165,12 @@ struct BrowserSettingsView: View {
 private struct SettingsBrowserHelpLinks: View {
     var body: some View {
         if let docsURL = URL(string: SettingsLinks.helpDocs) {
-            Link(Copy.settingsHelpDocs, destination: docsURL)
+            Link(Copy.Feedback.settingsHelpDocs, destination: docsURL)
                 .buttonStyle(FormActionButtonStyle(emphasis: .secondary))
                 .accessibilityIdentifier("settingsHelpDocsLink")
         }
         if let issuesURL = URL(string: SettingsLinks.issueTracker) {
-            Link(Copy.settingsIssueTracker, destination: issuesURL)
+            Link(Copy.Feedback.settingsIssueTracker, destination: issuesURL)
                 .buttonStyle(FormActionButtonStyle(emphasis: .secondary))
                 .accessibilityIdentifier("settingsIssueTrackerLink")
         }
@@ -195,9 +195,9 @@ private struct SafariStatusLabel: View {
 
     private var text: String {
         switch enablement {
-        case .enabled: Copy.settingsBrowserSafariStatusEnabled
-        case .disabled: Copy.settingsBrowserSafariStatusDisabled
-        case .unknown: Copy.settingsBrowserSafariStatusUnknown
+        case .enabled: Copy.Import.settingsBrowserSafariStatusEnabled
+        case .disabled: Copy.Import.settingsBrowserSafariStatusDisabled
+        case .unknown: Copy.Import.settingsBrowserSafariStatusUnknown
         }
     }
 

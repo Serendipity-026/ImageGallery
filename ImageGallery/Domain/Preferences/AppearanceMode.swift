@@ -23,11 +23,11 @@ enum AppearanceMode: Int, CaseIterable, Identifiable {
 
     var displayName: String {
         switch self {
-        case .system: return Copy.appearanceModeSystem
-        case .light: return Copy.appearanceModeLight
-        case .dark: return Copy.appearanceModeDark
+        case .system: return Copy.Models.appearanceModeSystem
+        case .light: return Copy.Models.appearanceModeLight
+        case .dark: return Copy.Models.appearanceModeDark
         // Unknown future values fall back to the persisted default.
-        @unknown default: return Copy.appearanceModeSystem
+        @unknown default: return Copy.Models.appearanceModeSystem
         }
     }
 

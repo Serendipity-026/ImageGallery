@@ -1,6 +1,6 @@
 import Foundation
 
-extension Copy {
+extension Copy.Library {
     // MARK: - NP-1201 待整理工作台
 
     static let triageWorkspaceTitle = String(

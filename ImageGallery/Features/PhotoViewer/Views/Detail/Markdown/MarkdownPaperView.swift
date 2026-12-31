@@ -184,7 +184,7 @@ struct MarkdownPaperView: View {
                 Image(systemName: "doc.text.magnifyingglass")
                     .font(Typography.largeTitle)
                     .foregroundStyle(Surface.textTertiary)
-                Text(didFail ? Copy.detailLoadFailed : Copy.emptyDocument)
+                Text(didFail ? Copy.Detail.detailLoadFailed : Copy.Detail.emptyDocument)
                     .font(Typography.body)
                     .foregroundStyle(Surface.textSecondary)
                     .multilineTextAlignment(.center)

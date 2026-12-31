@@ -9,7 +9,7 @@ import json
 import sys
 
 ROOT = Path(__file__).resolve().parents[1]
-DECL = re.compile(r'^(?:(?:final|public|private|internal|nonisolated|indirect|fileprivate|open)\s+)*(?:class|actor|struct|protocol|enum|extension)\s+([A-Za-z_]\w*)', re.M)
+DECL = re.compile(r'^(?:(?:final|public|private|internal|nonisolated|indirect|fileprivate|open)\s+)*(?:class|actor|struct|protocol|enum|extension)\s+([A-Za-z_]\w*(?:\.[A-Za-z_]\w*)*)', re.M)
 FUNC = re.compile(r'\bfunc\s+(\w+)\s*(?:<[^>]+>)?\(')
 COMMENTS = re.compile(r'//[^\n]*|/\*.*?\*/|""".*?"""|"(?:\\.|[^"\\])*"', re.S)
 

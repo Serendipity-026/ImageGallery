@@ -7,7 +7,7 @@
 
 import Foundation
 
-extension Copy {
+extension Copy.Navigation {
     // MARK: - 侧栏 / 按钮
     static let newFolder = String(localized: "newFolder", defaultValue: "新建文件夹")
     static let newAlbum = String(localized: "newAlbum", defaultValue: "新建项目")

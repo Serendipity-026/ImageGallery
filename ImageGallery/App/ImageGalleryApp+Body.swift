@@ -24,14 +24,14 @@ extension ImageGalleryApp {
     private func webImageConfirmationMessage(_ batch: WebImageImportBatch) -> String {
         let message: String
         if batch.requests.count == 1 {
-            message = String(format: Copy.webImportConfirmMessage, batch.sourceHost)
+            message = String(format: Copy.Import.webImportConfirmMessage, batch.sourceHost)
         } else if batch.hasMultipleSourceHosts {
             message = String.localizedStringWithFormat(
                 String(localized: "webImportMultipleSourcesConfirm", defaultValue: "%lld 张来自不同网站的图片请求保存到图库。确认后才会开始下载。"),
                 batch.requests.count
             )
         } else {
-            message = String(format: Copy.webImportBatchConfirmMessage, Int64(batch.requests.count), batch.sourceHost)
+            message = String(format: Copy.Import.webImportBatchConfirmMessage, Int64(batch.requests.count), batch.sourceHost)
         }
         guard webImportQueue.waitingImageCount > 0 else { return message }
         let queued = String.localizedStringWithFormat(
@@ -108,11 +108,11 @@ extension ImageGalleryApp {
                     )) {
                     if let report = startupRestoreReport {
                         AppInformationDialog(
-                            title: Copy.settingsBackupTitle,
+                            title: Copy.Settings.settingsBackupTitle,
                             message: report.restored
                                 ? (report.preferencesRestored
-                                    ? Copy.settingsRestoreComplete
-                                    : Copy.settingsRestoreLibraryOnly)
+                                    ? Copy.Settings.settingsRestoreComplete
+                                    : Copy.Settings.settingsRestoreLibraryOnly)
                                 : report.message
                         )
                     }
@@ -124,12 +124,12 @@ extension ImageGalleryApp {
                     switch webImportQueue.current {
                     case .page(let request):
                         AppConfirmationDialog(
-                            title: Copy.webPageConfirmTitle,
+                            title: Copy.Import.webPageConfirmTitle,
                             message: String.localizedStringWithFormat(
-                                Copy.webPageConfirmMessage,
-                                request.title.isEmpty ? (request.pageURL.host ?? Copy.webPageFallbackTitle) : request.title
+                                Copy.Import.webPageConfirmMessage,
+                                request.title.isEmpty ? (request.pageURL.host ?? Copy.Import.webPageFallbackTitle) : request.title
                             ),
-                            actionTitle: Copy.albumSheetSave,
+                            actionTitle: Copy.Library.albumSheetSave,
                             actionIdentifier: "confirmWebPageImport"
                         ) {
                             guard let id = webImportQueue.confirm() else { return }
@@ -137,9 +137,9 @@ extension ImageGalleryApp {
                         }
                     case .images(let batch):
                         AppConfirmationDialog(
-                            title: Copy.webImportConfirmTitle,
+                            title: Copy.Import.webImportConfirmTitle,
                             message: webImageConfirmationMessage(batch),
-                            actionTitle: Copy.webImportConfirmAction,
+                            actionTitle: Copy.Import.webImportConfirmAction,
                             actionIdentifier: "confirmWebImageImport"
                         ) {
                             guard let id = webImportQueue.confirm() else { return }
@@ -201,40 +201,40 @@ extension ImageGalleryApp {
             //   点击 → NSWorkspace.activateFileViewerSelecting 在 Finder 中揭示
             CommandGroup(after: .newItem) {
                 // File > Import... routes through focused main-window actions.
-                FocusedMainWindowCommandButton(title: Copy.importAction + "…") { $0.importPhotos() }
+                FocusedMainWindowCommandButton(title: Copy.Feedback.importAction + "…") { $0.importPhotos() }
                 .keyboardShortcut("o", modifiers: [.command])
-                FocusedMainWindowCommandButton(title: Copy.menuImportFolder) { $0.importPhotos() }
+                FocusedMainWindowCommandButton(title: Copy.Navigation.menuImportFolder) { $0.importPhotos() }
                 .keyboardShortcut("o", modifiers: [.command, .shift])
                 // 标准的 "File > Open Recent" 位置
-                Menu(Copy.openRecent) {
+                Menu(Copy.Navigation.openRecent) {
                     RecentPhotosMenu()
                 }
                 // New folder uses the same focused action route as the main window shortcut.
-                FocusedMainWindowCommandButton(title: Copy.menuNewAlbum + "…") { $0.newFolder() }
+                FocusedMainWindowCommandButton(title: Copy.Navigation.menuNewAlbum + "…") { $0.newFolder() }
                 .keyboardShortcut("n", modifiers: [.command, .shift])
-                FocusedMainWindowCommandButton(title: Copy.newTag + "…") { $0.newTag() }
+                FocusedMainWindowCommandButton(title: Copy.Navigation.newTag + "…") { $0.newTag() }
                 Divider()
                 FocusedMainWindowCommandButton(
-                    title: Copy.batchRenameTitle + "…",
+                    title: Copy.Navigation.batchRenameTitle + "…",
                     isEnabled: { $0.canBatchRename }
                 ) { $0.batchRename() }
                 .keyboardShortcut("r", modifiers: [.command, .shift])
                 FocusedMainWindowCommandButton(
-                    title: Copy.menuExport,
+                    title: Copy.Navigation.menuExport,
                     isEnabled: { $0.canExport }
                 ) { $0.exportPhotos() }
                 .keyboardShortcut("e", modifiers: [.command])
                 FocusedMainWindowCommandButton(
-                    title: Copy.menuShare,
+                    title: Copy.Import.menuShare,
                     isEnabled: { $0.canShare }
                 ) { $0.share() }
                 .keyboardShortcut("e", modifiers: [.command, .shift])
                 Divider()
                 FocusedMainWindowCommandButton(
-                    title: Copy.menuEmptyTrash,
+                    title: Copy.Import.menuEmptyTrash,
                     isEnabled: { $0.canEmptyTrash }
                 ) { $0.emptyTrash() }
-                .help(Copy.menuEmptyTrashTooltip)
+                .help(Copy.Import.menuEmptyTrashTooltip)
             }
             // Speech command 放在 Edit 菜单的 pasteboard 段后。
             CommandGroup(after: .pasteboard) {
@@ -246,23 +246,23 @@ extension ImageGalleryApp {
                 // Esc is handled by gridInputHandling, and ⌘D is reserved for
                 // the macOS "Duplicate" convention in Finder-like contexts.
                 FocusedMainWindowCommandButton(
-                    title: Copy.menuDeselectAll,
+                    title: Copy.Import.menuDeselectAll,
                     isEnabled: { $0.canDeselectAll }
                 ) { $0.deselectAll() }
                 FocusedMainWindowCommandButton(
-                    title: Copy.menuSearch,
+                    title: Copy.Navigation.menuSearch,
                     isEnabled: { $0.canFocusSearch }
                 ) { $0.focusSearch() }
                 .keyboardShortcut("f", modifiers: [.command])
                 Divider()
                 FocusedMainWindowCommandButton(
-                    title: Copy.menuStartSpeaking,
+                    title: Copy.Import.menuStartSpeaking,
                     isEnabled: { $0.canSpeakSelection }
                 ) { $0.speakSelection() }
                 // Command-M belongs to Window > Minimize on macOS. Keep
                 // Markup discoverable in the menu without stealing it.
                 FocusedMainWindowCommandButton(
-                    title: Copy.markupMenu,
+                    title: Copy.Feedback.markupMenu,
                     isEnabled: { $0.canMarkup }
                 ) { $0.markup() }
             }
@@ -270,31 +270,31 @@ extension ImageGalleryApp {
             CommandGroup(after: .sidebar) {
                 // 单图详情列由 ImmersivePhotoView 内置；这里保留 inspector command route。
                 FocusedMainWindowCommandButton(
-                    title: Copy.menuToggleInspector,
+                    title: Copy.Navigation.menuToggleInspector,
                     isEnabled: { $0.canToggleInspector }
                 ) { $0.toggleInspector() }
                 .keyboardShortcut("i", modifiers: [.command])
                 Divider()
                 FocusedMainWindowCommandButton(
-                    title: Copy.zoomPopoverZoomIn,
+                    title: Copy.Accessibility.zoomPopoverZoomIn,
                     isEnabled: { $0.canZoomIn }
                 ) { $0.zoomIn() }
                 .keyboardShortcut(ZoomShortcuts.zoomIn.key, modifiers: ZoomShortcuts.zoomIn.modifiers)
                 FocusedMainWindowCommandButton(
-                    title: Copy.zoomPopoverZoomOut,
+                    title: Copy.Accessibility.zoomPopoverZoomOut,
                     isEnabled: { $0.canZoomOut }
                 ) { $0.zoomOut() }
                 .keyboardShortcut(ZoomShortcuts.zoomOut.key, modifiers: ZoomShortcuts.zoomOut.modifiers)
                 FocusedMainWindowCommandButton(
-                    title: Copy.zoomPopoverFit,
+                    title: Copy.Accessibility.zoomPopoverFit,
                     isEnabled: { $0.canResetZoom }
                 ) { $0.resetZoom() }
                 .keyboardShortcut(ZoomShortcuts.fit.key, modifiers: ZoomShortcuts.fit.modifiers)
                 FocusedMainWindowCommandButton(
-                    title: Copy.zoomPopoverActualSize,
+                    title: Copy.Accessibility.zoomPopoverActualSize,
                     isEnabled: { $0.canActualSize }
                 ) { $0.actualSize() }
-                FocusedMainWindowCommandButton(title: Copy.shortcutsResetFilter) { $0.resetFilters() }
+                FocusedMainWindowCommandButton(title: Copy.Settings.shortcutsResetFilter) { $0.resetFilters() }
                 .keyboardShortcut("r", modifiers: [.command])
                 // ⌘[ / ⌘] 上一张/下一张。
                 NavigateMenuItems()
@@ -303,50 +303,50 @@ extension ImageGalleryApp {
                 Button {
                     sharedSettings.viewModeRaw = ViewMode.grid.rawValue
                 } label: {
-                    Text(Copy.viewModeGridFull)
+                    Text(Copy.Navigation.viewModeGridFull)
                 }
                 .keyboardShortcut("1", modifiers: .option)
                 Button {
                     sharedSettings.viewModeRaw = ViewMode.list.rawValue
                 } label: {
-                    Text(Copy.viewModeListFull)
+                    Text(Copy.Navigation.viewModeListFull)
                 }
                 .keyboardShortcut("2", modifiers: .option)
                 Divider()
                 FocusedMainWindowCommandButton(
-                    title: Copy.contextMenuRotateLeft,
+                    title: Copy.Navigation.contextMenuRotateLeft,
                     isEnabled: { $0.canRotate }
                 ) { $0.rotateLeft() }
                 .keyboardShortcut(.leftArrow, modifiers: [.command])
                 FocusedMainWindowCommandButton(
-                    title: Copy.contextMenuRotateRight,
+                    title: Copy.Navigation.contextMenuRotateRight,
                     isEnabled: { $0.canRotate }
                 ) { $0.rotateRight() }
                 .keyboardShortcut(.rightArrow, modifiers: [.command])
                 Divider()
-                FocusedMainWindowCommandButton(title: Copy.menuToggleSortDirection) { $0.toggleSortDirection() }
+                FocusedMainWindowCommandButton(title: Copy.Navigation.menuToggleSortDirection) { $0.toggleSortDirection() }
                 .keyboardShortcut("s", modifiers: [.command, .shift])
             }
             // Help 菜单提供快捷键速查和 crash log 定位。
             CommandGroup(replacing: .help) {
-                Button(Copy.keyboardShortcutsMenu) {
+                Button(Copy.Feedback.keyboardShortcutsMenu) {
                     showShortcutsSheet = true
                 }
                 Divider()
-                Button(Copy.helpRevealCrashLogs) {
+                Button(Copy.Settings.helpRevealCrashLogs) {
                     CrashReporter.revealLogsInFinder()
                 }
             }
-            CommandMenu(Copy.menuImage) {
+            CommandMenu(Copy.Navigation.menuImage) {
                 RatingMenuItems()
                 AddToAlbumMenuItems()
                 Divider()
                 FocusedMainWindowCommandButton(
-                    title: Copy.revealInFinder,
+                    title: Copy.Navigation.revealInFinder,
                     isEnabled: { $0.canRevealInFinder }
                 ) { $0.revealInFinder() }
                 FocusedMainWindowCommandButton(
-                    title: Copy.toolbarMoveToRecycleBin,
+                    title: Copy.Accessibility.toolbarMoveToRecycleBin,
                     isEnabled: { $0.canDelete }
                 ) { $0.deletePhotos() }
             }

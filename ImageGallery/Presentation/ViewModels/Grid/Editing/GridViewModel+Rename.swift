@@ -120,7 +120,7 @@ extension GridViewModel {
         // Register only a completed, persisted operation. A failed save must
         // not add an undo item that refers to files which were rolled back.
         undoManager.registerUndoOnlyResult(
-            description: Copy.undoBatchRename(count),
+            description: Copy.Batch.undoBatchRename(count),
             affectedPhotoIDs: Set(plans.map { $0.photo.id }),
             undo: { [weak self] in
                 self?.performRenameTransaction(plans: plans, modelContext: modelContext, direction: .undo) ?? false
@@ -132,9 +132,9 @@ extension GridViewModel {
         )
 
         if collisionCount > 0 {
-            dependencies.actions.enqueueToast(Copy.toastBatchRenameCollisions(collisionCount), .warning, .long, nil)
+            dependencies.actions.enqueueToast(Copy.Batch.toastBatchRenameCollisions(collisionCount), .warning, .long, nil)
         } else {
-            dependencies.actions.enqueueToast(Copy.toastBatchRenameSuccess(count), .success, .long, nil)
+            dependencies.actions.enqueueToast(Copy.Batch.toastBatchRenameSuccess(count), .success, .long, nil)
         }
         return true
     }

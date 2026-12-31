@@ -7,7 +7,7 @@
 
 import Foundation
 
-extension Copy {
+extension Copy.Navigation {
     static let menuImportFolder = String(localized: "menuImportFolder", defaultValue: "导入文件夹…")
     static let menuExport = String(localized: "menuExport", defaultValue: "导出…")
     static let menuToggleSortDirection = String(localized: "menuToggleSortDirection", defaultValue: "切换排序方向")

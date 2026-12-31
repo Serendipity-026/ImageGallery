@@ -52,15 +52,15 @@ struct TagOverviewView: View {
                     EmptyStateView(
                         icon: "tag",
                         title: !isSearching
-                            ? Copy.tagOverviewEmptyTitle
-                            : Copy.tagOverviewNoResults,
+                            ? Copy.Library.tagOverviewEmptyTitle
+                            : Copy.Library.tagOverviewNoResults,
                         subtitle: !isSearching
-                            ? Copy.tagOverviewEmptyMessage
-                            : Copy.hintSearchOther,
+                            ? Copy.Library.tagOverviewEmptyMessage
+                            : Copy.Feedback.hintSearchOther,
 
                         primaryAction: !isSearching
-                            ? .init(label: Copy.newTag, systemImage: "plus", onTap: onCreateTag)
-                            : .init(label: Copy.clearSearch, systemImage: IconNames.xmarkCircle, onTap: onClearSearch)
+                            ? .init(label: Copy.Navigation.newTag, systemImage: "plus", onTap: onCreateTag)
+                            : .init(label: Copy.Feedback.clearSearch, systemImage: IconNames.xmarkCircle, onTap: onClearSearch)
                     )
                     .frame(
                         maxWidth: .infinity,
@@ -68,9 +68,9 @@ struct TagOverviewView: View {
                     )
                     .accessibilityIdentifier("tagOverviewEmpty")
                 } else {
-                    tagSection(Copy.tagOverviewFrequent, tags: usedTags)
+                    tagSection(Copy.Library.tagOverviewFrequent, tags: usedTags)
                     if !unusedTags.isEmpty {
-                        tagSection(Copy.tagOverviewUnused, tags: unusedTags, isUnused: true)
+                        tagSection(Copy.Library.tagOverviewUnused, tags: unusedTags, isUnused: true)
                     }
                 }
             }
@@ -134,13 +134,13 @@ struct TagOverviewView: View {
         .sheetSecondaryActionStyle()
         .help(tag.name)
         .contextMenu {
-            Button { onRenameTag(tag) } label: { Label(Copy.renameTag, systemImage: "pencil") }
+            Button { onRenameTag(tag) } label: { Label(Copy.Navigation.renameTag, systemImage: "pencil") }
             if tags.count > 1 {
                 Button { mergeSource = tag } label: {
-                    Label(Copy.tagMergeInto, systemImage: "arrow.triangle.merge")
+                    Label(Copy.Library.tagMergeInto, systemImage: "arrow.triangle.merge")
                 }
             }
-            Button(role: .destructive) { onDeleteTag(tag) } label: { Label(Copy.deleteTag, systemImage: "trash") }
+            Button(role: .destructive) { onDeleteTag(tag) } label: { Label(Copy.Navigation.deleteTag, systemImage: "trash") }
         }
         .accessibilityIdentifier("tagCard-\(tag.id.uuidString)")
     }
@@ -154,9 +154,9 @@ private struct TagMergeSheet: View {
     @State private var destinationID: UUID?
 
     var body: some View {
-        AppDialog(title: Copy.tagMergeTitle, message: Copy.tagMergeMessage(source.name)) {
-            Picker(Copy.tagMergeDestination, selection: $destinationID) {
-                Text(Copy.tagMergeChoose).tag(UUID?.none)
+        AppDialog(title: Copy.Library.tagMergeTitle, message: Copy.Library.tagMergeMessage(source.name)) {
+            Picker(Copy.Library.tagMergeDestination, selection: $destinationID) {
+                Text(Copy.Library.tagMergeChoose).tag(UUID?.none)
                 ForEach(destinations) { tag in
                     Text(tag.name).tag(Optional(tag.id))
                 }
@@ -164,10 +164,10 @@ private struct TagMergeSheet: View {
             .pickerStyle(.menu)
             .frame(maxWidth: .infinity, alignment: .leading)
         } actions: {
-            Button(Copy.cancel, role: .cancel) { dismiss() }
+            Button(Copy.Navigation.cancel, role: .cancel) { dismiss() }
                 .sheetSecondaryActionStyle()
                 .keyboardShortcut(.cancelAction)
-            Button(Copy.tagMergeConfirm, role: .destructive) {
+            Button(Copy.Library.tagMergeConfirm, role: .destructive) {
                 guard let destinationID,
                       let destination = destinations.first(where: { $0.id == destinationID }) else { return }
                 onMerge(destination)

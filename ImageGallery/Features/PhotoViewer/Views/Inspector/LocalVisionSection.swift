@@ -8,31 +8,31 @@ struct LocalVisionSection: View {
     @State private var failed = false
 
     var body: some View {
-        InspectorSection(title: Copy.visionTitle, divided: true) {
+        InspectorSection(title: Copy.LocalVision.visionTitle, divided: true) {
             if let result {
-                readout(Copy.visionScore, result.score.formatted(.number.precision(.fractionLength(3))))
+                readout(Copy.LocalVision.visionScore, result.score.formatted(.number.precision(.fractionLength(3))))
                     .accessibilityIdentifier("visionScore")
-                readout(Copy.visionEdge, percent(result.signals.edge))
-                readout(Copy.visionShadows, percent(result.signals.shadows))
-                readout(Copy.visionHighlights, percent(result.signals.highlights))
-                note(max(result.width, result.height) < 512 ? Copy.visionSmall : Copy.visionHint)
+                readout(Copy.LocalVision.visionEdge, percent(result.signals.edge))
+                readout(Copy.LocalVision.visionShadows, percent(result.signals.shadows))
+                readout(Copy.LocalVision.visionHighlights, percent(result.signals.highlights))
+                note(max(result.width, result.height) < 512 ? Copy.LocalVision.visionSmall : Copy.LocalVision.visionHint)
             } else if failed {
-                note(Copy.visionFailed)
+                note(Copy.LocalVision.visionFailed)
             } else {
-                note(request == nil ? Copy.visionPrivacy : Copy.visionRunning)
+                note(request == nil ? Copy.LocalVision.visionPrivacy : Copy.LocalVision.visionRunning)
             }
             if request != nil {
-                FormActionButton(Copy.cancel, emphasis: .secondary) { request = nil }
+                FormActionButton(Copy.Navigation.cancel, emphasis: .secondary) { request = nil }
                     .accessibilityIdentifier("visionCancel")
             } else {
                 if result == nil {
-                    FormActionButton(Copy.visionStart, emphasis: .secondary) {
+                    FormActionButton(Copy.LocalVision.visionStart, emphasis: .secondary) {
                         failed = false
                         request = UUID()
                     }
                     .accessibilityIdentifier("visionStart")
                 } else {
-                    FormActionButton(Copy.visionClear, emphasis: .secondary) {
+                    FormActionButton(Copy.LocalVision.visionClear, emphasis: .secondary) {
                         Task {
                             await cache.clear()
                             result = nil

@@ -39,7 +39,7 @@ import SwiftUI
             systemImage: IconNames.xmarkCircle
         ) {},
         secondaryAction: EmptyStateView.Action(
-            label: Copy.viewAll
+            label: Copy.Feedback.viewAll
         ) {}
     )
     .frame(width: SheetMetrics.standardWidth, height: SheetMetrics.standardHeight)

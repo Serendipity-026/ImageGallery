@@ -76,11 +76,11 @@ struct PhotosMainContentView: View {
         }
         .sheet(isPresented: $showingRename, onDismiss: { renameTarget = nil }) {
             AppTextEntryDialog(
-                title: Copy.renamePhotoTitle,
+                title: Copy.Navigation.renamePhotoTitle,
                 message: String(localized: "photoRenamePreservesExtension", defaultValue: "输入新名称，文件扩展名将保持不变。"),
-                placeholder: Copy.inspectorLabelFilename,
+                placeholder: Copy.Panel.inspectorLabelFilename,
                 text: $renameDraft,
-                actionTitle: Copy.rename
+                actionTitle: Copy.Navigation.rename
             ) {
                 if let photo = renameTarget, !model.grid.renamePhoto(photo, baseName: renameDraft) {
                     model.showToast(String(localized: "photoRenameInvalidOrExists", defaultValue: "名称无效、文件已存在或重命名失败"), type: .error)

@@ -29,12 +29,12 @@ enum ThumbnailDensity: String, CaseIterable, Identifiable {
     /// 本地化标签。
     var label: String {
         switch self {
-        case .extraSmall: return Copy.thumbnailDensityExtraSmall
-        case .small:      return Copy.thumbnailDensitySmall
-        case .medium:     return Copy.thumbnailDensityMedium
-        case .large:      return Copy.thumbnailDensityLarge
-        case .extraLarge: return Copy.thumbnailDensityExtraLarge
-        @unknown default: return Copy.thumbnailDensityMedium
+        case .extraSmall: return Copy.Models.thumbnailDensityExtraSmall
+        case .small:      return Copy.Models.thumbnailDensitySmall
+        case .medium:     return Copy.Models.thumbnailDensityMedium
+        case .large:      return Copy.Models.thumbnailDensityLarge
+        case .extraLarge: return Copy.Models.thumbnailDensityExtraLarge
+        @unknown default: return Copy.Models.thumbnailDensityMedium
         }
     }
 

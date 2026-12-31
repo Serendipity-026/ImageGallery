@@ -17,11 +17,11 @@ enum PersistentStoreBootstrap {
                 Logger.app.error("无法取得图库实例锁: \(String(describing: error), privacy: .private)")
                 let occupied = (error as? LibraryInstanceLock.LockError) == .inUse
                 let alert = NSAlert()
-                alert.messageText = occupied ? Copy.libraryInUseTitle : Copy.libraryLockFailedTitle
-                alert.informativeText = occupied ? Copy.libraryInUseMessage : Copy.libraryLockFailedMessage
+                alert.messageText = occupied ? Copy.Feedback.libraryInUseTitle : Copy.Feedback.libraryLockFailedTitle
+                alert.informativeText = occupied ? Copy.Feedback.libraryInUseMessage : Copy.Feedback.libraryLockFailedMessage
                 alert.alertStyle = .warning
-                alert.addButton(withTitle: Copy.storageRetry)
-                alert.addButton(withTitle: Copy.databaseInitQuit)
+                alert.addButton(withTitle: Copy.Feedback.storageRetry)
+                alert.addButton(withTitle: Copy.Feedback.databaseInitQuit)
                 guard alert.runModal() == .alertFirstButtonReturn else { terminate(after: error) }
             }
         }
@@ -51,11 +51,11 @@ enum PersistentStoreBootstrap {
             } catch {
                 Logger.app.error("Restore transaction could not complete: \(error.localizedDescription, privacy: .private)")
                 let alert = NSAlert()
-                alert.messageText = Copy.storeStartupFailedTitle
+                alert.messageText = Copy.Feedback.storeStartupFailedTitle
                 alert.informativeText = error.localizedDescription
                 alert.alertStyle = .critical
-                alert.addButton(withTitle: Copy.storageRetry)
-                alert.addButton(withTitle: Copy.databaseInitQuit)
+                alert.addButton(withTitle: Copy.Feedback.storageRetry)
+                alert.addButton(withTitle: Copy.Feedback.databaseInitQuit)
                 guard alert.runModal() == .alertFirstButtonReturn else {
                     terminate(after: error)
                 }
@@ -93,15 +93,15 @@ enum PersistentStoreBootstrap {
         storeURL: URL
     ) -> FailureAction {
         let alert = NSAlert()
-        alert.messageText = Copy.storeStartupFailedTitle
-        alert.informativeText = Copy.storeStartupFailedMessage(
+        alert.messageText = Copy.Feedback.storeStartupFailedTitle
+        alert.informativeText = Copy.Feedback.storeStartupFailedMessage(
             error: error.localizedDescription,
             path: storeURL.path
         )
         alert.alertStyle = .critical
-        alert.addButton(withTitle: Copy.revealInFinder)
-        alert.addButton(withTitle: Copy.storageRetry)
-        alert.addButton(withTitle: Copy.databaseInitQuit)
+        alert.addButton(withTitle: Copy.Navigation.revealInFinder)
+        alert.addButton(withTitle: Copy.Feedback.storageRetry)
+        alert.addButton(withTitle: Copy.Feedback.databaseInitQuit)
 
         switch alert.runModal() {
         case .alertFirstButtonReturn:

@@ -33,7 +33,7 @@ struct MediaPlaybackCanvas: View {
         ProgressView()
             .controlSize(.regular)
             .accessibilityLabel(Text(session.phase == .loading
-                ? Copy.a11yGridLoading
+                ? Copy.Accessibility.a11yGridLoading
                 : String(localized: "mediaPlaybackBuffering", defaultValue: "正在缓冲…")))
             .accessibilityIdentifier("mediaPlaybackLoading")
             .allowsHitTesting(false)
@@ -132,7 +132,7 @@ struct MediaPlaybackCanvas: View {
                 Button(String(localized: "mediaPlaybackRetry", defaultValue: "重试")) { retry() }
                     .sheetPrimaryActionStyle()
                     .focused($focusedButton, equals: .retry)
-                Button(Copy.openInDefaultApp, action: openExternally)
+                Button(Copy.Navigation.openInDefaultApp, action: openExternally)
                     .sheetSecondaryActionStyle()
                     .focused($focusedButton, equals: .external)
             }

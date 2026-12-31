@@ -48,7 +48,7 @@ extension GridViewModel {
         guard persistCaptureDateStates(edited, in: context) else { return false }
 
         undoManager.registerUndoOnlyResult(
-            description: Copy.undoEditCaptureDate(changedRecords.count),
+            description: Copy.Detail.undoEditCaptureDate(changedRecords.count),
             affectedPhotoIDs: Set(changedRecords.map(\.photoID)),
             undo: { [weak self] in
                 guard let self, let context = self.dependencies.state.library.modelContext() else { return false }

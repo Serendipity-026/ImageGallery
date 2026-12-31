@@ -37,7 +37,7 @@ struct PhotoBottomCounterView: View {
         .opacity(isVisible ? 1 : 0)
         .accessibilityHidden(!isVisible)
         .accessibilityLabel(
-            Copy.a11yViewerCurrentPosition(current: currentIndex + 1, total: total)
+            Copy.Accessibility.a11yViewerCurrentPosition(current: currentIndex + 1, total: total)
         )
         .animation(
             Animations.resolved(Animations.chromeVisibility, reduceMotion: reduceMotion),

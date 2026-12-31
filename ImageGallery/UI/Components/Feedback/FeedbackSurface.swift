@@ -67,7 +67,7 @@ struct FeedbackPlaceholder: View {
 
 struct FeedbackCloseButton: View {
     let identifier: String
-    var label = Copy.toastCloseHelp
+    var label = Copy.Navigation.toastCloseHelp
     let action: () -> Void
 
     var body: some View {

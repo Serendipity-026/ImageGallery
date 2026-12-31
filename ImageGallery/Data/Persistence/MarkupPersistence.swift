@@ -37,7 +37,7 @@ enum MarkupPersistence {
                 try context.save()
             }
             undoManager?.registerUndoOnly(
-                description: Copy.undoMarkup(1),
+                description: Copy.Feedback.undoMarkup(1),
                 affectedPhotoIDs: [photo.id],
                 undo: {
                     photo.markupData = oldData

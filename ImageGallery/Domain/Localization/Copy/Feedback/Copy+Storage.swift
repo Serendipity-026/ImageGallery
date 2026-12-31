@@ -7,7 +7,7 @@
 
 import Foundation
 
-extension Copy {
+extension Copy.Feedback {
     static let libraryInUseTitle = String(localized: "libraryInUseTitle", defaultValue: "图库正在使用中")
     static let libraryInUseMessage = String(localized: "libraryInUseMessage", defaultValue: "另一个 ImageGallery 进程正在使用此图库。请先退出另一个实例，再重试。当前图库未被修改。")
     static let libraryLockFailedTitle = String(localized: "libraryLockFailedTitle", defaultValue: "无法取得图库访问权限")

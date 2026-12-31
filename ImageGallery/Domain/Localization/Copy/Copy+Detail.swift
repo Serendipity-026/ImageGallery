@@ -11,7 +11,7 @@
 
 import Foundation
 
-extension Copy {
+extension Copy.Detail {
     static let adjustCaptureDate = String(localized: "adjustCaptureDate", defaultValue: "调整日期与时间…")
     static let captureDateEditorTitle = String(localized: "captureDateEditorTitle", defaultValue: "调整拍摄时间")
     static func captureDateEditorCount(_ count: Int) -> String {

@@ -29,24 +29,24 @@ enum SettingsCategory: String, CaseIterable, Identifiable, Hashable {
 
     var title: String {
         switch self {
-        case .general:    return Copy.settingsCategoryGeneral
-        case .library:    return Copy.settingsCategoryLibrary
-        case .viewing:    return Copy.settingsCategoryViewing
-        case .intelligence: return Copy.aiTitle
-        case .browser:    return Copy.settingsCategoryBrowser
-        @unknown default: return Copy.settingsCategoryGeneral
+        case .general:    return Copy.Settings.settingsCategoryGeneral
+        case .library:    return Copy.Import.settingsCategoryLibrary
+        case .viewing:    return Copy.Settings.settingsCategoryViewing
+        case .intelligence: return Copy.AI.aiTitle
+        case .browser:    return Copy.Import.settingsCategoryBrowser
+        @unknown default: return Copy.Settings.settingsCategoryGeneral
         }
     }
 
     /// Short description shown under the category title.
     var subtitle: String {
         switch self {
-        case .general:    return Copy.settingsCategoryGeneralSubtitle
-        case .library:    return Copy.settingsCategoryLibrarySubtitle
-        case .viewing:    return Copy.settingsCategoryViewingSubtitle
-        case .intelligence: return Copy.aiPrivacy
-        case .browser:    return Copy.settingsCategoryBrowserSubtitle
-        @unknown default: return Copy.settingsCategoryGeneralSubtitle
+        case .general:    return Copy.Import.settingsCategoryGeneralSubtitle
+        case .library:    return Copy.Import.settingsCategoryLibrarySubtitle
+        case .viewing:    return Copy.Settings.settingsCategoryViewingSubtitle
+        case .intelligence: return Copy.AI.aiPrivacy
+        case .browser:    return Copy.Import.settingsCategoryBrowserSubtitle
+        @unknown default: return Copy.Import.settingsCategoryGeneralSubtitle
         }
     }
 

@@ -19,7 +19,7 @@ struct ContentViewModelBatchTests {
     @Test func membershipDistinguishesPartialSelectionAndCompletesItFirst() {
         let states: [BatchPhotoInfoMembershipState] = [.none, .some, .all]
         #expect(states.map(\.nextMembership) == [true, true, false])
-        #expect(states.map(\.accessibilityValue) == [Copy.accessibilityUnselected, Copy.batchInfoMixedValue, Copy.accessibilitySelected])
+        #expect(states.map(\.accessibilityValue) == [Copy.Accessibility.accessibilityUnselected, Copy.Library.batchInfoMixedValue, Copy.Accessibility.accessibilitySelected])
         #expect(Set(states.map(\.symbolName)).count == 3)
     }
 
@@ -38,7 +38,7 @@ struct ContentViewModelBatchTests {
         model.grid.selection = .empty.settingAll(in: [first, second])
         model.grid.batchSetColorLabel("blue")
         #expect(model.undoManager.undoStack.last?.affectedPhotoIDs == [second.id])
-        #expect(model.toastQueue.first?.message == Copy.toastColorLabel(1, colorName: PhotoColorLabelPresentation.name(for: "blue")))
+        #expect(model.toastQueue.first?.message == Copy.Batch.toastColorLabel(1, colorName: PhotoColorLabelPresentation.name(for: "blue")))
         model.undoManager.undo()
         #expect(model.toastQueue.isEmpty)
         model.undoManager.redo()
@@ -47,13 +47,13 @@ struct ContentViewModelBatchTests {
         first.rating = 3
         model.grid.batchSetRating(3)
         #expect(model.undoManager.undoStack.last?.affectedPhotoIDs == [second.id])
-        #expect(model.toastQueue.first?.message == Copy.toastRated(1, rating: 3))
+        #expect(model.toastQueue.first?.message == Copy.Batch.toastRated(1, rating: 3))
         model.toastQueue.first?.undoAction?()
         #expect(first.rating == 3 && second.rating == 0)
         #expect(model.toastQueue.isEmpty)
         model.grid.batchSetColorLabel("red")
         #expect(first.colorLabel == "red" && second.colorLabel == "red")
-        #expect(model.toastQueue.first?.message == Copy.toastColorLabel(2, colorName: PhotoColorLabelPresentation.name(for: "red")))
+        #expect(model.toastQueue.first?.message == Copy.Batch.toastColorLabel(2, colorName: PhotoColorLabelPresentation.name(for: "red")))
         #expect(model.toastQueue.first?.coalescingKey == "batch.colorLabel")
         #expect(model.toastQueue.first?.undoAction != nil)
         model.undoManager.undo()
@@ -62,7 +62,7 @@ struct ContentViewModelBatchTests {
         #expect(first.colorLabel == "red" && second.colorLabel == "red")
         model.grid.batchSetColorLabel(nil)
         #expect(first.colorLabel == nil && second.colorLabel == nil)
-        #expect(model.toastQueue.first?.message == Copy.toastColorLabel(2, colorName: nil))
+        #expect(model.toastQueue.first?.message == Copy.Batch.toastColorLabel(2, colorName: nil))
         model.toastQueue = []
         model.grid.selection = model.grid.selection.selectingSingle(first.id)
         model.grid.batchSetColorLabel("green")
@@ -115,7 +115,7 @@ struct ContentViewModelBatchTests {
         try context.save()
         model.grid.batchMove(to: folder)
         #expect(model.undoManager.undoStack.last?.affectedPhotoIDs == [p2.id])
-        #expect(model.toastQueue.first?.message == Copy.toastMovedToFolder(1, folderName: folder.name))
+        #expect(model.toastQueue.first?.message == Copy.Batch.toastMovedToFolder(1, folderName: folder.name))
         model.grid.batchMove(to: folder)
         #expect(model.undoManager.undoStack.count == 1)
         model.undoManager.undo()
@@ -225,8 +225,8 @@ struct ContentViewModelBatchTests {
         #expect(model.toastQueue.first?.undoAction != nil)
         model.grid.batchSetRating(0)
         #expect(p1.rating == 0 && p2.rating == 0)
-        #expect(model.toastQueue.first?.message == Copy.toastRated(2, rating: 0))
-        #expect(Copy.undoRate(0) != Copy.undoRate(1))
+        #expect(model.toastQueue.first?.message == Copy.Batch.toastRated(2, rating: 0))
+        #expect(Copy.Batch.undoRate(0) != Copy.Batch.undoRate(1))
         model.undoManager.undo()
         #expect(p1.rating == 4 && p2.rating == 4)
     }
@@ -801,10 +801,10 @@ struct ContentViewModelBatchTests {
         )
 
         #expect(summary.rating == nil)
-        #expect(summary.ratingText == Copy.batchInfoMixedValue)
+        #expect(summary.ratingText == Copy.Library.batchInfoMixedValue)
         #expect(summary.colorLabel == .mixed)
         #expect(summary.captureDate == nil)
-        #expect(summary.dimensionsText == Copy.batchInfoMixedValue)
+        #expect(summary.dimensionsText == Copy.Library.batchInfoMixedValue)
         #expect(summary.tagState(for: tag) == .some)
         #expect(summary.albumState(for: album) == .some)
         p2.colorLabel = "red"
@@ -837,7 +837,7 @@ struct ContentViewModelBatchTests {
 
         let visual = BatchPhotoInfoSummary(photos: [image, video], metadataByPhotoID: [:], albumIDsByPhotoID: [:])
         #expect(visual.showsDimensions)
-        #expect(visual.dimensionsText == Copy.imageDimensions(width: 100, height: 100))
+        #expect(visual.dimensionsText == Copy.Panel.imageDimensions(width: 100, height: 100))
 
         let pending = Photo(filename: "pending.mp4", fileURL: URL(fileURLWithPath: "/tmp/pending.mp4"), fileSize: 1, width: 0, height: 0)
         let incomplete = BatchPhotoInfoSummary(photos: [image, pending], metadataByPhotoID: [:], albumIDsByPhotoID: [:])
@@ -873,7 +873,7 @@ struct ContentViewModelBatchTests {
 
         #expect(model.grid.batchSetTagMembership(tag, shouldContain: true))
         #expect(model.undoManager.undoStack.last?.affectedPhotoIDs == [p2.id])
-        #expect(model.toastQueue.first?.message == Copy.toastTagMembership(1, tagName: tag.name, isAdded: true))
+        #expect(model.toastQueue.first?.message == Copy.Batch.toastTagMembership(1, tagName: tag.name, isAdded: true))
         #expect(p1.tags.contains(where: { $0.id == tag.id }))
         #expect(p2.tags.contains(where: { $0.id == tag.id }))
 

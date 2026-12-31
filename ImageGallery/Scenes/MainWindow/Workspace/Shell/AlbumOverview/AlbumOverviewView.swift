@@ -58,15 +58,15 @@ struct AlbumOverviewView: View {
                     EmptyStateView(
                         icon: "rectangle.stack",
                         title: !isSearching
-                            ? Copy.albumOverviewEmptyTitle
-                            : Copy.emptyNoMatchSearch,
+                            ? Copy.Library.albumOverviewEmptyTitle
+                            : Copy.Feedback.emptyNoMatchSearch,
                         subtitle: !isSearching
-                            ? Copy.albumOverviewEmptyMessage
-                            : Copy.hintSearchOther,
+                            ? Copy.Library.albumOverviewEmptyMessage
+                            : Copy.Feedback.hintSearchOther,
 
                         primaryAction: !isSearching
-                            ? .init(label: Copy.newAlbum, systemImage: "plus", onTap: onCreateAlbum)
-                            : .init(label: Copy.clearSearch, systemImage: IconNames.xmarkCircle, onTap: onClearSearch)
+                            ? .init(label: Copy.Navigation.newAlbum, systemImage: "plus", onTap: onCreateAlbum)
+                            : .init(label: Copy.Feedback.clearSearch, systemImage: IconNames.xmarkCircle, onTap: onClearSearch)
                     )
                     .frame(
                         maxWidth: .infinity,
@@ -204,7 +204,7 @@ struct AlbumOverviewView: View {
             Button {
                 onRenameAlbum(album)
             } label: {
-                Label(Copy.renameAlbum, systemImage: "pencil")
+                Label(Copy.Navigation.renameAlbum, systemImage: "pencil")
             }
 
             Button {
@@ -212,13 +212,13 @@ struct AlbumOverviewView: View {
             } label: {
                 Label(
                     isPinned
-                        ? Copy.albumUnpin
-                        : Copy.albumPin,
+                        ? Copy.Library.albumUnpin
+                        : Copy.Library.albumPin,
                     systemImage: isPinned ? "pin.slash" : "pin"
                 )
             }
             Menu {
-                Button(Copy.albumFolderNone) {
+                Button(Copy.Library.albumFolderNone) {
                     updateFolderState { $0.assign(albumID: album.id, to: nil) }
                 }
                 Divider()
@@ -228,13 +228,13 @@ struct AlbumOverviewView: View {
                     }
                 }
             } label: {
-                Label(Copy.albumMoveToFolder, systemImage: "folder")
+                Label(Copy.Library.albumMoveToFolder, systemImage: "folder")
             }
             if settings.albumCoverPhotoIDs[album.id.uuidString] != nil {
                 Button {
                     settings.albumCoverPhotoIDs.removeValue(forKey: album.id.uuidString)
                 } label: {
-                    Label(Copy.albumResetCover, systemImage: "arrow.counterclockwise")
+                    Label(Copy.Library.albumResetCover, systemImage: "arrow.counterclockwise")
                 }
             }
         }
@@ -279,7 +279,7 @@ struct AlbumOverviewView: View {
             Logger.swiftData.error(
                 "Album order save failed: \(error.localizedDescription, privacy: .private)"
             )
-            return Copy.folderOperationFailed(.reorder, error.localizedDescription)
+            return Copy.Action.folderOperationFailed(.reorder, error.localizedDescription)
         }
     }
 

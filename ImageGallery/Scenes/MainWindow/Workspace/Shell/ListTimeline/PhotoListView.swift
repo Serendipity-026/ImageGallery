@@ -94,17 +94,17 @@ struct PhotoListView: View {
                 .photoContextMenu(photo, actions: contextMenuActions, onOpen: onDoubleTap)
                 .simultaneousGesture(singleSelectionTap(photo))
                 .accessibilityLabel(
-                    Copy.accessibilityPhotoLabel(
+                    Copy.Accessibility.accessibilityPhotoLabel(
                         photo.filename,
                         rating: photo.rating,
                         selected: selection.contains(photo.id)
                     ) + "，" + PhotoColorLabelPresentation.name(for: photo.colorLabel)
                 )
-                .accessibilityHint(Copy.a11yOpenPhotoHint)
+                .accessibilityHint(Copy.Accessibility.a11yOpenPhotoHint)
             }
             .width(min: LayoutMetrics.tableNameColumnMin, ideal: LayoutMetrics.tableNameColumnIdeal)
 
-            TableColumn(Copy.tableColumnSize) { photo in
+            TableColumn(Copy.Action.tableColumnSize) { photo in
                 Text(FileSizeFormatter.format(photo.fileSize))
                     .font(Typography.tableMetadata)
                     .lineLimit(1)
@@ -129,7 +129,7 @@ struct PhotoListView: View {
             }
             .width(LayoutMetrics.tableDateColumn)
 
-            TableColumn(Copy.tableColumnRating) { photo in
+            TableColumn(Copy.Action.tableColumnRating) { photo in
                 let selectedInk = selectionForeground(photo)
                 let scope = contextMenuActions.scope(for: photo)
                 HStack(spacing: 0) {
@@ -203,8 +203,8 @@ struct PhotoListView: View {
         .scrollPosition(id: $scrollAnchorPhotoID, anchor: .top)
         .focused($isTableFocused)
         .accessibilityElement(children: .contain)
-        .accessibilityLabel(Copy.a11yPhotoList)
-        .accessibilityValue(Copy.a11yGridPhotoCount(photos.count))
+        .accessibilityLabel(Copy.Accessibility.a11yPhotoList)
+        .accessibilityValue(Copy.Accessibility.a11yGridPhotoCount(photos.count))
         .onKeyPress(keys: [.return]) { keyPress in
             openSelectedPhoto(for: keyPress)
         }

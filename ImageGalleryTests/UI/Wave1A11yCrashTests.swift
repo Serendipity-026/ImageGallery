@@ -3,7 +3,7 @@
 //  ImageGalleryTests
 //
 //  V6.64.1 + V6.64.2: A11y + Crash Reporter 单元测试
-//  - Copy.a11yShortcutPrefix / a11yActionOnSelectedHint 锁定
+//  - Copy.Settings.a11yShortcutPrefix / a11yActionOnSelectedHint 锁定
 //  - AppVersion.shortString 锁定
 //  - CrashReporter.logDirectory 路径正确
 //  - SettingsLinks 真 URL (非 placeholder)
@@ -19,18 +19,18 @@ struct Wave1A11yCrashTests {
 
     @Test func a11yShortcutPrefixIsLocked() {
         // 锁定 VoiceOver help 前缀 "快捷键"——防未来改动破坏 toolbar a11y
-        #expect(Copy.a11yShortcutPrefix == "快捷键")
+        #expect(Copy.Settings.a11yShortcutPrefix == "快捷键")
     }
 
     @Test func a11yActionOnSelectedHintIncludesCount() {
-        #expect(Copy.a11yActionOnSelectedHint(5) == "对 5 项素材执行操作")
+        #expect(Copy.Settings.a11yActionOnSelectedHint(5) == "对 5 项素材执行操作")
     }
 
-    // MARK: - Copy.helpRevealCrashLogs (V6.64.2)
+    // MARK: - Copy.Settings.helpRevealCrashLogs (V6.64.2)
 
     @Test func helpRevealCrashLogsIsLocked() {
-        #expect(Copy.helpRevealCrashLogs.contains("Finder"))
-        #expect(Copy.helpRevealCrashLogs.contains("崩溃") || Copy.helpRevealCrashLogs.contains("日志"))
+        #expect(Copy.Settings.helpRevealCrashLogs.contains("Finder"))
+        #expect(Copy.Settings.helpRevealCrashLogs.contains("崩溃") || Copy.Settings.helpRevealCrashLogs.contains("日志"))
     }
 
     // MARK: - AppVersion.shortString (V6.64.2)

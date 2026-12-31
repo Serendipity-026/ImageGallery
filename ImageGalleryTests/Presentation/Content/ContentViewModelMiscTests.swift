@@ -182,10 +182,10 @@ struct ContentViewModelMiscTests {
 
         model.checkStorage()
         // verifyStorage 检查 Application Support 目录——dev 环境通常 true
-        // 失败时是 storageErrorMessage 赋值给 Copy.storageError
-        // 测只验 "如果有 error, 它是 Copy.storageError 字符串"
+        // 失败时是 storageErrorMessage 赋值给 Copy.Action.storageError
+        // 测只验 "如果有 error, 它是 Copy.Action.storageError 字符串"
         if let err = model.storageErrorMessage {
-            #expect(err == Copy.storageError)
+            #expect(err == Copy.Action.storageError)
         }
     }
 

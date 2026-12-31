@@ -10,13 +10,13 @@ extension GridViewModel {
             .filter { LibraryMediaKind.candidate(for: $0.fileURL) == .image }
             .map(\.id)
         guard !ids.isEmpty else {
-            dependencies.actions.enqueueToast(Copy.toastSelectRotateFirst, .info, .normal, nil)
+            dependencies.actions.enqueueToast(Copy.Library.toastSelectRotateFirst, .info, .normal, nil)
             return
         }
         guard let context = dependencies.state.library.modelContext(),
               let storage = dependencies.services.photoStorage else { return }
         if ids.count >= 10 {
-            dependencies.actions.enqueueToast(Copy.toastRotatingProgress(ids.count), .info, .short, nil)
+            dependencies.actions.enqueueToast(Copy.Library.toastRotatingProgress(ids.count), .info, .short, nil)
         }
         rotationCoordinator.enqueue(
             photoIDs: ids, clockwise: clockwise, context: context, undoManager: undoManager,
@@ -31,14 +31,14 @@ extension GridViewModel {
                 let failed = outcome.requestedCount - succeeded
                 let undo = succeeded > 0 ? self.undoManager.undoActionForCurrentEntry() : nil
                 self.dependencies.actions.enqueueToast(
-                    failed == 0 ? Copy.toastRotated(succeeded) : Copy.toastRotationIncomplete(succeeded, failed: failed),
+                    failed == 0 ? Copy.Library.toastRotated(succeeded) : Copy.Library.toastRotationIncomplete(succeeded, failed: failed),
                     failed == 0 ? .success : .warning,
                     failed == 0 ? .normal : .long,
                     undo
                 )
             },
             didFailVersionSwitch: { [weak self] in
-                self?.dependencies.actions.enqueueToast(Copy.toastRotationHistoryFailed, .warning, .long, nil)
+                self?.dependencies.actions.enqueueToast(Copy.Library.toastRotationHistoryFailed, .warning, .long, nil)
             }
         )
     }

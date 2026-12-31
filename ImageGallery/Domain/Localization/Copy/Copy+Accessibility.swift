@@ -7,7 +7,7 @@
 
 import Foundation
 
-extension Copy {
+extension Copy.Accessibility {
     // MARK: - VoiceOver / a11y 标签
     static let accessibilitySelected = String(localized: "accessibilitySelected", defaultValue: "已选中")
     static let accessibilityUnselected = String(localized: "accessibilityUnselected", defaultValue: "未选中")

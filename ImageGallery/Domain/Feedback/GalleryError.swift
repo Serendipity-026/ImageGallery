@@ -44,32 +44,32 @@ enum GalleryError: AppError {
     var userMessage: String {
         switch self {
         case .markupSaveFailed:
-            return Copy.markupSaveFailed
+            return Copy.Feedback.markupSaveFailed
         case .recycleBinFailed(let operation, let underlying):
-            return Copy.recycleBinFailure(operation, reason: underlying.localizedDescription)
+            return Copy.Action.recycleBinFailure(operation, reason: underlying.localizedDescription)
         case .batchRenameFailed(let underlying):
-            return Copy.batchRenameFailure(underlying.localizedDescription)
+            return Copy.Action.batchRenameFailure(underlying.localizedDescription)
         case .storageUnavailable:
-            return Copy.storageError
+            return Copy.Action.storageError
         case .importFailed(let filename):
-            return Copy.importFailed(filename)
+            return Copy.Action.importFailed(filename)
         case .importLocationUnavailable(let reason):
-            return Copy.importLocationUnavailable(reason)
+            return Copy.Import.importLocationUnavailable(reason)
         case .exportFailed(let filename):
-            return Copy.exportFailed(filename)
+            return Copy.Action.exportFailed(filename)
         case .externalMediaOpenFailed(let filename):
             return String(format: String(localized: "externalMediaOpenFailed", defaultValue: "无法打开“%@”。请检查文件是否存在以及是否安装了可打开它的应用。"), filename)
         case .folderOperationFailed(let operation, let underlying):
-            return Copy.folderOperationFailed(operation, underlying.localizedDescription)
+            return Copy.Action.folderOperationFailed(operation, underlying.localizedDescription)
         case .tagOperationFailed(let operation, let underlying):
-            return Copy.tagOperationFailed(operation, underlying.localizedDescription)
+            return Copy.Action.tagOperationFailed(operation, underlying.localizedDescription)
         case .smartFolderOperationFailed(let operation, let underlying):
-            return Copy.smartFolderOperationFailed(operation, underlying.localizedDescription)
+            return Copy.Action.smartFolderOperationFailed(operation, underlying.localizedDescription)
         case .photoMetadataUpdateFailed(let operation, let underlying):
-            return Copy.photoMetadataUpdateFailed(operation, underlying.localizedDescription)
+            return Copy.Action.photoMetadataUpdateFailed(operation, underlying.localizedDescription)
         case .photoFolderMoveFailed(let operation, let folderName, let underlying):
-            return Copy.photoFolderMoveFailed(operation, folderName, underlying.localizedDescription)
-        @unknown default: return Copy.storageError
+            return Copy.Action.photoFolderMoveFailed(operation, folderName, underlying.localizedDescription)
+        @unknown default: return Copy.Action.storageError
         }
     }
 

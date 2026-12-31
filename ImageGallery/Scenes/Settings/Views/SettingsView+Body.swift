@@ -122,33 +122,33 @@ enum SettingsResetScope: Hashable {
 
     var confirmationTitle: String {
         switch self {
-        case .all: Copy.settingsResetConfirmTitle
-        case .viewing: Copy.settingsResetViewingConfirmTitle
-        case .library: Copy.settingsResetLibraryConfirmTitle
+        case .all: Copy.Feedback.settingsResetConfirmTitle
+        case .viewing: Copy.Feedback.settingsResetViewingConfirmTitle
+        case .library: Copy.Feedback.settingsResetLibraryConfirmTitle
         }
     }
 
     var confirmationMessage: String {
         switch self {
-        case .all: Copy.settingsResetConfirmMessage
-        case .viewing: Copy.settingsResetViewingConfirmMessage
-        case .library: Copy.settingsResetLibraryConfirmMessage
+        case .all: Copy.Feedback.settingsResetConfirmMessage
+        case .viewing: Copy.Feedback.settingsResetViewingConfirmMessage
+        case .library: Copy.Feedback.settingsResetLibraryConfirmMessage
         }
     }
 
     var actionTitle: String {
         switch self {
-        case .all: Copy.settingsResetConfirmAction
-        case .viewing: Copy.settingsResetViewingAction
-        case .library: Copy.settingsResetLibraryAction
+        case .all: Copy.Feedback.settingsResetConfirmAction
+        case .viewing: Copy.Feedback.settingsResetViewingAction
+        case .library: Copy.Feedback.settingsResetLibraryAction
         }
     }
 
     var completionMessage: String {
         switch self {
-        case .all: Copy.settingsResetAllComplete
-        case .viewing: Copy.settingsResetViewingComplete
-        case .library: Copy.settingsResetLibraryComplete
+        case .all: Copy.Feedback.settingsResetAllComplete
+        case .viewing: Copy.Feedback.settingsResetViewingComplete
+        case .library: Copy.Feedback.settingsResetLibraryComplete
         }
     }
 }

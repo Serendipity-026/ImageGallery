@@ -39,14 +39,14 @@ struct NativePhotoCellAccessibilityTests {
 
         #expect(metadata.label == "IMG_501.jpg")
         #expect(metadata.isSelected)
-        #expect(metadata.value.contains(Copy.accessibilitySelected))
-        #expect(metadata.value.contains(Copy.ratingStars(5)))
+        #expect(metadata.value.contains(Copy.Accessibility.accessibilitySelected))
+        #expect(metadata.value.contains(Copy.Navigation.ratingStars(5)))
         #expect(metadata.value.contains(PhotoColorLabelPresentation.name(for: "red")))
-        #expect(metadata.value.contains(Copy.a11yPhotoKeyboardFocused))
-        #expect(metadata.value.contains(Copy.a11yPhotoUnavailable))
+        #expect(metadata.value.contains(Copy.Accessibility.a11yPhotoKeyboardFocused))
+        #expect(metadata.value.contains(Copy.Accessibility.a11yPhotoUnavailable))
         #expect(metadata.help.contains("4032 × 3024"))
-        #expect(metadata.help.contains(Copy.a11yPhotoUnavailable))
-        #expect(metadata.help.contains(Copy.a11yThumbnailCellHint))
+        #expect(metadata.help.contains(Copy.Accessibility.a11yPhotoUnavailable))
+        #expect(metadata.help.contains(Copy.Accessibility.a11yThumbnailCellHint))
     }
 
     @Test func mediaHintsMatchOpenActionWithoutImageDimensions() {
@@ -100,14 +100,14 @@ struct NativePhotoCellAccessibilityTests {
         )
 
         #expect(item.accessibilityLabel == photo.filename)
-        #expect((item.accessibilityValue as? String)?.contains(Copy.accessibilityUnselected) == true)
+        #expect((item.accessibilityValue as? String)?.contains(Copy.Accessibility.accessibilityUnselected) == true)
         #expect(!item.isAccessibilitySelected)
 
         item.isSelected = true
         item.setKeyboardFocused(true)
         #expect(item.isAccessibilitySelected)
-        #expect((item.accessibilityValue as? String)?.contains(Copy.accessibilitySelected) == true)
-        #expect((item.accessibilityValue as? String)?.contains(Copy.a11yPhotoKeyboardFocused) == true)
+        #expect((item.accessibilityValue as? String)?.contains(Copy.Accessibility.accessibilitySelected) == true)
+        #expect((item.accessibilityValue as? String)?.contains(Copy.Accessibility.a11yPhotoKeyboardFocused) == true)
         #expect(item.accessibilityPerformPress())
         #expect(openedPhotoID == photo.id)
     }

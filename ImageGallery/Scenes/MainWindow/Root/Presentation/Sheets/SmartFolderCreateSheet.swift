@@ -45,10 +45,10 @@ struct SmartFolderCreateSheet: View {
     private var filterSummaryParts: [String] {
         let f = initialFilter
         var parts: [String] = []
-        if !f.folders.isEmpty { parts.append(Copy.smartFolderFolderCount(f.folders.count)) }
-        if !f.tags.isEmpty { parts.append(Copy.smartFolderTagCount(f.tags.count)) }
+        if !f.folders.isEmpty { parts.append(Copy.Navigation.smartFolderFolderCount(f.folders.count)) }
+        if !f.tags.isEmpty { parts.append(Copy.Navigation.smartFolderTagCount(f.tags.count)) }
         if f.tags.count > 1 && f.tagMatchMode == .all { parts.append(String(localized: "filterTagModeAll", defaultValue: "标签：全部匹配")) }
-        if f.minRating > 0 { parts.append(Copy.smartFolderMinRating(f.minRating)) }
+        if f.minRating > 0 { parts.append(Copy.Navigation.smartFolderMinRating(f.minRating)) }
         if f.unratedOnly { parts.append(String(localized: "filterUnrated", defaultValue: "未评分")) }
         if !f.mediaKinds.isEmpty { parts.append(LibraryMediaKind.allCases.filter { f.mediaKinds.contains($0) }.map(\.sidebarTitle).joined(separator: "、")) }
         if !f.colorLabels.isEmpty { parts.append(PhotoColorLabelPresentation.labels.filter { f.colorLabels.contains($0.value ?? "none") }.map(\.name).joined(separator: "、")) }
@@ -61,7 +61,7 @@ struct SmartFolderCreateSheet: View {
     // MARK: - Body
 
     var body: some View {
-        AppFormDialog(title: Copy.smartFolderSheetTitle, width: 480, height: 400) {
+        AppFormDialog(title: Copy.Navigation.smartFolderSheetTitle, width: 480, height: 400) {
             HStack(spacing: Spacing.md) {
                 Image(systemName: selectedIcon.rawValue)
                     .font(Typography.sectionIcon)
@@ -71,14 +71,14 @@ struct SmartFolderCreateSheet: View {
                         RoundedRectangle(cornerRadius: Radius.sheet, style: .continuous)
                             .fill(Surface.selected(for: colorScheme))
                     )
-                TextField(formPrompt: Copy.smartFolderNamePlaceholder, text: $name)
+                TextField(formPrompt: Copy.Navigation.smartFolderNamePlaceholder, text: $name)
                     .formField()
                     .accessibilityIdentifier("smartFolderName")
                     .onSubmit { saveIfValid() }
             }
 
             VStack(alignment: .leading, spacing: Spacing.xsPlus) {
-                Text(Copy.smartFolderIconSection)
+                Text(Copy.Navigation.smartFolderIconSection)
                     .font(Typography.subheadline)
                     .foregroundStyle(Surface.textSecondary)
                 LazyVGrid(columns: columns, spacing: Spacing.md) {
@@ -93,31 +93,31 @@ struct SmartFolderCreateSheet: View {
             }
 
             VStack(alignment: .leading, spacing: Spacing.xs) {
-                Text(Copy.smartFolderFilterSection)
+                Text(Copy.Navigation.smartFolderFilterSection)
                     .font(Typography.subheadline)
                     .foregroundStyle(Surface.textSecondary)
                 if initialFilter.isActive {
                     Text(filterSummaryParts.joined(separator: " · "))
                         .font(Typography.callout)
                 } else {
-                    Text(Copy.smartFolderEmptyFilterHint)
+                    Text(Copy.Navigation.smartFolderEmptyFilterHint)
                         .font(Typography.caption)
                         .foregroundStyle(Surface.textSecondary)
                 }
             }
             .sectionDivider(visible: true, stackSpacing: Spacing.lg, gap: Spacing.xxl)
         } actions: {
-            Button(Copy.cancel, role: .cancel) { dismiss() }
+            Button(Copy.Navigation.cancel, role: .cancel) { dismiss() }
                 .sheetSecondaryActionStyle()
                 .keyboardShortcut(.cancelAction)
-            Button(Copy.create) { saveIfValid() }
+            Button(Copy.Navigation.create) { saveIfValid() }
                 .sheetPrimaryActionStyle()
                 .keyboardShortcut(.defaultAction)
                 .disabled(!isValid)
                 .accessibilityIdentifier("smartFolderCreate")
         }
         .accessibilityElement(children: .contain)
-        .accessibilityLabel(Copy.a11yCreateSmartFolder)
+        .accessibilityLabel(Copy.Accessibility.a11yCreateSmartFolder)
     }
 
     private func saveIfValid() {

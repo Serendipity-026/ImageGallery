@@ -21,19 +21,19 @@ struct RecycleBinToolbar: CustomizableToolbarContent {
             PhotosToolbarGroupItem(id: "recycleBin.selection") {
                 PhotosToolbarCluster {
                     Button(action: actions.restoreSelected) {
-                        Label(Copy.restoreSelected, systemImage: IconNames.arrowUturnBackward)
+                        Label(Copy.Navigation.restoreSelected, systemImage: IconNames.arrowUturnBackward)
                             .photosToolbarSymbol()
                     }
                     .photosToolbarButtonControl()
-                    .help(Copy.restoreSelected)
+                    .help(Copy.Navigation.restoreSelected)
                     .accessibilityIdentifier("recycleBinToolbarRestore")
 
                     Button(role: .destructive, action: actions.requestPermanentDeleteSelected) {
-                        Label(Copy.permanentlyDeleteSelected, systemImage: IconNames.trashFill)
+                        Label(Copy.Navigation.permanentlyDeleteSelected, systemImage: IconNames.trashFill)
                             .photosToolbarSymbol()
                     }
                     .photosToolbarButtonControl()
-                    .help(Copy.permanentlyDeleteSelected)
+                    .help(Copy.Navigation.permanentlyDeleteSelected)
                     .accessibilityIdentifier("recycleBinToolbarDelete")
                 }
             }
@@ -43,11 +43,11 @@ struct RecycleBinToolbar: CustomizableToolbarContent {
             PhotosToolbarGroupItem(id: "recycleBin.empty") {
                 PhotosToolbarCluster {
                     Button(role: .destructive, action: actions.requestEmptyTrash) {
-                        Label(Copy.emptyRecycleBinAction, systemImage: IconNames.trashSlash)
+                        Label(Copy.Navigation.emptyRecycleBinAction, systemImage: IconNames.trashSlash)
                             .photosToolbarSymbol()
                     }
                     .photosToolbarButtonControl()
-                    .help(Copy.emptyRecycleBinAction)
+                    .help(Copy.Navigation.emptyRecycleBinAction)
                     .accessibilityIdentifier("recycleBinToolbarEmpty")
                 }
             }

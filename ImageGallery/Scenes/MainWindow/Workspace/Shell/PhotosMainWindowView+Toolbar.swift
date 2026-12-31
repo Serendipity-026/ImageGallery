@@ -24,12 +24,12 @@ extension PhotosMainWindowView {
             Button {
                 showingSearch.toggle()
             } label: {
-                Label(Copy.search, systemImage: "magnifyingglass").photosToolbarSymbol()
+                Label(Copy.Navigation.search, systemImage: "magnifyingglass").photosToolbarSymbol()
             }
             .photosToolbarButtonControl(isActive: showingSearch)
             .activeToolMark(showingSearch)
             .accessibilityAddTraits(showingSearch ? .isSelected : [])
-            .help(Copy.search).accessibilityLabel(Copy.search)
+            .help(Copy.Navigation.search).accessibilityLabel(Copy.Navigation.search)
             .accessibilityIdentifier("libraryToolbarSearchButton")
 
         }
@@ -183,18 +183,18 @@ extension PhotosMainWindowView {
         PhotosToolbarGroupItem(id: "library.primaryActions") {
             PhotosToolbarCluster {
                 Button(action: { model.importVM.startImport() }) {
-                    Label(Copy.toolbarImport, systemImage: IconNames.squareAndArrowDown).photosToolbarSymbol()
+                    Label(Copy.Navigation.toolbarImport, systemImage: IconNames.squareAndArrowDown).photosToolbarSymbol()
                 }
                 .photosToolbarButtonControl()
-                .help(Copy.toolbarImport).accessibilityLabel(Copy.toolbarImport)
+                .help(Copy.Navigation.toolbarImport).accessibilityLabel(Copy.Navigation.toolbarImport)
                 .accessibilityIdentifier("libraryToolbarImport")
 
                 Button(action: { model.grid.batchExport() }) {
-                    Label(Copy.toolbarExport, systemImage: IconNames.squareAndArrowUp).photosToolbarSymbol()
+                    Label(Copy.Navigation.toolbarExport, systemImage: IconNames.squareAndArrowUp).photosToolbarSymbol()
                 }
                 .photosToolbarButtonControl()
                 .disabled(model.grid.selectedPhotosInVisible.isEmpty)
-                .help(Copy.toolbarExport).accessibilityLabel(Copy.toolbarExport)
+                .help(Copy.Navigation.toolbarExport).accessibilityLabel(Copy.Navigation.toolbarExport)
                 .accessibilityIdentifier("libraryToolbarExport")
 
                 // 导入/导出是文件操作，删除/通知是对象与消息操作：
@@ -265,11 +265,11 @@ extension PhotosMainWindowView {
                     model.grid.newTagName = ""
                     model.grid.showingNewTagAlert = true
                 } label: {
-                    Label(Copy.newTag, systemImage: "plus").photosToolbarSymbol()
+                    Label(Copy.Navigation.newTag, systemImage: "plus").photosToolbarSymbol()
                 }
                 .photosToolbarButtonControl()
-                .help(Copy.newTag)
-                .accessibilityLabel(Copy.newTag)
+                .help(Copy.Navigation.newTag)
+                .accessibilityLabel(Copy.Navigation.newTag)
                 .accessibilityIdentifier("tagOverviewCreate")
             }
         }
@@ -285,7 +285,7 @@ extension PhotosMainWindowView {
         PhotosToolbarGroupItem(id: "workspace.albumActions") {
             PhotosToolbarCluster {
                 Menu {
-                    Picker(Copy.sort, selection: sort) {
+                    Picker(Copy.Navigation.sort, selection: sort) {
                         ForEach(AlbumSortMode.allCases) { mode in
                             Text(mode.title).tag(mode)
                         }
@@ -293,20 +293,20 @@ extension PhotosMainWindowView {
                     .pickerStyle(.inline)
                     .labelsHidden()
                 } label: {
-                    Label(Copy.sort, systemImage: "arrow.up.arrow.down").photosToolbarSymbol()
+                    Label(Copy.Navigation.sort, systemImage: "arrow.up.arrow.down").photosToolbarSymbol()
                 }
                 .photosToolbarMenuControl(isActive: sort.wrappedValue != .manual)
-                .help(Copy.sort).accessibilityLabel(Copy.sort)
+                .help(Copy.Navigation.sort).accessibilityLabel(Copy.Navigation.sort)
                 .accessibilityValue(sort.wrappedValue.title)
                 .accessibilityIdentifier("albumOverviewSort")
 
                 Button {
                     model.grid.beginProjectCreation()
                 } label: {
-                    Label(Copy.newAlbum, systemImage: "plus").photosToolbarSymbol()
+                    Label(Copy.Navigation.newAlbum, systemImage: "plus").photosToolbarSymbol()
                 }
                 .photosToolbarButtonControl()
-                .help(Copy.newAlbum).accessibilityLabel(Copy.newAlbum)
+                .help(Copy.Navigation.newAlbum).accessibilityLabel(Copy.Navigation.newAlbum)
                 .accessibilityIdentifier("albumOverviewCreate")
 
                 Menu {
@@ -315,21 +315,21 @@ extension PhotosMainWindowView {
                         Button {
                             workspaceToolbarState.isManualOrderEditorPresented = true
                         } label: {
-                            Label(Copy.albumAdjustOrder, systemImage: "arrow.up.arrow.down")
+                            Label(Copy.Library.albumAdjustOrder, systemImage: "arrow.up.arrow.down")
                         }
                         .accessibilityIdentifier("albumOverviewAdjustOrder")
                     }
                     Button {
                         workspaceToolbarState.isFolderManagerPresented = true
                     } label: {
-                        Label(Copy.albumFolderManage, systemImage: "folder.badge.gearshape")
+                        Label(Copy.Library.albumFolderManage, systemImage: "folder.badge.gearshape")
                     }
                     .accessibilityIdentifier("albumOverviewManageFolders")
                 } label: {
-                    Label(Copy.toolbarMoreLabel, systemImage: "ellipsis").photosToolbarSymbol()
+                    Label(Copy.Accessibility.toolbarMoreLabel, systemImage: "ellipsis").photosToolbarSymbol()
                 }
                 .photosToolbarMenuControl()
-                .help(Copy.toolbarMoreLabel).accessibilityLabel(Copy.toolbarMoreLabel)
+                .help(Copy.Accessibility.toolbarMoreLabel).accessibilityLabel(Copy.Accessibility.toolbarMoreLabel)
                 .accessibilityIdentifier("albumOverviewMoreActions")
             }
         }
@@ -341,7 +341,7 @@ extension PhotosMainWindowView {
         if !groups.isEmpty {
             ToolbarItem(id: "workspace.duplicates", placement: .primaryAction) {
                 if model.grid.duplicateCleanupInFlight {
-                    Button(Copy.cancel) {
+                    Button(Copy.Navigation.cancel) {
                         workspaceToolbarState.duplicateCleanupTask?.cancel()
                     }
                     .photosToolbarTextControl()

@@ -7,7 +7,7 @@
 
 import Foundation
 
-extension Copy {
+extension Copy.Navigation {
     // MARK: - 排序
     /// 7 个 label (含方向箭头) —— SortOption.label
     static let sortImportedDesc = String(localized: "sortImportedDesc", defaultValue: "拍摄时间 ↓")

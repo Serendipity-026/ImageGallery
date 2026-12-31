@@ -8,7 +8,7 @@
 
 import Foundation
 
-extension Copy {
+extension Copy.Library {
     // MARK: - Sidebar
 
     static let diskSidebarSectionTitle = String(localized: "diskSidebarSectionTitle", defaultValue: "文件夹")

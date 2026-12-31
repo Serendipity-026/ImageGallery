@@ -38,7 +38,7 @@ struct BatchPhotoInfoInspectorView: View {
 
             ScrollView {
                 VStack(alignment: .leading, spacing: PhotoInfoInspectorMetrics.sectionSpacing) {
-                    InspectorSection(title: Copy.inspectorSectionAlbum) {
+                    InspectorSection(title: Copy.Panel.inspectorSectionAlbum) {
                         Text(applyHint)
                             .font(Typography.panelSupporting)
                             .foregroundStyle(Surface.textSecondary)
@@ -51,7 +51,7 @@ struct BatchPhotoInfoInspectorView: View {
                             InspectorColorLabelMenu(selection: summary.colorLabel, identifier: "batchPhotoInfoColorLabel", onSet: onSetColorLabel)
                         }
                         membershipMenu(
-                            title: Copy.inspectorLabelTags,
+                            title: Copy.Panel.inspectorLabelTags,
                             symbol: "tag",
                             summary: summary,
                             items: tags.map { tag in
@@ -64,7 +64,7 @@ struct BatchPhotoInfoInspectorView: View {
                             }
                         )
                         membershipMenu(
-                            title: Copy.sidebarSectionAlbums,
+                            title: Copy.Navigation.sidebarSectionAlbums,
                             symbol: "rectangle.stack",
                             summary: summary,
                             items: albums.map { album in
@@ -78,13 +78,13 @@ struct BatchPhotoInfoInspectorView: View {
                         )
                     }
 
-                    InspectorSection(title: Copy.batchInfoSelectionSection, divided: true) {
+                    InspectorSection(title: Copy.Library.batchInfoSelectionSection, divided: true) {
                         if !showsHeader {
-                            keyValueRow(Copy.batchInfoSelectionCount, value: selectedMaterialCount)
+                            keyValueRow(Copy.Library.batchInfoSelectionCount, value: selectedMaterialCount)
                         }
-                        keyValueRow(Copy.inspectorLabelFileSize, value: summary.totalSizeText)
+                        keyValueRow(Copy.Panel.inspectorLabelFileSize, value: summary.totalSizeText)
                         if summary.showsDimensions {
-                            keyValueRow(Copy.inspectorLabelDimensions, value: summary.dimensionsText)
+                            keyValueRow(Copy.Panel.inspectorLabelDimensions, value: summary.dimensionsText)
                         }
                         dateEditor(summary: summary)
                         Text(summary.captureDateHint)
@@ -102,18 +102,18 @@ struct BatchPhotoInfoInspectorView: View {
             .scrollBounceBehavior(.basedOnSize)
         }
         .accessibilityElement(children: .contain)
-        .accessibilityLabel(Copy.batchInfoTitle)
+        .accessibilityLabel(Copy.Library.batchInfoTitle)
         .accessibilityIdentifier("batchPhotoInfoInspector")
     }
 
     private var header: some View {
         HStack(spacing: Spacing.sm) {
-            InspectorHeading(title: Copy.batchInfoTitle) {
+            InspectorHeading(title: Copy.Library.batchInfoTitle) {
                 Text(selectedMaterialCount).monospacedDigit()
             }
             Spacer(minLength: 0)
             InspectorCloseButton(
-                label: Copy.inspectorCloseLabel, identifier: "batchPhotoInfoInspectorClose", action: onClose
+                label: Copy.Panel.inspectorCloseLabel, identifier: "batchPhotoInfoInspectorClose", action: onClose
             )
         }
         .padding(.horizontal, PhotosChromeRhythm.horizontalInset)
@@ -122,7 +122,7 @@ struct BatchPhotoInfoInspectorView: View {
 
     private func ratingMenu(summary: BatchPhotoInfoSummary) -> some View {
         HStack(alignment: .center, spacing: Spacing.sm) {
-            Text(Copy.inspectorLabelRating)
+            Text(Copy.Panel.inspectorLabelRating)
                 .font(Typography.panelFieldLabel)
                 .foregroundStyle(Surface.textSecondary)
                 .frame(width: PhotoInfoInspectorMetrics.labelWidth, alignment: .leading)
@@ -167,7 +167,7 @@ struct BatchPhotoInfoInspectorView: View {
                 .frame(width: PhotoInfoInspectorMetrics.labelWidth, alignment: .leading)
             Menu {
                 if items.isEmpty {
-                    Text(Copy.batchInfoNoItems)
+                    Text(Copy.Library.batchInfoNoItems)
                 } else {
                     ForEach(items) { item in
                         Button {
@@ -188,7 +188,7 @@ struct BatchPhotoInfoInspectorView: View {
             .help(summaryText(for: items))
             .accessibilityLabel(title)
             .accessibilityValue(summaryText(for: items))
-            .accessibilityIdentifier(title == Copy.inspectorLabelTags ? "batchPhotoInfoTags" : "batchPhotoInfoAlbums")
+            .accessibilityIdentifier(title == Copy.Panel.inspectorLabelTags ? "batchPhotoInfoTags" : "batchPhotoInfoAlbums")
         }
     }
 
@@ -196,9 +196,9 @@ struct BatchPhotoInfoInspectorView: View {
         let shared = items.filter { $0.state == .all }.map(\.title)
         if !shared.isEmpty {
             let value = shared.joined(separator: ", ")
-            return items.contains(where: { $0.state == .some }) ? value + " · " + Copy.batchInfoMixedValue : value
+            return items.contains(where: { $0.state == .some }) ? value + " · " + Copy.Library.batchInfoMixedValue : value
         }
-        return items.contains(where: { $0.state == .some }) ? Copy.batchInfoMixedValue : Copy.batchInfoNoneValue
+        return items.contains(where: { $0.state == .some }) ? Copy.Library.batchInfoMixedValue : Copy.Library.batchInfoNoneValue
     }
 
     private var selectedMaterialCount: String {
@@ -240,9 +240,9 @@ enum BatchPhotoInfoMembershipState: Equatable {
 
     var accessibilityValue: String {
         switch self {
-        case .none: Copy.accessibilityUnselected
-        case .some: Copy.batchInfoMixedValue
-        case .all: Copy.accessibilitySelected
+        case .none: Copy.Accessibility.accessibilityUnselected
+        case .some: Copy.Library.batchInfoMixedValue
+        case .all: Copy.Accessibility.accessibilitySelected
         }
     }
 }
@@ -278,21 +278,21 @@ struct BatchPhotoInfoSummary: Equatable {
         }
         if showsDimensions {
             let dimensions = Set(photos.map { photo in
-                Copy.imageDimensions(width: photo.width, height: photo.height)
+                Copy.Panel.imageDimensions(width: photo.width, height: photo.height)
             })
-            dimensionsText = dimensions.count == 1 ? dimensions.first ?? "—" : Copy.batchInfoMixedValue
+            dimensionsText = dimensions.count == 1 ? dimensions.first ?? "—" : Copy.Library.batchInfoMixedValue
         } else {
             dimensionsText = "—"
         }
         totalSizeText = FileSizeFormatter.format(photos.reduce(0) { $0 + $1.fileSize })
         let sources = Set(photos.map { metadataByPhotoID[$0.id]?.captureDateSource ?? .importTime })
         if captureDate == nil {
-            captureDateHint = Copy.batchInfoApplyDateHint
+            captureDateHint = Copy.Library.batchInfoApplyDateHint
         } else if sources.count > 1 {
             captureDateHint = String(localized: "inspectorBatchDateMixedSources", defaultValue: "日期来源不同。")
         } else {
             let provenance = PhotoInfoInspectorPresentation.dateSourceDescription(sources.first)
-            captureDateHint = provenance + " · " + Copy.batchInfoSharedDateHint
+            captureDateHint = provenance + " · " + Copy.Library.batchInfoSharedDateHint
         }
 
         let photoCount = max(1, photos.count)
@@ -319,8 +319,8 @@ struct BatchPhotoInfoSummary: Equatable {
     }
 
     var ratingText: String {
-        guard let rating else { return Copy.batchInfoMixedValue }
-        return rating == 0 ? Copy.detailNoRating : Copy.ratingStars(rating)
+        guard let rating else { return Copy.Library.batchInfoMixedValue }
+        return rating == 0 ? Copy.Feedback.detailNoRating : Copy.Navigation.ratingStars(rating)
     }
 
     func tagState(for tag: Tag) -> BatchPhotoInfoMembershipState {

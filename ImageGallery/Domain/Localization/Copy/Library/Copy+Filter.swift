@@ -15,7 +15,7 @@
 
 import Foundation
 
-extension Copy {
+extension Copy.Library {
     // MARK: - 筛选面板
     // FilterPanelView — 筛选维度类别 label
     //   注: 复用 Copy.tagLabel ("标签"), Copy.filter ("筛选"), Copy.sidebarAll ("全部")

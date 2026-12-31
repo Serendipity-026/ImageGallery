@@ -55,16 +55,16 @@ struct KeyboardShortcutRoutingTests {
     }
 
     @Test func nativeCommandShortcutsPreserveSystemReservations() {
-        #expect(Copy.toolbarShortcutToggleSidebar == "⌃⌘S")
-        #expect(Copy.toolbarShortcutToggleSidebar != "⌘\\")
-        #expect(Copy.toolbarShortcutToggleSidebar != "⌘B")
+        #expect(Copy.Navigation.toolbarShortcutToggleSidebar == "⌃⌘S")
+        #expect(Copy.Navigation.toolbarShortcutToggleSidebar != "⌘\\")
+        #expect(Copy.Navigation.toolbarShortcutToggleSidebar != "⌘B")
 
         // Product contract: the singleton main scene does not register Command-N;
         // Command-M remains Window > Minimize. App-specific commands use
         // Shift-Command-N (new album) and no shortcut (Markup), respectively.
         let appSpecificShortcuts = Set([
             "⇧⌘N",
-            Copy.toolbarShortcutToggleSidebar,
+            Copy.Navigation.toolbarShortcutToggleSidebar,
         ])
         #expect(!appSpecificShortcuts.contains("⌘N"))
         #expect(!appSpecificShortcuts.contains("⌘M"))

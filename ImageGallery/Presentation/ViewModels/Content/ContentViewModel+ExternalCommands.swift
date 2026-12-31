@@ -7,7 +7,7 @@ extension ContentViewModel {
         case .openManagedFile(let url):
             PendingPhotoOpenRequestStore.clear()
             if !grid.openRecentPhoto(at: url) {
-                enqueueToast(Copy.pendingPhotoNotFound, type: .warning)
+                enqueueToast(Copy.Action.pendingPhotoNotFound, type: .warning)
                 Logger.app.warning("External open URL did not match a managed photo")
             }
 
@@ -16,7 +16,7 @@ extension ContentViewModel {
             if let photo = grid.allPhotos.first(where: { $0.id == id }) {
                 grid.selection = grid.selection.selectingSingle(photo.id)
             } else {
-                enqueueToast(Copy.pendingPhotoNotFound, type: .warning)
+                enqueueToast(Copy.Action.pendingPhotoNotFound, type: .warning)
             }
 
         case .importFiles(let urls):

@@ -17,9 +17,9 @@ struct CaptureDateEditorSheet: View {
     }
 
     var body: some View {
-        AppDialog(title: Copy.captureDateEditorTitle, message: Copy.captureDateEditorCount(count)) {
+        AppDialog(title: Copy.Detail.captureDateEditorTitle, message: Copy.Detail.captureDateEditorCount(count)) {
             DatePicker(
-                Copy.inspectorLabelTakenAt,
+                Copy.Panel.inspectorLabelTakenAt,
                 selection: $date,
                 displayedComponents: [.date, .hourAndMinute]
             )
@@ -27,10 +27,10 @@ struct CaptureDateEditorSheet: View {
             .accessibilityIdentifier("batchCaptureDateEditor")
 
         } actions: {
-            Button(Copy.cancel) { session.end(); dismiss() }
+            Button(Copy.Navigation.cancel) { session.end(); dismiss() }
                 .sheetSecondaryActionStyle()
                 .keyboardShortcut(.cancelAction)
-            Button(Copy.apply) {
+            Button(Copy.Navigation.apply) {
                 if session.apply({ onApply($0, date) }) {
                     dismiss()
                 }

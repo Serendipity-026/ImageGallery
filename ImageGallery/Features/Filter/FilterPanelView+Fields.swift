@@ -79,10 +79,10 @@ extension FilterPanelView {
     }
 
     var tagsSection: some View {
-        InspectorChoiceRow(label: Copy.tagLabel) {
+        InspectorChoiceRow(label: Copy.Panel.tagLabel) {
             VStack(alignment: .leading, spacing: Spacing.xs) {
                 if tags.isEmpty {
-                    Text(Copy.emptyNoTags)
+                    Text(Copy.Navigation.emptyNoTags)
                         .font(Typography.panelSupporting)
                         .foregroundStyle(Surface.textSecondary)
                 } else {
@@ -131,7 +131,7 @@ extension FilterPanelView {
     }
 
     var ratingSection: some View {
-        InspectorChoiceRow(label: Copy.filterMinimumRating) {
+        InspectorChoiceRow(label: Copy.Library.filterMinimumRating) {
             VStack(alignment: .leading, spacing: Spacing.xs) {
                 ViewThatFits(in: .horizontal) {
                     HStack(spacing: Spacing.xs) {
@@ -145,7 +145,7 @@ extension FilterPanelView {
                     }
                 }
                 if filterState.minRating > 0 {
-                    Text(Copy.filterShowMinimumRating(filterState.minRating))
+                    Text(Copy.Library.filterShowMinimumRating(filterState.minRating))
                         .font(Typography.panelSupporting)
                         .foregroundStyle(Surface.textSecondary)
                         .fixedSize(horizontal: false, vertical: true)
@@ -168,7 +168,7 @@ extension FilterPanelView {
                 moreFiltersExpanded.toggle()
             } label: {
                 HStack(spacing: Spacing.xs) {
-                    Text(moreFiltersCount > 0 ? "\(Copy.filterMoreOptions) · \(moreFiltersCount)" : Copy.filterMoreOptions)
+                    Text(moreFiltersCount > 0 ? "\(Copy.Library.filterMoreOptions) · \(moreFiltersCount)" : Copy.Library.filterMoreOptions)
                         .font(Typography.panelFieldLabel)
                         .foregroundStyle(Surface.textSecondary)
                     Image(systemName: IconNames.chevronRight)
@@ -180,8 +180,8 @@ extension FilterPanelView {
                 .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
-            .help(Copy.filterMoreOptions)
-            .accessibilityLabel(Copy.filterMoreOptions)
+            .help(Copy.Library.filterMoreOptions)
+            .accessibilityLabel(Copy.Library.filterMoreOptions)
             .accessibilityValue(Text(String.localizedStringWithFormat(
                 String(localized: "filterMoreConditionsCount", defaultValue: "%lld 项已选条件"),
                 moreFiltersCount
@@ -198,11 +198,11 @@ extension FilterPanelView {
 
     private var projectField: some View {
         menuField(
-            Copy.sidebarSectionAlbums,
+            Copy.Navigation.sidebarSectionAlbums,
             value: projectSummary,
             identifier: "filterProjectMenu"
         ) {
-            Button(Copy.allAlbumsTitle) { filterState.folders.removeAll() }
+            Button(Copy.Batch.allAlbumsTitle) { filterState.folders.removeAll() }
             Divider()
             ForEach(FilterProjectOptions.matches(folders, query: ""), id: \.folder.id) { option in
                 Button {
@@ -281,8 +281,8 @@ extension FilterPanelView {
                 .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .help(Copy.filterShowMinimumRating(rating))
-        .accessibilityLabel(Copy.filterShowMinimumRating(rating))
+        .help(Copy.Library.filterShowMinimumRating(rating))
+        .accessibilityLabel(Copy.Library.filterShowMinimumRating(rating))
         .accessibilityAddTraits(filterState.minRating == rating ? .isSelected : [])
         .accessibilityIdentifier("filterRating-\(rating)")
     }
@@ -292,7 +292,7 @@ extension FilterPanelView {
             if filterState.unratedOnly { filterState.setRatingFilter(minimum: 0) }
             else { filterState.setUnratedOnly() }
         } label: {
-            Text(Copy.detailNoRating)
+            Text(Copy.Feedback.detailNoRating)
                 .font(Typography.panelFieldValue)
                 .foregroundStyle(filterState.unratedOnly ? Surface.textPrimary : Surface.textSecondary)
                 .padding(.horizontal, Spacing.xxs)

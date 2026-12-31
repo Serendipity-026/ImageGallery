@@ -285,7 +285,7 @@ final class BrowserExtensionIntegration {
         if didOpen {
             clearNotice()
         } else {
-            showNotice(Copy.settingsBrowserSafariOpenFailed, kind: .warning)
+            showNotice(Copy.Import.settingsBrowserSafariOpenFailed, kind: .warning)
         }
     }
 
@@ -315,7 +315,7 @@ final class BrowserExtensionIntegration {
         if didOpen {
             clearNotice()
         } else {
-            showNotice(Copy.settingsBrowserChromiumOpenFailed, kind: .warning)
+            showNotice(Copy.Import.settingsBrowserChromiumOpenFailed, kind: .warning)
         }
     }
 
@@ -334,14 +334,14 @@ final class BrowserExtensionIntegration {
 
     func copyExtensionFolderPath() {
         guard let folder = Self.chromiumExtensionFolder else {
-            showNotice(Copy.settingsBrowserChromiumMissingFolder, kind: .warning)
+            showNotice(Copy.Import.settingsBrowserChromiumMissingFolder, kind: .warning)
             return
         }
         let directory = Self.handoffDirectory(for: folder)
         NSPasteboard.general.clearContents()
         NSPasteboard.general.setString(directory.path, forType: .string)
         showNotice(
-            String(format: Copy.settingsBrowserChromiumPathCopied, folder.lastPathComponent),
+            String(format: Copy.Import.settingsBrowserChromiumPathCopied, folder.lastPathComponent),
             kind: .confirmation
         )
     }
@@ -350,7 +350,7 @@ final class BrowserExtensionIntegration {
     /// browser's "load unpacked" panel.
     func revealExtensionFolder() {
         guard let folder = Self.chromiumExtensionFolder else {
-            showNotice(Copy.settingsBrowserChromiumMissingFolder, kind: .warning)
+            showNotice(Copy.Import.settingsBrowserChromiumMissingFolder, kind: .warning)
             return
         }
         NSWorkspace.shared.activateFileViewerSelecting([folder])

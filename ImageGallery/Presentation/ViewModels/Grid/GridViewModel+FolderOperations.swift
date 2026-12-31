@@ -19,7 +19,7 @@ extension GridViewModel {
         guard !photosToMove.isEmpty, let modelContext = dependencies.state.library.modelContext() else { return }
         let oldFolders = photosToMove.map { $0.folder }
         let count = photosToMove.count
-        let folderName = folder?.name ?? Copy.folderNameUnfiledFallback
+        let folderName = folder?.name ?? Copy.Batch.folderNameUnfiledFallback
 
         let destinations = Array(repeating: folder, count: count)
         func apply(_ grid: GridViewModel?, _ folders: [Folder?], destination: String?) -> Bool {
@@ -40,14 +40,14 @@ extension GridViewModel {
         }
         guard apply(self, destinations, destination: folderName) else { return }
         undoManager.registerUndoOnlyResult(
-            description: Copy.undoMoveToFolder(count, folderName: folderName),
+            description: Copy.Batch.undoMoveToFolder(count, folderName: folderName),
             affectedPhotoIDs: Set(photosToMove.map(\.id)),
             undo: { [weak self] in apply(self, oldFolders, destination: nil) },
             redo: { [weak self] in apply(self, destinations, destination: folderName) }
         )
         let undoAction = undoManager.undoActionForCurrentEntry()
         dependencies.actions.enqueueToast(
-            Copy.toastMovedToFolder(count, folderName: folderName),
+            Copy.Batch.toastMovedToFolder(count, folderName: folderName),
             .success,
             .normal,
             undoAction,
@@ -148,7 +148,7 @@ extension GridViewModel {
             }
         }
 
-        let verb = shouldBelong ? Copy.addToAlbum : Copy.removeFromFolder
+        let verb = shouldBelong ? Copy.Navigation.addToAlbum : Copy.Navigation.removeFromFolder
         let description = "\(verb) \(albumName)"
         guard apply(shouldBelong, createAlbum ? album : nil) else { return false }
         undoManager.registerUndoOnlyResult(
@@ -159,7 +159,7 @@ extension GridViewModel {
         )
         let undoAction = undoManager.undoActionForCurrentEntry()
         dependencies.actions.enqueueToast(
-            Copy.toastAlbumMembership(actionablePhotos.count, albumName: albumName, isAdded: shouldBelong),
+            Copy.Batch.toastAlbumMembership(actionablePhotos.count, albumName: albumName, isAdded: shouldBelong),
             .success,
             .normal,
             undoAction,

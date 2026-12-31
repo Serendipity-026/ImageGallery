@@ -1,6 +1,6 @@
 import Foundation
 
-extension Copy {
+extension Copy.Feedback {
     static let libraryHealthTitle = String(
         localized: "libraryHealthTitle",
         defaultValue: "图库健康检查"

@@ -8,7 +8,7 @@
 
 import Foundation
 
-extension Copy {
+extension Copy.Import {
     // MARK: - 安装面板
     static let settingsBrowserInstallTitle = String(
         localized: "settingsBrowserInstallTitle",

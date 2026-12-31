@@ -42,19 +42,19 @@ extension PhotosMainContentView {
         guard let action else { return nil }
         switch action {
         case .importPhotos:
-            return .init(label: Copy.importAction, systemImage: IconNames.squareAndArrowDown) {
+            return .init(label: Copy.Feedback.importAction, systemImage: IconNames.squareAndArrowDown) {
                 model.importVM.startImport()
             }
         case .clearSearch:
-            return .init(label: Copy.clearSearch, systemImage: IconNames.xmarkCircle) {
+            return .init(label: Copy.Feedback.clearSearch, systemImage: IconNames.xmarkCircle) {
                 model.grid.searchText = ""
             }
         case .clearFilters:
-            return .init(label: Copy.activeFiltersClear, systemImage: IconNames.xmarkCircle) {
+            return .init(label: Copy.Library.activeFiltersClear, systemImage: IconNames.xmarkCircle) {
                 model.setFilterState(.empty)
             }
         case .showAll:
-            return .init(label: Copy.viewAll, systemImage: IconNames.photoOnRectangleAngled) {
+            return .init(label: Copy.Feedback.viewAll, systemImage: IconNames.photoOnRectangleAngled) {
                 model.grid.resetFilters()
             }
         }

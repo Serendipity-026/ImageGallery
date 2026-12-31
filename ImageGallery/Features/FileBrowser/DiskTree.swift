@@ -85,21 +85,21 @@ extension PhotosSidebar {
                     .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
-            .accessibilityLabel((open ? Copy.diskTreeCollapse : Copy.diskTreeExpand) + node.title)
+            .accessibilityLabel((open ? Copy.Library.diskTreeCollapse : Copy.Library.diskTreeExpand) + node.title)
             .accessibilityIdentifier("diskDisclosure-" + node.title)
             row(node.title, systemImage: node.symbol, count: nil, tag: node.id)
                 .help(node.url.path)
                 .accessibilityIdentifier(node.root.isVolume && node.path.isEmpty ? "diskVolume-" + node.root.path : "diskDirectory-" + node.title)
             if open && diskTree.failed(node) {
                 Button { authorize(node) } label: { Image(systemName: "lock") }
-                    .buttonStyle(.plain).help(Copy.diskTreeAuthorizeFolderHelp)
+                    .buttonStyle(.plain).help(Copy.Library.diskTreeAuthorizeFolderHelp)
             }
         }
         .padding(.leading, CGFloat(min(node.path.count, 6)) * 11)
         .contextMenu {
-            Button(Copy.diskTreeAuthorizeFolder) { authorize(node) }
+            Button(Copy.Library.diskTreeAuthorizeFolder) { authorize(node) }
             if !node.root.isVolume && node.path.isEmpty {
-                Button(Copy.diskTreeRemoveFromSidebar) {
+                Button(Copy.Library.diskTreeRemoveFromSidebar) {
                     if case .diskFolder(let id, _) = selection, id == node.root.id { selectSidebar(.all) }
                     diskFolders.remove(node.root.id)
                 }

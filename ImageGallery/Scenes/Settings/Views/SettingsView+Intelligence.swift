@@ -6,14 +6,14 @@ struct AISettingsView: View {
     @State private var statuses: [AIEngine: AIEngineStatus] = [:]
 
     var body: some View {
-        SettingsPane(title: Copy.aiTitle) {
-            SettingsSection(Copy.aiLocal) {
+        SettingsPane(title: Copy.AI.aiTitle) {
+            SettingsSection(Copy.AI.aiLocal) {
                 SettingsRow(title: "Apple Vision", description: localDescription) {
                     status(.vision)
                 }
             }
-            SettingsRow(title: Copy.aiDetection, description: Copy.aiPrivacy) {
-                FormActionButton(Copy.aiRefresh, emphasis: .secondary) {
+            SettingsRow(title: Copy.AI.aiDetection, description: Copy.AI.aiPrivacy) {
+                FormActionButton(Copy.AI.aiRefresh, emphasis: .secondary) {
                     revision += 1
                 }
                 .disabled(statuses[.vision] == nil)
@@ -23,12 +23,12 @@ struct AISettingsView: View {
                 SettingsRow(title: "ChatGPT / Codex", showsDivider: true) { status(.codex) }
                 SettingsRow(title: "DeepSeek Harness", showsDivider: true) { status(.deepSeek) }
                 SettingsRow(title: "WorkBuddy") { status(.workBuddy) }
-                Text(Copy.aiScope)
+                Text(Copy.AI.aiScope)
                     .font(Typography.settingsRowDescription)
                     .foregroundStyle(Surface.textSecondary)
                     .fixedSize(horizontal: false, vertical: true)
             } label: {
-                Text(Copy.aiExternal)
+                Text(Copy.AI.aiExternal)
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .contentShape(Rectangle())
                     .onTapGesture { showsExternal.toggle() }
@@ -60,18 +60,18 @@ struct AISettingsView: View {
     }
 
     private var localDescription: String {
-        statuses[.vision]?.canAnalyze == false ? Copy.aiFallback : Copy.aiVision
+        statuses[.vision]?.canAnalyze == false ? Copy.AI.aiFallback : Copy.AI.aiVision
     }
 
     private func status(_ engine: AIEngine) -> some View {
         let label: String = switch statuses[engine] {
-        case nil: Copy.aiChecking
-        case .localReady: Copy.aiReady
-        case .detected: Copy.aiDetected
-        case .missing: Copy.aiMissing
-        case .denied: Copy.aiDenied
-        case .timedOut: Copy.aiTimeout
-        case .unavailable: Copy.aiUnavailable
+        case nil: Copy.AI.aiChecking
+        case .localReady: Copy.AI.aiReady
+        case .detected: Copy.AI.aiDetected
+        case .missing: Copy.AI.aiMissing
+        case .denied: Copy.AI.aiDenied
+        case .timedOut: Copy.AI.aiTimeout
+        case .unavailable: Copy.AI.aiUnavailable
         }
         return Text(label)
             .font(Typography.body)

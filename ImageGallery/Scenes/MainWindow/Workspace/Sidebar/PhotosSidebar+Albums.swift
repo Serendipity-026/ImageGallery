@@ -54,20 +54,20 @@ extension PhotosSidebar {
                 expandedAlbumFolderIDs.insert(folder.id)
                 onCreateChildAlbum(folder)
             } label: {
-                Label(Copy.albumCreateChild, systemImage: "folder.badge.plus")
+                Label(Copy.Library.albumCreateChild, systemImage: "folder.badge.plus")
             }
-            Menu(Copy.albumMoveToParent) {
-                Button(Copy.albumFolderTopLevel) { onMoveAlbum(folder, nil) }
+            Menu(Copy.Library.albumMoveToParent) {
+                Button(Copy.Library.albumFolderTopLevel) { onMoveAlbum(folder, nil) }
                 AlbumMoveDestinations(source: folder, folders: folders) { parent in
                     expandedAlbumFolderIDs.insert(parent.id)
                     onMoveAlbum(folder, parent.id)
                 }
             }
             Button { onRenameAlbum(folder) } label: {
-                Label(Copy.renameAlbum, systemImage: "pencil")
+                Label(Copy.Navigation.renameAlbum, systemImage: "pencil")
             }
             Button(role: .destructive) { onDeleteAlbum(folder) } label: {
-                Label(Copy.deleteAlbum, systemImage: "trash")
+                Label(Copy.Navigation.deleteAlbum, systemImage: "trash")
             }
         }
     }

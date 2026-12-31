@@ -10,8 +10,8 @@ extension PhotosMainContentView {
                     .onTapGesture { dismissWorkspacePanel() }
                 VStack(alignment: .leading, spacing: Spacing.md) {
                     if model.grid.showingNewFolderAlert {
-                        Text(Copy.newAlbum).font(Typography.panelHeading)
-                        TextField(formPrompt: Copy.folderNamePlaceholder, text: Binding(
+                        Text(Copy.Navigation.newAlbum).font(Typography.panelHeading)
+                        TextField(formPrompt: Copy.Navigation.folderNamePlaceholder, text: Binding(
                             get: { model.grid.newFolderName }, set: { model.grid.newFolderName = $0 }
                         ))
                         .formField(focus: $isCreationFocused)
@@ -22,15 +22,15 @@ extension PhotosMainContentView {
                                 get: { !newProjectMembers.isEmpty && newProjectMembers == candidates },
                                 set: { newProjectMembers = $0 ? candidates : [] }
                             )) {
-                                Text(Copy.addToAlbum + " · " + Copy.selectedCount(candidates.count))
+                                Text(Copy.Navigation.addToAlbum + " · " + Copy.Panel.selectedCount(candidates.count))
                             }
                             .toggleStyle(.checkbox)
                             .accessibilityIdentifier("includeSelectionInProject")
                         }
                         creationButtons
                     } else if model.grid.showingNewTagAlert {
-                        Text(Copy.newTag).font(Typography.panelHeading)
-                        TextField(formPrompt: Copy.tagNamePlaceholder, text: Binding(
+                        Text(Copy.Navigation.newTag).font(Typography.panelHeading)
+                        TextField(formPrompt: Copy.Navigation.tagNamePlaceholder, text: Binding(
                             get: { model.grid.newTagName }, set: { model.grid.newTagName = $0 }
                         ))
                         .formField(focus: $isCreationFocused)
@@ -76,10 +76,10 @@ extension PhotosMainContentView {
 
     private var creationButtons: some View {
         AppDialogActions {
-            Button(Copy.cancel) { dismissWorkspacePanel() }
+            Button(Copy.Navigation.cancel) { dismissWorkspacePanel() }
                 .sheetSecondaryActionStyle()
                 .keyboardShortcut(.cancelAction)
-            Button(Copy.create) { confirmWorkspaceCreation() }
+            Button(Copy.Navigation.create) { confirmWorkspaceCreation() }
                 .disabled(!canCreate)
                 .sheetPrimaryActionStyle()
                 .keyboardShortcut(.defaultAction)

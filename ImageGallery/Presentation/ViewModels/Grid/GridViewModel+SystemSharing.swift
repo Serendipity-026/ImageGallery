@@ -37,7 +37,7 @@ extension GridViewModel {
         if let photo = singleSelectedPhoto {
             return [photo.fileURL]
         }
-        dependencies.actions.enqueueToast(Copy.toastSelectShareFirst, .info, .normal, nil)
+        dependencies.actions.enqueueToast(Copy.Library.toastSelectShareFirst, .info, .normal, nil)
         return []
     }
 }

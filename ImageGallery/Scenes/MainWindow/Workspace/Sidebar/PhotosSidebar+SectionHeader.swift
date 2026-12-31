@@ -43,8 +43,8 @@ struct PhotosSidebarSectionHeader: View {
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel(title)
-                .accessibilityValue(Text(isExpanded ? Copy.a11ySectionExpanded : Copy.a11ySectionCollapsed))
-                .accessibilityHint(isExpanded ? Copy.a11ySectionExpandHint : Copy.a11ySectionCollapseHint)
+                .accessibilityValue(Text(isExpanded ? Copy.Accessibility.a11ySectionExpanded : Copy.Accessibility.a11ySectionCollapsed))
+                .accessibilityHint(isExpanded ? Copy.Accessibility.a11ySectionExpandHint : Copy.Accessibility.a11ySectionCollapseHint)
             } else {
                 headerLabel
                     .accessibilityHint(roleHint ?? "")

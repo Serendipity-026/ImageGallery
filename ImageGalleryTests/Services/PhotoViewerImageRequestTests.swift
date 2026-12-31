@@ -149,9 +149,9 @@ struct PhotoViewerImageRequestTests {
 
     @Test @MainActor func loadingCopyDescribesTheBoundedPreviewTruthfully() {
         #expect(PhotoViewerImageRequest.maxPixelSize == 2_048)
-        #expect(Copy.viewerPreviewLoading.localizedCaseInsensitiveContains("preview") || Copy.viewerPreviewLoading.contains("预览"))
-        #expect(!Copy.viewerPreviewLoading.contains("原图"))
-        #expect(Copy.viewerPreviewRetryHelp.localizedCaseInsensitiveContains("preview") || Copy.viewerPreviewRetryHelp.contains("预览"))
-        #expect(!Copy.viewerPreviewRetryHelp.contains("原图"))
+        #expect(Copy.Feedback.viewerPreviewLoading.localizedCaseInsensitiveContains("preview") || Copy.Feedback.viewerPreviewLoading.contains("预览"))
+        #expect(!Copy.Feedback.viewerPreviewLoading.contains("原图"))
+        #expect(Copy.Feedback.viewerPreviewRetryHelp.localizedCaseInsensitiveContains("preview") || Copy.Feedback.viewerPreviewRetryHelp.contains("预览"))
+        #expect(!Copy.Feedback.viewerPreviewRetryHelp.contains("原图"))
     }
 }

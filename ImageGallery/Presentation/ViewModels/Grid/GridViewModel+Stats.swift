@@ -120,10 +120,10 @@ extension GridViewModel {
 
     /// 当前视图 subtitle，筛选激活时追加筛选计数。
     var currentViewSubtitle: String {
-        let base = Copy.a11yGridPhotoCount(visiblePhotos.count)
+        let base = Copy.Accessibility.a11yGridPhotoCount(visiblePhotos.count)
         let filter = dependencies.state.browsing.filterState()
         guard filter.isActive else { return base }
-        return base + Copy.statusFilteredSuffix(filter.activeCount)
+        return base + Copy.Library.statusFilteredSuffix(filter.activeCount)
     }
 
     /// 当前所有照片总大小 (格式化后)。

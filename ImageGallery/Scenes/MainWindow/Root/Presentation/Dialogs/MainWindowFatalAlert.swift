@@ -19,39 +19,39 @@ extension View {
             }
         )
         return self.alert(
-            Copy.fatalErrorTitle,
+            Copy.Feedback.fatalErrorTitle,
             isPresented: isPresented,
             presenting: model.fatalErrorBinding
         ) { binding in
             switch binding.recovery {
             case .retry(let action):
-                Button(Copy.storageRetry) {
+                Button(Copy.Feedback.storageRetry) {
                     action()
                     model.dismissFatalError()
                 }
-                Button(Copy.ok, role: .cancel) {
+                Button(Copy.Feedback.ok, role: .cancel) {
                     model.dismissFatalError()
                 }
             case .undo(let action):
-                Button(Copy.undo) {
+                Button(Copy.Navigation.undo) {
                     action()
                     model.dismissFatalError()
                 }
-                Button(Copy.ok, role: .cancel) {
+                Button(Copy.Feedback.ok, role: .cancel) {
                     model.dismissFatalError()
                 }
             case .dismiss, .contactSupport, .none:
-                Button(Copy.ok, role: .cancel) {
+                Button(Copy.Feedback.ok, role: .cancel) {
                     model.dismissFatalError()
                 }
             @unknown default:
-                Button(Copy.ok, role: .cancel) {
+                Button(Copy.Feedback.ok, role: .cancel) {
                     model.dismissFatalError()
                 }
             }
         } message: { binding in
             if case .contactSupport = binding.recovery {
-                Text("\(binding.message)\n\n\(Copy.fatalContactSupportHint)")
+                Text("\(binding.message)\n\n\(Copy.Feedback.fatalContactSupportHint)")
             } else {
                 Text(binding.message)
             }

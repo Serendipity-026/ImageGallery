@@ -1,5 +1,5 @@
 //
-//  Copy+SettingsPage.swift
+//  Copy+Settings.swift
 //  ImageGallery
 //
 //  Settings pages, marquee selection, and keyboard shortcut copy.
@@ -7,7 +7,7 @@
 
 import Foundation
 
-extension Copy {
+extension Copy.Settings {
     // MARK: - Settings + Marquee + 快捷键速查
     // SettingsCategory enum 4 case (.library 用 Term.library)
     static let settingsCategoryGeneral = String(localized: "settingsCategoryGeneral", defaultValue: "通用")

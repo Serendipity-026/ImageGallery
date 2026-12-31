@@ -153,7 +153,7 @@ struct MarkdownBlockView: View {
                 }
                 Spacer(minLength: Spacing.sm)
                 if viewport != nil { CopyCodeButton(code: code) }
-                else if snapshot != nil { Text(Copy.copyCode) }
+                else if snapshot != nil { Text(Copy.Navigation.copyCode) }
             }
             .font(Typography.caption)
             .foregroundStyle(Surface.textSecondary)
@@ -336,7 +336,7 @@ private struct CopyCodeButton: View {
     @State private var receipt: UUID?
 
     var body: some View {
-        Button(receipt == nil ? Copy.copyCode : Copy.codeCopied) {
+        Button(receipt == nil ? Copy.Navigation.copyCode : Copy.Navigation.codeCopied) {
             let board = NSPasteboard.general
             board.clearContents()
             if board.setString(code, forType: .string) { receipt = UUID() }

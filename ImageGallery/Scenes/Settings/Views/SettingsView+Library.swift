@@ -23,15 +23,15 @@ struct LibrarySettingsView: View {
 
     var body: some View {
         SettingsPane(title: SettingsCategory.library.title) {
-            SettingsSection(Copy.settingsGroupFileLocations) {
+            SettingsSection(Copy.Settings.settingsGroupFileLocations) {
                 SettingsRow(
-                    title: Copy.settingsDataLocationTitle,
-                    description: Copy.settingsDataLocationSubtitle,
+                    title: Copy.Feedback.settingsDataLocationTitle,
+                    description: Copy.Feedback.settingsDataLocationSubtitle,
                     location: (Self.dataFolderPath(), "settingsDataPath"),
                     showsDivider: true
                 ) {
                     FormActionButton(
-                        Copy.settingsShowInFinder,
+                        Copy.Feedback.settingsShowInFinder,
                         emphasis: .secondary,
                         action: maintenance.revealDataFolder
                     )
@@ -40,12 +40,12 @@ struct LibrarySettingsView: View {
                 }
 
                 SettingsRow(
-                    title: Copy.settingsLibrarySaveLocationTitle,
-                    description: Copy.settingsLibrarySaveLocationSubtitle,
+                    title: Copy.Settings.settingsLibrarySaveLocationTitle,
+                    description: Copy.Settings.settingsLibrarySaveLocationSubtitle,
                     location: (currentImportLocation, "settingsImportPath")
                 ) {
                     FormActionButton(
-                        Copy.settingsImportLocationChooseButton,
+                        Copy.Import.settingsImportLocationChooseButton,
                         // Choosing a source only opens the system picker; it
                         // is not the page's immediate commitment. Keep the
                         // prominent treatment for the actual backup action
@@ -58,7 +58,7 @@ struct LibrarySettingsView: View {
                     .accessibilityIdentifier("settingsChooseImportFolderButton")
                     if settings.importLocationResolvedPath != nil || settings.importLocationBookmark != nil || settings.defaultImportLocation != nil {
                         FormActionButton(
-                            Copy.settingsImportLocationClearButton,
+                            Copy.Import.settingsImportLocationClearButton,
                             emphasis: .secondary
                         ) {
                             settings.importLocationBookmark = nil
@@ -73,10 +73,10 @@ struct LibrarySettingsView: View {
 
             // 保留时长此前只存在于设置模型和持久化里，界面上没有入口：
             // 用户看到「30 天后自动清除」，却没有任何地方能改这个 30。
-            SettingsSection(Copy.settingsCategoryTrash) {
+            SettingsSection(Copy.Settings.settingsCategoryTrash) {
                 SettingsRow(
-                    title: Copy.settingsRetentionTitle,
-                    description: Copy.settingsRetentionSubtitle
+                    title: Copy.Import.settingsRetentionTitle,
+                    description: Copy.Import.settingsRetentionSubtitle
                 ) {
                     Picker("", selection: $settings.appTrashRetentionDays) {
                         ForEach(TrashRetentionDays.allCases) { days in
@@ -86,19 +86,19 @@ struct LibrarySettingsView: View {
                     .settingsMenuPickerStyle()
                     .labelsHidden()
                     .fixedSize()
-                    .accessibilityLabel(Copy.settingsRetentionTitle)
+                    .accessibilityLabel(Copy.Import.settingsRetentionTitle)
                     .accessibilityIdentifier("settingsTrashRetentionPicker")
                 }
             }
 
-            SettingsSection(Copy.settingsGroupMaintenance) {
+            SettingsSection(Copy.Settings.settingsGroupMaintenance) {
                 LibraryBackupSettingsSection(
                     maintenance: maintenance
                 )
             }
 
             if settings.showsAdvancedSettings {
-                SettingsSection(Copy.settingsCategoryAdvanced) {
+                SettingsSection(Copy.Settings.settingsCategoryAdvanced) {
                     LibraryDiagnosticsSettingsSection(
                         modelContainer: modelContainer,
                         maintenance: maintenance
@@ -106,14 +106,14 @@ struct LibrarySettingsView: View {
                 }
             }
 
-            SettingsSection(Copy.settingsCategoryRecovery, recovery: true) {
+            SettingsSection(Copy.Settings.settingsCategoryRecovery, recovery: true) {
                 SettingsRow(
-                    title: Copy.settingsResetLibraryLabel,
-                    description: Copy.settingsResetLibraryDescription,
+                    title: Copy.Feedback.settingsResetLibraryLabel,
+                    description: Copy.Feedback.settingsResetLibraryDescription,
                     showsDivider: true
                 ) {
                     FormActionButton(
-                        Copy.settingsResetLibraryAction,
+                        Copy.Feedback.settingsResetLibraryAction,
                         emphasis: .secondary,
                         action: onRequestResetLibrary
                     )
@@ -145,8 +145,8 @@ struct LibrarySettingsView: View {
                 get: { importLocationErrorMessage != nil },
                 set: { if !$0 { importLocationErrorMessage = nil } }
             )) {
-            AppInformationDialog(title: Copy.importLocationMissingTitle,
-                                 message: importLocationErrorMessage ?? Copy.importLocationMissingMessage)
+            AppInformationDialog(title: Copy.Import.importLocationMissingTitle,
+                                 message: importLocationErrorMessage ?? Copy.Import.importLocationMissingMessage)
         }
     }
 

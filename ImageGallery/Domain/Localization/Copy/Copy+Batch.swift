@@ -7,7 +7,7 @@
 
 import Foundation
 
-extension Copy {
+extension Copy.Batch {
     static var undoDeleteOne: String { String(localized: "undoDeleteOne", defaultValue: "将 1 项素材移到「最近删除」") }
     static func undoDeleteMany(_ count: Int) -> String {
         String.localizedStringWithFormat(String(localized: "undoDeleteMany", defaultValue: "将 %lld 项素材移到「最近删除」"), count)
@@ -33,7 +33,7 @@ extension Copy {
     }
     static let importPanelTitle = String(localized: "importPanelTitle", defaultValue: "选择文件或文件夹")
     // restore / moved toast
-    static func toastRestored(_ count: Int) -> String { restoredShort(count) }
+    static func toastRestored(_ count: Int) -> String { Copy.Action.restoredShort(count) }
     static func toastMovedToRecycleBinCount(_ count: Int) -> String {
         if count == 1 {
             return String(localized: "toastMovedToRecycleBinCountOne", defaultValue: "已将 1 项素材移到「最近删除」")

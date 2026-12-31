@@ -141,8 +141,8 @@ struct Phase6PresentationPolicyTests {
     }
 
     @Test func nativeToolbarSearchPlaceholderStaysCompact() {
-        #expect(!Copy.searchHint.isEmpty)
-        #expect(Copy.searchHint.count <= 13)
+        #expect(!Copy.Navigation.searchHint.isEmpty)
+        #expect(Copy.Navigation.searchHint.count <= 13)
     }
 
     @Test func thumbnailDensityMenuExposesEveryNamedPreset() {

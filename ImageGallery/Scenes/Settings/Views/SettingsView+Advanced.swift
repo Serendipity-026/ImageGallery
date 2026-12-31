@@ -16,13 +16,13 @@ struct LibraryBackupSettingsSection: View {
 
     var body: some View {
         SettingsRow(
-            title: Copy.settingsBackupRowTitle,
-            description: Copy.settingsBackupSubtitle
+            title: Copy.Settings.settingsBackupRowTitle,
+            description: Copy.Settings.settingsBackupSubtitle
         ) {
             if let progress = maintenance.backupProgress {
                 MaterialProgressTrack(fraction: progress)
                     .frame(maxWidth: .infinity)
-                    .accessibilityLabel(Copy.settingsBackupTitle)
+                    .accessibilityLabel(Copy.Settings.settingsBackupTitle)
                     .accessibilityValue(progressText(progress))
                 Text(progressText(progress))
                     .font(Typography.captionMono)
@@ -30,7 +30,7 @@ struct LibraryBackupSettingsSection: View {
                     .accessibilityHidden(true)
                     .fixedSize()
                 FormActionButton(
-                    Copy.settingsCancelBackup,
+                    Copy.Settings.settingsCancelBackup,
                     emphasis: .secondary,
                     action: maintenance.cancelBackup
                 )
@@ -38,7 +38,7 @@ struct LibraryBackupSettingsSection: View {
                 .accessibilityIdentifier("settingsCancelLibraryBackup")
             } else {
                 FormActionButton(
-                    Copy.settingsCreateBackup,
+                    Copy.Settings.settingsCreateBackup,
                     emphasis: .primary,
                     action: maintenance.startBackup
                 )
@@ -50,7 +50,7 @@ struct LibraryBackupSettingsSection: View {
             get: { maintenance.reportMessage != nil },
             set: { if !$0 { maintenance.reportMessage = nil } }
         )) {
-            AppInformationDialog(title: Copy.settingsBackupTitle, message: maintenance.reportMessage ?? "")
+            AppInformationDialog(title: Copy.Settings.settingsBackupTitle, message: maintenance.reportMessage ?? "")
         }
     }
 }
@@ -60,15 +60,15 @@ struct LibraryRestoreSettingsRow: View {
 
     var body: some View {
         SettingsRow(
-            title: Copy.settingsRestoreRowTitle,
-            description: Copy.settingsRestoreConfirmMessage
+            title: Copy.Settings.settingsRestoreRowTitle,
+            description: Copy.Settings.settingsRestoreConfirmMessage
         ) {
             if let progress = maintenance.restoreProgress {
                 VStack(alignment: .trailing, spacing: Spacing.xsPlus) {
                     HStack {
                         MaterialProgressTrack(fraction: progress)
                             .frame(maxWidth: .infinity)
-                            .accessibilityLabel(Copy.settingsRestoreVerifying)
+                            .accessibilityLabel(Copy.Settings.settingsRestoreVerifying)
                             .accessibilityValue(progressText(progress))
                         Text(progressText(progress))
                             .font(Typography.captionMono)
@@ -76,20 +76,20 @@ struct LibraryRestoreSettingsRow: View {
                             .accessibilityHidden(true)
                             .fixedSize()
                         FormActionButton(
-                            Copy.settingsCancelBackup,
+                            Copy.Settings.settingsCancelBackup,
                             emphasis: .secondary,
                             action: maintenance.cancelRestoreValidation
                         )
                         .fixedSize()
                         .accessibilityIdentifier("settingsCancelLibraryRestore")
                     }
-                    Text(Copy.settingsRestoreVerifying)
+                    Text(Copy.Settings.settingsRestoreVerifying)
                         .font(Typography.caption2)
                         .foregroundStyle(Surface.textSecondary)
                 }
             } else {
                 FormActionButton(
-                    Copy.settingsRestoreBackup,
+                    Copy.Settings.settingsRestoreBackup,
                     emphasis: .replacement,
                     action: maintenance.chooseRestoreAndQuit
                 )
@@ -102,9 +102,9 @@ struct LibraryRestoreSettingsRow: View {
             set: { if !$0 { maintenance.cancelRestoreConfirmation() } }
         )) {
             AppConfirmationDialog(
-                title: Copy.settingsRestoreConfirmTitle,
-                message: Copy.settingsRestoreConfirmMessage,
-                actionTitle: Copy.settingsRestoreAndQuit,
+                title: Copy.Settings.settingsRestoreConfirmTitle,
+                message: Copy.Settings.settingsRestoreConfirmMessage,
+                actionTitle: Copy.Settings.settingsRestoreAndQuit,
                 actionIdentifier: "confirmRestoreBackup",
                 isDestructive: true,
                 onConfirm: maintenance.confirmRestore
@@ -123,11 +123,11 @@ struct LibraryDiagnosticsSettingsSection: View {
 
     var body: some View {
         SettingsRow(
-            title: Copy.settingsCategoryAdvancedSubtitle,
-            description: Copy.settingsAdvancedOpenLogsSubtitle
+            title: Copy.Settings.settingsCategoryAdvancedSubtitle,
+            description: Copy.Settings.settingsAdvancedOpenLogsSubtitle
         ) {
             FormActionButton(
-                Copy.libraryHealthCheckAction,
+                Copy.Feedback.libraryHealthCheckAction,
                 emphasis: .primary
             ) {
                 maintenance.isHealthCheckPresented = true
@@ -135,7 +135,7 @@ struct LibraryDiagnosticsSettingsSection: View {
             .accessibilityIdentifier("settingsLibraryHealthCheck")
 
             FormActionButton(
-                Copy.settingsAdvancedOpenLogs,
+                Copy.Settings.settingsAdvancedOpenLogs,
                 emphasis: .secondary,
                 action: maintenance.revealLogsFolder
             )

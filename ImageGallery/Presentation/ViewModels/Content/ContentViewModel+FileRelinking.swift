@@ -15,8 +15,8 @@ extension ContentViewModel {
     func relinkUnavailablePhoto(_ photo: Photo) {
         guard isPhotoFileUnavailable(photo) else { return }
         let panel = NSOpenPanel()
-        panel.message = "\(Copy.relinkPanelMessage) · \(photo.filename)"
-        panel.prompt = Copy.relinkPanelPrompt
+        panel.message = "\(Copy.Action.relinkPanelMessage) · \(photo.filename)"
+        panel.prompt = Copy.Action.relinkPanelPrompt
         panel.canChooseFiles = true
         panel.canChooseDirectories = false
         panel.allowsMultipleSelection = false
@@ -69,7 +69,7 @@ extension ContentViewModel {
                 }
             )
             guard photo.fileURL.standardizedFileURL.path == result.identity.url.standardizedFileURL.path else { return }
-            enqueueToast(Copy.relinkSucceeded, type: .success)
+            enqueueToast(Copy.Action.relinkSucceeded, type: .success)
         } catch is CancellationError {
             return
         } catch {

@@ -155,16 +155,16 @@ struct ToastView: View {
                     undoAction()
                     if !tracksUndoTarget { onDismiss() }
                 } label: {
-                    Text(Copy.undo)
+                    Text(Copy.Navigation.undo)
                         .font(inMessageCenter ? Typography.panelAction : Typography.callout.weight(.semibold))
                 }
                 .sheetSecondaryActionStyle()
                 .disabled(undoInProgress)
-                .help(Copy.toastUndoHelp)
+                .help(Copy.Navigation.toastUndoHelp)
                 // Undo button exposes a stable action label because toast messages come from many workflows.
                 .accessibilityIdentifier("toastUndoAction")
-                .accessibilityLabel(Copy.a11yToastUndoButton)
-                .accessibilityHint(Copy.a11yToastUndoButtonHint)
+                .accessibilityLabel(Copy.Accessibility.a11yToastUndoButton)
+                .accessibilityHint(Copy.Accessibility.a11yToastUndoButtonHint)
             }
         }
     }

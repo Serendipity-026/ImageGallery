@@ -7,7 +7,7 @@
 
 import Foundation
 
-extension Copy {
+extension Copy.Library {
     // MARK: - 相簿概览
 
     static let albumOverviewEmptyTitle = String(localized: "albumOverviewEmptyTitle", defaultValue: "还没有项目")

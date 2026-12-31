@@ -5,8 +5,8 @@ extension DiskItem {
     var kind: LibraryMediaKind? { directory ? nil : LibraryMediaKind.candidate(for: url) }
 
     var format: String {
-        if directory { return Copy.diskBrowserKindFolder }
-        return url.pathExtension.isEmpty ? Copy.diskBrowserKindFile : url.pathExtension.uppercased()
+        if directory { return Copy.Library.diskBrowserKindFolder }
+        return url.pathExtension.isEmpty ? Copy.Library.diskBrowserKindFile : url.pathExtension.uppercased()
     }
 
     func thumbnail(tier: CGFloat) async -> NSImage? {

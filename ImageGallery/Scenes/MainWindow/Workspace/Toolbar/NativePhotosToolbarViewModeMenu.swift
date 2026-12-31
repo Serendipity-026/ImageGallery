@@ -5,7 +5,7 @@ struct NativePhotosToolbarViewModeMenu: View {
 
     var body: some View {
         Menu {
-            Picker(Copy.toolbarViewModeHelp, selection: $viewMode) {
+            Picker(Copy.Accessibility.toolbarViewModeHelp, selection: $viewMode) {
                 ForEach(ViewMode.allCases) { option in
                     Text(option.label).tag(option)
                 }
@@ -22,9 +22,9 @@ struct NativePhotosToolbarViewModeMenu: View {
         // control's semantic name stable and expose the active presentation
         // as its value, rather than letting AppKit retain the first Label's
         // text after a mode change.
-        .accessibilityLabel(Copy.toolbarViewModeHelp)
+        .accessibilityLabel(Copy.Accessibility.toolbarViewModeHelp)
         .accessibilityValue(viewMode.label)
-        .help(Copy.viewModeHelp(viewMode.label))
+        .help(Copy.Action.viewModeHelp(viewMode.label))
     }
 }
 

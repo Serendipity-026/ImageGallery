@@ -358,7 +358,7 @@ struct SmartFolderCreateTests {
         container.mainContext.delete(sf)
         try container.mainContext.save()
 
-        #expect(model.grid.currentViewTitle == Copy.smartFolderFallback)
+        #expect(model.grid.currentViewTitle == Copy.Navigation.smartFolderFallback)
     }
 
     // MARK: - PhotoStats.filtered with smartFolderFilter

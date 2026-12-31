@@ -199,7 +199,7 @@ struct ContentViewModelStateTests {
 
     @Test func currentViewSubtitle_empty_returnsZeroPhotos() {
         let model = Self.isolatedModel()
-        #expect(model.grid.currentViewSubtitle == Copy.a11yGridPhotoCount(0))
+        #expect(model.grid.currentViewSubtitle == Copy.Accessibility.a11yGridPhotoCount(0))
     }
 
     @Test func filterUnfiled_onlyTrue_whenSidebarIsUnfiled() {
@@ -296,6 +296,6 @@ struct ContentViewModelStateTests {
 
     @Test func batchDeleteTitle_zeroSelected_returnsDefault() {
         let model = Self.isolatedModel()
-        #expect(model.grid.batchDeleteTitle == Copy.deleteConfirmTitle)
+        #expect(model.grid.batchDeleteTitle == Copy.Navigation.deleteConfirmTitle)
     }
 }

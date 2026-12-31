@@ -35,11 +35,11 @@ enum Language: String, CaseIterable, Identifiable {
     ///   .en    picker label = "English"
     var displayName: String {
         switch self {
-        case .zhHans: return Copy.languageZhHans
-        case .zhHant: return Copy.languageZhHant
-        case .en:    return Copy.languageEn
+        case .zhHans: return Copy.Models.languageZhHans
+        case .zhHant: return Copy.Models.languageZhHant
+        case .en:    return Copy.Models.languageEn
         // Unknown future values fall back to English.
-        @unknown default: return Copy.languageEn
+        @unknown default: return Copy.Models.languageEn
         }
     }
 }

@@ -7,7 +7,7 @@
 
 import Foundation
 
-extension Copy {
+extension Copy.Navigation {
     // MARK: - 侧栏 + 智能文件夹
     // SidebarRow — a11y label (含 %@)
     static func sidebarRowShowLabel(_ name: String) -> String {

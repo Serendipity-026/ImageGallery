@@ -35,12 +35,12 @@ struct DiskBrowser: View {
         VStack(spacing: 0) {
             if let failure {
                 ContentUnavailableView {
-                    Label(Copy.diskBrowserUnreadableFolder, systemImage: "folder.badge.questionmark")
+                    Label(Copy.Library.diskBrowserUnreadableFolder, systemImage: "folder.badge.questionmark")
                 } description: {
                     Text(failure)
                 } actions: {
-                    Button(Copy.storageRetry) { revision += 1 }
-                    Button(Copy.diskBrowserReselectFolder) {
+                    Button(Copy.Feedback.storageRetry) { revision += 1 }
+                    Button(Copy.Library.diskBrowserReselectFolder) {
                         DiskFolders.shared.choose(replacing: root.isVolume ? nil : root.id, at: directory) { select(.diskFolder($0)) }
                     }
                 }
@@ -49,12 +49,12 @@ struct DiskBrowser: View {
             } else if items.isEmpty {
                 if !query.isEmpty || model.filterState.isActive {
                     ContentUnavailableView {
-                        Label(Copy.diskBrowserNoMatchingFiles, systemImage: "magnifyingglass")
+                        Label(Copy.Library.diskBrowserNoMatchingFiles, systemImage: "magnifyingglass")
                     } actions: {
-                        Button(Copy.diskBrowserClearSearchAndFilters) { query = ""; model.filterState = FilterState() }
+                        Button(Copy.Library.diskBrowserClearSearchAndFilters) { query = ""; model.filterState = FilterState() }
                     }
                 } else {
-                    ContentUnavailableView(Copy.diskBrowserEmptyFolder, systemImage: "folder")
+                    ContentUnavailableView(Copy.Library.diskBrowserEmptyFolder, systemImage: "folder")
                 }
             } else {
                 ScrollViewReader { reader in
@@ -91,18 +91,18 @@ struct DiskBrowser: View {
         .background {
             if viewing == nil {
                 Group {
-                    Button(Copy.diskBrowserEnclosingFolder) { select(.diskFolder(root.id, Array(path.dropLast()))) }
+                    Button(Copy.Library.diskBrowserEnclosingFolder) { select(.diskFolder(root.id, Array(path.dropLast()))) }
                         .disabled(path.isEmpty).keyboardShortcut(.upArrow, modifiers: .command)
-                    Button(Copy.diskBrowserQuickLook) { preview = selection }
+                    Button(Copy.Library.diskBrowserQuickLook) { preview = selection }
                         .disabled(selection.map { !previewURLs.contains($0) } ?? true)
                         .keyboardShortcut(.space, modifiers: [])
-                    Button(Copy.diskBrowserRefresh) { revision += 1 }.keyboardShortcut("r")
+                    Button(Copy.Library.diskBrowserRefresh) { revision += 1 }.keyboardShortcut("r")
                 }
                 .frame(width: 0, height: 0).clipped().opacity(0).accessibilityHidden(true)
             }
         }
         .popover(isPresented: $showingSearch, attachmentAnchor: .point(.topTrailing)) {
-            TextField(Copy.diskBrowserSearchPlaceholder, text: $query)
+            TextField(Copy.Library.diskBrowserSearchPlaceholder, text: $query)
                 .textFieldStyle(.roundedBorder).frame(width: 260).padding(Spacing.md)
                 .onSubmit { showingSearch = false }
         }
@@ -154,11 +154,11 @@ struct DiskBrowser: View {
     }
 
     @ViewBuilder private func menu(_ item: DiskItem) -> some View {
-        Button(item.directory ? Copy.diskBrowserOpenFolder : Copy.diskBrowserOpenFile) { open(item) }
+        Button(item.directory ? Copy.Library.diskBrowserOpenFolder : Copy.Library.diskBrowserOpenFile) { open(item) }
         if !item.directory {
-            Button(Copy.diskBrowserQuickLook) { selection = item.url; preview = item.url }
+            Button(Copy.Library.diskBrowserQuickLook) { selection = item.url; preview = item.url }
         }
-        Button(Copy.revealInFinder) { NSWorkspace.shared.activateFileViewerSelecting([item.url]) }
+        Button(Copy.Navigation.revealInFinder) { NSWorkspace.shared.activateFileViewerSelecting([item.url]) }
     }
 
     private func fileGrid(_ reader: ScrollViewProxy) -> some View {
@@ -256,7 +256,7 @@ struct DiskBrowser: View {
             previewURLs = []
             selection = nil
             preview = nil
-            failure = Copy.diskBrowserReadFailurePrefix + "\n" + error.localizedDescription
+            failure = Copy.Library.diskBrowserReadFailurePrefix + "\n" + error.localizedDescription
             access = nil
         }
         loading = false

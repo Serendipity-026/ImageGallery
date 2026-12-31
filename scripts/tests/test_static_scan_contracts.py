@@ -712,8 +712,8 @@ class NativeWindowChromeContractTests(unittest.TestCase):
         self.assertNotIn("tagOverviewSubtitle", body)
         policy = (self.production_root / "Scenes" / "MainWindow" / "Root" /
                   "Presentation" / "WorkspaceSubtitlePolicy.swift").read_text(encoding="utf-8")
-        self.assertIn("Copy.selectedCount(", policy)
-        self.assertIn("Copy.workspacePhotoCount(", policy)
+        self.assertIn("Copy.Panel.selectedCount(", policy)
+        self.assertIn("Copy.Navigation.workspacePhotoCount(", policy)
 
     def test_overview_pages_contribute_no_subtitle(self) -> None:
         """Albums and Tags list collections, not photos. A photo tally there
@@ -833,7 +833,7 @@ class NativeWindowChromeContractTests(unittest.TestCase):
         self.assertIn("disabled(!isBatchInfoEnabled)", body)
         # Disable, never unmount, while the selection is empty.
         self.assertIn("disabled(!isEnabled)", controls)
-        self.assertNotIn("Text(Copy.toolbarSelectionRequired)", controls)
+        self.assertNotIn("Text(Copy.Accessibility.toolbarSelectionRequired)", controls)
 
     def test_overview_toolbars_use_the_native_cluster_language(self) -> None:
         """Album and Tag actions ride the window toolbar, not page-local chrome.

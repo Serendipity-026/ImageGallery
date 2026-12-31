@@ -26,9 +26,9 @@ enum ViewMode: String, CaseIterable, Identifiable {
 
     var label: String {
         switch self {
-        case .grid: return Copy.layoutModeSquareFit
-        case .list: return Copy.layoutModeList
-        @unknown default: return Copy.layoutModeSquareFit
+        case .grid: return Copy.Models.layoutModeSquareFit
+        case .list: return Copy.Models.layoutModeList
+        @unknown default: return Copy.Models.layoutModeSquareFit
         }
     }
 }

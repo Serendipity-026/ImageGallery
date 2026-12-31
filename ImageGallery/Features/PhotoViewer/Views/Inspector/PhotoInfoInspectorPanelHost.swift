@@ -264,14 +264,14 @@ struct PhotoInfoInspectorPanelConfiguration {
         windowIdentifier: PhotoInfoInspectorPanelIdentity.windowIdentifier,
         toolbarIdentifier: PhotoInfoInspectorPanelIdentity.toolbarIdentifier,
         frameKey: "photoInfoInspectorPanel.frame",
-        title: Copy.toolbarInspectorLabel
+        title: Copy.Accessibility.toolbarInspectorLabel
     )
 
     static let batch = Self(
         windowIdentifier: "ImageGallery.BatchPhotoInspector",
         toolbarIdentifier: "ImageGallery.BatchPhotoInspector.Toolbar",
         frameKey: "batchPhotoInfoInspectorPanel.frame",
-        title: Copy.batchInfoTitle
+        title: Copy.Library.batchInfoTitle
     )
 }
 

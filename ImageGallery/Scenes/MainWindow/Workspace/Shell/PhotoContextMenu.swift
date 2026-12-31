@@ -12,11 +12,11 @@ struct PhotoContextMenu: View {
         Button {
             perform { onOpen(photo) }
         } label: {
-            Label(Copy.contextMenuOpen, systemImage: "arrow.up.forward.app")
+            Label(Copy.Navigation.contextMenuOpen, systemImage: "arrow.up.forward.app")
         }
 
         Button { perform { actions.renamePhoto(photo) } } label: {
-            Label(Copy.renamePhotoTitle, systemImage: "pencil")
+            Label(Copy.Navigation.renamePhotoTitle, systemImage: "pencil")
         }
 
         Menu {
@@ -24,7 +24,7 @@ struct PhotoContextMenu: View {
                 perform { actions.setSelectionRating(rating) }
             }
         } label: {
-            Label(Copy.ratingCategory, systemImage: "star")
+            Label(Copy.Navigation.ratingCategory, systemImage: "star")
         }
 
         Menu {
@@ -40,18 +40,18 @@ struct PhotoContextMenu: View {
         if LibraryMediaKind.candidate(for: photo.fileURL) == .image {
             Menu {
                 Button { perform(actions.rotateSelectionLeft) } label: {
-                    Label(Copy.contextMenuRotateLeft, systemImage: "rotate.left")
+                    Label(Copy.Navigation.contextMenuRotateLeft, systemImage: "rotate.left")
                 }
                 Button { perform(actions.rotateSelectionRight) } label: {
-                    Label(Copy.contextMenuRotateRight, systemImage: "rotate.right")
+                    Label(Copy.Navigation.contextMenuRotateRight, systemImage: "rotate.right")
                 }
             } label: {
-                Label(Copy.contextMenuRotateSubmenu, systemImage: "rotate.right")
+                Label(Copy.Navigation.contextMenuRotateSubmenu, systemImage: "rotate.right")
             }
         }
 
         Button { perform(actions.shareSelection) } label: {
-            Label(Copy.contextMenuShare, systemImage: "square.and.arrow.up")
+            Label(Copy.Navigation.contextMenuShare, systemImage: "square.and.arrow.up")
         }
 
         Menu {
@@ -72,7 +72,7 @@ struct PhotoContextMenu: View {
                 }
             }
         } label: {
-            Label(Copy.addToAlbum, systemImage: IconNames.joinAlbum)
+            Label(Copy.Navigation.addToAlbum, systemImage: IconNames.joinAlbum)
         }
 
         Menu {
@@ -93,7 +93,7 @@ struct PhotoContextMenu: View {
                 }
             }
         } label: {
-            Label(Copy.addTag, systemImage: "tag")
+            Label(Copy.Navigation.addTag, systemImage: "tag")
         }
 
         if actions.canSetSelectionAsAlbumCover() {
@@ -107,26 +107,26 @@ struct PhotoContextMenu: View {
         Divider()
 
         Button { perform(actions.adjustCaptureDate) } label: {
-            Label(Copy.adjustCaptureDate, systemImage: "calendar.badge.clock")
+            Label(Copy.Detail.adjustCaptureDate, systemImage: "calendar.badge.clock")
         }
         if LibraryMediaKind.isRenderableInViewer(photo.fileURL) {
             Button { perform { actions.showInfo(photo) } } label: {
-                Label(Copy.contextMenuShowInfo, systemImage: "info.circle")
+                Label(Copy.Navigation.contextMenuShowInfo, systemImage: "info.circle")
             }
         }
         Button { perform(actions.revealSelectionInFinder) } label: {
-            Label(Copy.revealInFinder, systemImage: "folder")
+            Label(Copy.Navigation.revealInFinder, systemImage: "folder")
         }
         if actions.isPhotoUnavailable(photo) {
             Button { perform { actions.relinkPhoto(photo) } } label: {
-                Label(Copy.relinkOriginalPhoto, systemImage: "arrow.triangle.2.circlepath")
+                Label(Copy.Navigation.relinkOriginalPhoto, systemImage: "arrow.triangle.2.circlepath")
             }
         }
 
         Divider()
 
         Button(role: .destructive) { perform(actions.deleteSelection) } label: {
-            Label(Copy.delete, systemImage: "trash")
+            Label(Copy.Navigation.delete, systemImage: "trash")
         }
     }
 

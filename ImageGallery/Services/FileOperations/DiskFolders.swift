@@ -60,8 +60,8 @@ final class DiskFolders {
         panel.canChooseDirectories = true
         panel.allowsMultipleSelection = false
         panel.canCreateDirectories = false
-        panel.message = Copy.diskFolderChooseMessage
-        panel.prompt = Copy.diskFolderChoosePrompt
+        panel.message = Copy.Library.diskFolderChooseMessage
+        panel.prompt = Copy.Library.diskFolderChoosePrompt
         panel.begin { response in
             guard response == .OK, let url = panel.url else { return }
             let scoped = url.startAccessingSecurityScopedResource()

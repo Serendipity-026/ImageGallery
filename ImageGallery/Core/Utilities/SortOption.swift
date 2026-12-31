@@ -32,26 +32,26 @@ enum SortOption: String, CaseIterable, Identifiable {
     /// 菜单中显示的标签（含方向箭头）
     var label: String {
         switch self {
-        case .importedAtDesc:  return Copy.sortImportedDesc
-        case .importedAtAsc:   return Copy.sortImportedAsc
-        case .filenameAsc:     return Copy.sortFilenameAsc
-        case .filenameDesc:    return Copy.sortFilenameDesc
-        case .fileSizeDesc:    return Copy.sortFileSizeDesc
-        case .fileSizeAsc:     return Copy.sortFileSizeAsc
-        case .customOrder:     return Copy.sortCustomOrder
+        case .importedAtDesc:  return Copy.Navigation.sortImportedDesc
+        case .importedAtAsc:   return Copy.Navigation.sortImportedAsc
+        case .filenameAsc:     return Copy.Navigation.sortFilenameAsc
+        case .filenameDesc:    return Copy.Navigation.sortFilenameDesc
+        case .fileSizeDesc:    return Copy.Navigation.sortFileSizeDesc
+        case .fileSizeAsc:     return Copy.Navigation.sortFileSizeAsc
+        case .customOrder:     return Copy.Navigation.sortCustomOrder
         // 未来加新 case 时走兜底显示。
-        @unknown default:     return Copy.sortImportedDesc  // 默认显示"最新"语义
+        @unknown default:     return Copy.Navigation.sortImportedDesc  // 默认显示"最新"语义
         }
     }
 
     /// 工具栏按钮上显示的简短标签
     var shortLabel: String {
         switch self {
-        case .importedAtDesc, .importedAtAsc: return Copy.sortCategoryImportTime
-        case .filenameAsc, .filenameDesc:     return Copy.sortCategoryFilename
-        case .fileSizeDesc, .fileSizeAsc:     return Copy.sortCategoryFileSize
-        case .customOrder:                    return Copy.sortCategoryCustom
-        @unknown default:                     return Copy.sortCategoryImportTime
+        case .importedAtDesc, .importedAtAsc: return Copy.Navigation.sortCategoryImportTime
+        case .filenameAsc, .filenameDesc:     return Copy.Navigation.sortCategoryFilename
+        case .fileSizeDesc, .fileSizeAsc:     return Copy.Navigation.sortCategoryFileSize
+        case .customOrder:                    return Copy.Navigation.sortCategoryCustom
+        @unknown default:                     return Copy.Navigation.sortCategoryImportTime
         }
     }
 

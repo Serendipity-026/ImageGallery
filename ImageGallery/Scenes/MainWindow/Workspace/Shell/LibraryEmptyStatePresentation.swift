@@ -39,8 +39,8 @@ enum LibraryEmptyStateResolver {
         if !searchText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
             return .init(
                 icon: "magnifyingglass",
-                title: hasActiveFilters ? Copy.emptyNoMatchCombined : Copy.emptyNoMatchSearch,
-                subtitle: hasActiveFilters ? Copy.hintSearchAndFilterAdjust : Copy.hintSearchOther,
+                title: hasActiveFilters ? Copy.Feedback.emptyNoMatchCombined : Copy.Feedback.emptyNoMatchSearch,
+                subtitle: hasActiveFilters ? Copy.Feedback.hintSearchAndFilterAdjust : Copy.Feedback.hintSearchOther,
                 action: .clearSearch,
                 secondaryAction: hasActiveFilters ? .clearFilters : nil
             )
@@ -49,8 +49,8 @@ enum LibraryEmptyStateResolver {
         if hasActiveFilters {
             return .init(
                 icon: IconNames.line3HorizontalDecreaseCircle,
-                title: Copy.emptyNoMatchFilter,
-                subtitle: Copy.hintFilterAdjust,
+                title: Copy.Feedback.emptyNoMatchFilter,
+                subtitle: Copy.Feedback.hintFilterAdjust,
                 action: .clearFilters
             )
         }
@@ -58,8 +58,8 @@ enum LibraryEmptyStateResolver {
         if isRecycleBin {
             return .init(
                 icon: IconNames.trash,
-                title: Copy.emptyRecycleBin,
-                subtitle: Copy.hintTrashAutoPurge(days: trashRetentionDays),
+                title: Copy.Feedback.emptyRecycleBin,
+                subtitle: Copy.Library.hintTrashAutoPurge(days: trashRetentionDays),
                 action: nil
             )
         }
@@ -68,36 +68,36 @@ enum LibraryEmptyStateResolver {
         case .unfiled:
             return .init(
                 icon: IconNames.folder,
-                title: Copy.emptyUnfiled,
-                subtitle: Copy.hintMoveToFolder,
+                title: Copy.Feedback.emptyUnfiled,
+                subtitle: Copy.Feedback.hintMoveToFolder,
                 action: .showAll
             )
         case .folder:
             return .init(
                 icon: IconNames.folder,
-                title: folderName.map(Copy.emptyFolderInName) ?? Copy.emptyFolder,
-                subtitle: Copy.hintAutoImportToFolder,
+                title: folderName.map(Copy.Feedback.emptyFolderInName) ?? Copy.Feedback.emptyFolder,
+                subtitle: Copy.Feedback.hintAutoImportToFolder,
                 action: .showAll
             )
         case .tag:
             return .init(
                 icon: IconNames.tag,
-                title: tagName.map(Copy.emptyTagInName) ?? Copy.emptyTag,
-                subtitle: Copy.hintAddTagInDetail,
+                title: tagName.map(Copy.Feedback.emptyTagInName) ?? Copy.Feedback.emptyTag,
+                subtitle: Copy.Feedback.hintAddTagInDetail,
                 action: .showAll
             )
         case .recent7Days:
             return .init(
                 icon: IconNames.clockArrowCirclepath,
-                title: Copy.emptyRecent7Days,
-                subtitle: Copy.hintRecent7Days,
+                title: Copy.Feedback.emptyRecent7Days,
+                subtitle: Copy.Feedback.hintRecent7Days,
                 action: .showAll
             )
         case .largeFiles:
             return .init(
                 icon: IconNames.photo,
-                title: Copy.emptyLargeFiles,
-                subtitle: Copy.hintLargeFiles,
+                title: Copy.Feedback.emptyLargeFiles,
+                subtitle: Copy.Feedback.hintLargeFiles,
                 action: .showAll
             )
         case .smartFolder:
@@ -107,8 +107,8 @@ enum LibraryEmptyStateResolver {
         case .diskFolder, .all, .albums, .tags, .duplicates, .recentlyDeleted, .none:
             return .init(
                 icon: IconNames.photoOnRectangleAngled,
-                title: Copy.emptyNoPhotosYet,
-                subtitle: Copy.hintStartImport,
+                title: Copy.Feedback.emptyNoPhotosYet,
+                subtitle: Copy.Feedback.hintStartImport,
                 action: .importPhotos
             )
         }
@@ -117,8 +117,8 @@ enum LibraryEmptyStateResolver {
     private static func smartFolderNoResults(name: String?) -> LibraryEmptyStatePresentation {
         .init(
             icon: IconNames.line3HorizontalDecreaseCircle,
-            title: name.map(Copy.emptyScopedInName) ?? Copy.emptySmartFolder,
-            subtitle: Copy.hintSmartFolderAdjust,
+            title: name.map(Copy.Feedback.emptyScopedInName) ?? Copy.Feedback.emptySmartFolder,
+            subtitle: Copy.Feedback.hintSmartFolderAdjust,
             action: .showAll
         )
     }
@@ -126,10 +126,10 @@ enum LibraryEmptyStateResolver {
     private static func mediaNoResults(_ kind: LibraryMediaKind) -> LibraryEmptyStatePresentation {
         .init(
             icon: mediaIcon(for: kind),
-            title: Copy.emptyScopedInName(kind.sidebarTitle),
+            title: Copy.Feedback.emptyScopedInName(kind.sidebarTitle),
             subtitle: kind == .webLink
-                ? Copy.hintScopedWeb
-                : Copy.hintScopedImport(kind.sidebarTitle),
+                ? Copy.Feedback.hintScopedWeb
+                : Copy.Feedback.hintScopedImport(kind.sidebarTitle),
             action: .showAll
         )
     }

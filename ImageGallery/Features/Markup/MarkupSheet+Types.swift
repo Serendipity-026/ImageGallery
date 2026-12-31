@@ -33,11 +33,11 @@ enum MarkupStrokeWidth: CGFloat, CaseIterable, Identifiable {
     /// 用户可见 label (mm/pt 映射 — 1pt ≈ 0.35mm, 简化为 '细/中/粗')
     var displayName: String {
         switch self {
-        case .thin: return Copy.markupStrokeThin
-        case .medium: return Copy.markupStrokeMedium
-        case .thick: return Copy.markupStrokeThick
+        case .thin: return Copy.Action.markupStrokeThin
+        case .medium: return Copy.Action.markupStrokeMedium
+        case .thick: return Copy.Action.markupStrokeThick
         // @unknown default 兜底。
-        @unknown default: return Copy.markupStrokeMedium
+        @unknown default: return Copy.Action.markupStrokeMedium
         }
     }
 }

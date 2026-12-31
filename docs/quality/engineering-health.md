@@ -52,7 +52,7 @@ python3 scripts/engineering-health.py --check
 
 ## 02 架构与依赖
 
-在仓库根运行 `python3 scripts/engineering-health.py`，加 `--root` 可指定旧版本独立检出。仅统计应用 Swift，行数包括注释和空行。模块按目录识别，扩展按顶层类型名汇总，属性含计算属性。词法匹配可能遗漏多行声明、同名符号与动态调用，不能证明真实调用环或死代码。
+在仓库根运行 `python3 scripts/engineering-health.py`，加 `--root` 可指定旧版本独立检出。仅统计应用 Swift，行数包括注释和空行。模块按目录识别，扩展按类型名汇总（嵌套类型保留限定路径，如 Copy.Panel），属性含计算属性。词法匹配可能遗漏多行声明、同名符号与动态调用，不能证明真实调用环或死代码。
 
 | 指标 | 42caf46d | 4e59f92d |
 |---|---|---|

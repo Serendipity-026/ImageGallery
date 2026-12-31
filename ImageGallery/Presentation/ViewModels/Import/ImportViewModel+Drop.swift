@@ -42,7 +42,7 @@ extension ImportViewModel {
             let imageURLs = snapshotURLs.filter { ImageImporter.supportedFileExtensions.contains($0.pathExtension.lowercased()) }
             guard !imageURLs.isEmpty else {
                 self.lastImportReport = ImportReport(startedAt: .now, entries: [
-                    .init(filename: "导入", outcome: .failed, reason: Copy.importNoImagesFound)
+                    .init(filename: "导入", outcome: .failed, reason: Copy.Import.importNoImagesFound)
                 ])
                 return
             }

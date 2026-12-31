@@ -53,7 +53,7 @@ struct InspectorColorLabelMenu: View {
 
     private var summary: String {
         switch selection {
-        case .mixed: Copy.batchInfoMixedValue
+        case .mixed: Copy.Library.batchInfoMixedValue
         case let .shared(value): PhotoColorLabelPresentation.name(for: value)
         }
     }
@@ -98,11 +98,11 @@ struct PhotoRatingMenuOptions: View {
                 onSet(rating)
             } label: {
                 if rating == 0 {
-                    Text(Copy.toolbarRatingClear)
+                    Text(Copy.Accessibility.toolbarRatingClear)
                 } else if current == rating {
-                    Label(Copy.ratingStars(rating), systemImage: "checkmark")
+                    Label(Copy.Navigation.ratingStars(rating), systemImage: "checkmark")
                 } else {
-                    Text(Copy.ratingStars(rating))
+                    Text(Copy.Navigation.ratingStars(rating))
                 }
             }
             .disabled(rating == 0 && current == 0)

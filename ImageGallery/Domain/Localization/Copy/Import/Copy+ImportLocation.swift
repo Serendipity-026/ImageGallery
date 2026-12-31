@@ -7,7 +7,7 @@
 
 import Foundation
 
-extension Copy {
+extension Copy.Import {
     // MARK: - 根 + 导入 + 顶层视图
     // ImageGalleryApp 菜单项 (新文件夹复用 Copy.newFolder)
     static let menuShare = String(localized: "menuShare", defaultValue: "分享…")

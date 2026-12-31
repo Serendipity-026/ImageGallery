@@ -83,13 +83,13 @@ extension PhotosSidebar {
     @ViewBuilder
     func organizationDropPreview(_ count: Int) -> some View {
         if count > 0 {
-            Text(Copy.dropPreviewApply(count))
+            Text(Copy.Batch.dropPreviewApply(count))
                 .font(Typography.caption)
                 .foregroundStyle(InkPalette.link)
                 .lineLimit(1)
                 .accessibilityHidden(true)
         } else {
-            Text(Copy.dropPreviewNoChange)
+            Text(Copy.Batch.dropPreviewNoChange)
                 .font(Typography.caption)
                 .foregroundStyle(Surface.textSecondary)
                 .lineLimit(1)

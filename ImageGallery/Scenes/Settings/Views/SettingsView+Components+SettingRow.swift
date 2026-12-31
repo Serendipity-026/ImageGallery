@@ -168,7 +168,7 @@ struct SettingsRow<Trailing: View>: View {
                     if let path = location.path, !path.isEmpty {
                         FilePathReadout(path: path, label: title, identifier: location.identifier)
                     } else {
-                        Text(Copy.settingsImportLocationEmpty)
+                        Text(Copy.Import.settingsImportLocationEmpty)
                     }
                 }
                 .font(Typography.settingsRowDescription)
@@ -186,11 +186,11 @@ struct SettingsAdvancedVisibilityRow: View {
 
     var body: some View {
         SettingsRow(
-            title: Copy.settingsShowAdvancedSettingsTitle,
-            description: Copy.settingsShowAdvancedSettingsSubtitle
+            title: Copy.Settings.settingsShowAdvancedSettingsTitle,
+            description: Copy.Settings.settingsShowAdvancedSettingsSubtitle
         ) {
             Toggle("", isOn: $isEnabled)
-                .settingsSwitch(Copy.settingsShowAdvancedSettingsTitle)
+                .settingsSwitch(Copy.Settings.settingsShowAdvancedSettingsTitle)
                 .accessibilityIdentifier("settingsShowAdvancedSettingsToggle")
         }
     }

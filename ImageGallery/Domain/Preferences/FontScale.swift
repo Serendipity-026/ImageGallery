@@ -35,12 +35,12 @@ enum FontScale: String, CaseIterable, Identifiable, Hashable {
     /// UI 显示名。
     var displayName: String {
         switch self {
-        case .compact: return Copy.fontScaleCompact
-        case .default: return Copy.fontScaleDefault
-        case .relaxed: return Copy.fontScaleRelaxed
-        case .large:   return Copy.fontScaleLarge
+        case .compact: return Copy.Models.fontScaleCompact
+        case .default: return Copy.Models.fontScaleDefault
+        case .relaxed: return Copy.Models.fontScaleRelaxed
+        case .large:   return Copy.Models.fontScaleLarge
         // Unknown future values fall back to the middle size.
-        @unknown default: return Copy.fontScaleDefault
+        @unknown default: return Copy.Models.fontScaleDefault
         }
     }
 }

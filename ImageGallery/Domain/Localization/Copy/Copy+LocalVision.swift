@@ -1,6 +1,6 @@
 import Foundation
 
-extension Copy {
+extension Copy.LocalVision {
     static let visionTitle = String(localized: "visionTitle", defaultValue: "本机视觉分析")
     static let visionScore = String(localized: "visionScore", defaultValue: "审美参考")
     static let visionEdge = String(localized: "visionEdge", defaultValue: "边缘对比")

@@ -177,7 +177,7 @@ extension PhotosMainWindowView {
             Text(summary)
                 .help(report.failedCount > 0
                     ? String.localizedStringWithFormat(String(localized: "messageFailureDetails", defaultValue: "查看失败详情（%lld）"), report.failedCount)
-                    : Copy.importInboxDetails)
+                    : Copy.Library.importInboxDetails)
         } controls: {
             reportTime(report)
         }

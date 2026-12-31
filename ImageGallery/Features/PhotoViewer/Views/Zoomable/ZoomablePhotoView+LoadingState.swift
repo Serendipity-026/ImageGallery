@@ -25,7 +25,7 @@ extension ZoomablePhotoView {
                         .controlSize(.small)
                         .accessibilityHidden(true)
                 }
-            Text(Copy.viewerPreviewLoading)
+            Text(Copy.Feedback.viewerPreviewLoading)
                 .font(Typography.body)
                 .foregroundStyle(Surface.textSecondary)
         }
@@ -38,7 +38,7 @@ extension ZoomablePhotoView {
             Image(systemName: IconNames.exclamationmarkTriangle)
                 .font(Typography.heroBackdropIcon)
                 .foregroundStyle(Surface.textSecondary)
-            Text(Copy.detailLoadFailed)
+            Text(Copy.Detail.detailLoadFailed)
                 .font(Typography.body)
                 .foregroundStyle(Surface.textSecondary)
                 .multilineTextAlignment(.center)
@@ -48,13 +48,13 @@ extension ZoomablePhotoView {
                 HStack(spacing: Spacing.xsPlus) {
                     Image(systemName: IconNames.arrowClockwise)
                         .font(Typography.body)
-                    Text(Copy.immersiveRetry)
+                    Text(Copy.Feedback.immersiveRetry)
                         .font(Typography.body)
                 }
             }
             .sheetPrimaryActionStyle()
             .keyboardShortcut("r", modifiers: [])
-            .help(Copy.viewerPreviewRetryHelp)
+            .help(Copy.Feedback.viewerPreviewRetryHelp)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .padding(Spacing.xl)

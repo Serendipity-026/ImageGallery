@@ -14,12 +14,12 @@ struct SidebarToolbarToggleButton: View {
 
     var body: some View {
         Button(action: action) {
-            Label(Copy.toolbarToggleSidebar, systemImage: IconNames.sidebarLeading)
+            Label(Copy.Navigation.toolbarToggleSidebar, systemImage: IconNames.sidebarLeading)
                 .photosToolbarSymbol()
         }
         .photosToolbarButtonControl()
-        .help(Copy.toolbarToggleSidebar)
-        .accessibilityLabel(Copy.toolbarToggleSidebar)
+        .help(Copy.Navigation.toolbarToggleSidebar)
+        .accessibilityLabel(Copy.Navigation.toolbarToggleSidebar)
         .accessibilityIdentifier("mainSidebarToggleButton")
         .frame(width: 36, height: 52)
     }

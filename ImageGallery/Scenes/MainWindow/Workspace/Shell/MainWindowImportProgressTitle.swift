@@ -22,10 +22,10 @@ private struct MainWindowImportProgressTitleModifier: ViewModifier {
 
     private static func title(for progress: ImportProgress?, baseTitle: String) -> String {
         guard let progress else { return baseTitle }
-        guard progress.total > 0 else { return Copy.importProgressIndeterminateTitle }
+        guard progress.total > 0 else { return Copy.Feedback.importProgressIndeterminateTitle }
 
         let percent = Int(progress.fraction * 100)
-        return Copy.importProgressTitle(
+        return Copy.Feedback.importProgressTitle(
             current: progress.current,
             total: progress.total,
             percent: percent

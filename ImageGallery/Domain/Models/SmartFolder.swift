@@ -110,20 +110,20 @@ enum SmartFolderIcon: String, CaseIterable, Identifiable {
     /// 显示名 (UI 提示用)
     var displayName: String {
         switch self {
-        case .star: return Copy.smartFolderIconStar
-        case .heart: return Copy.smartFolderIconHeart
-        case .flame: return Copy.smartFolderIconFlame
-        case .leaf: return Copy.smartFolderIconLeaf
-        case .starCircle: return Copy.smartFolderIconStarCircle
-        case .heartCircle: return Copy.smartFolderIconHeartCircle
-        case .bookmark: return Copy.smartFolderIconBookmark
-        case .tag: return Copy.smartFolderIconTag
-        case .folder: return Copy.smartFolderIconFolder
-        case .photoStack: return Copy.smartFolderIconPhotoStack
-        case .sun: return Copy.smartFolderIconSun
-        case .moon: return Copy.smartFolderIconMoon
-        case .sparkle: return Copy.smartFolderIconSparkle
-        @unknown default: return Copy.smartFolderIconStar
+        case .star: return Copy.Navigation.smartFolderIconStar
+        case .heart: return Copy.Navigation.smartFolderIconHeart
+        case .flame: return Copy.Navigation.smartFolderIconFlame
+        case .leaf: return Copy.Navigation.smartFolderIconLeaf
+        case .starCircle: return Copy.Navigation.smartFolderIconStarCircle
+        case .heartCircle: return Copy.Navigation.smartFolderIconHeartCircle
+        case .bookmark: return Copy.Navigation.smartFolderIconBookmark
+        case .tag: return Copy.Navigation.smartFolderIconTag
+        case .folder: return Copy.Navigation.smartFolderIconFolder
+        case .photoStack: return Copy.Navigation.smartFolderIconPhotoStack
+        case .sun: return Copy.Navigation.smartFolderIconSun
+        case .moon: return Copy.Navigation.smartFolderIconMoon
+        case .sparkle: return Copy.Navigation.smartFolderIconSparkle
+        @unknown default: return Copy.Navigation.smartFolderIconStar
         }
     }
 }

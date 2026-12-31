@@ -110,7 +110,7 @@ final class RecycleBinService {
     private func purgeSelectedIDs(_ selectedIDs: Set<UUID>, expiredBefore cutoff: Date?) async -> PermanentDeletionTransaction.Success? {
         guard !LibraryMutationPublication.hasPendingChanges(affecting: selectedIDs, including: modelContext) else {
             reportPermanentDeletionPreflightFailure(
-                PermanentDeletionError(message: Copy.permanentDeletionUnsavedPhoto)
+                PermanentDeletionError(message: Copy.Feedback.permanentDeletionUnsavedPhoto)
             )
             return nil
         }
@@ -138,7 +138,7 @@ final class RecycleBinService {
         let candidates = plan.candidates
         guard storedPhotos.count == selectedIDs.count else {
             reportPermanentDeletionPreflightFailure(
-                PermanentDeletionError(message: Copy.permanentDeletionMissingPhoto)
+                PermanentDeletionError(message: Copy.Feedback.permanentDeletionMissingPhoto)
             )
             return nil
         }
@@ -204,7 +204,7 @@ final class RecycleBinService {
             // New drafts may have appeared while staging suspended the actor.
             // Restore this attempt's files rather than discarding those edits.
             guard !LibraryMutationPublication.hasPendingChanges(affecting: selectedIDs, including: modelContext) else {
-                throw PermanentDeletionError(message: Copy.permanentDeletionUnsavedPhoto)
+                throw PermanentDeletionError(message: Copy.Feedback.permanentDeletionUnsavedPhoto)
             }
             // Staging yielded the actor. Re-read through a fresh context: an
             // existing writer may have relinked a selected row or introduced
@@ -227,7 +227,7 @@ final class RecycleBinService {
                       if stagedPaths.contains(PhotoFileReferenceIndex.path(for: photo.fileURL)) { return true }
                       return photo.rawFileURL.map { stagedPaths.contains(PhotoFileReferenceIndex.path(for: $0)) } ?? false
                   }) else {
-                throw PermanentDeletionError(message: Copy.permanentDeletionUnsavedPhoto)
+                throw PermanentDeletionError(message: Copy.Feedback.permanentDeletionUnsavedPhoto)
             }
             // The filesystem work has already completed in the background.
             // Keep this actor-bound phase to the selected rows and one save.

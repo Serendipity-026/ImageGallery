@@ -1,6 +1,6 @@
 import Foundation
 
-extension Copy {
+extension Copy.AI {
     static let aiTitle = String(localized: "aiTitle", defaultValue: "AI 与智能分析")
     static let aiPrivacy = String(localized: "aiPrivacy", defaultValue: "仅在本机检测，不读取图库，不上传照片。")
     static let aiLocal = String(localized: "aiLocal", defaultValue: "本机分析")

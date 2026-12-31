@@ -46,9 +46,9 @@ extension ContentViewModel {
             self.grid.invalidatePhotoData()
             return recycled
         }
-        undoManager.registerUndoOnlyResult(description: Copy.undoDeleteOne, affectedPhotoIDs: [photo.id], undo: undo, redo: redo)
+        undoManager.registerUndoOnlyResult(description: Copy.Batch.undoDeleteOne, affectedPhotoIDs: [photo.id], undo: undo, redo: redo)
         enqueueToast(
-            Copy.movedToRecycleBin(retentionDays: settings.trashRetentionDays),
+            Copy.Action.movedToRecycleBin(retentionDays: settings.trashRetentionDays),
             type: .info,
             duration: .normal,
             // Toast 与 ⌘Z 走同一个 undo stack，避免恢复后仍显示可撤销。

@@ -16,11 +16,11 @@ struct RecycleBinViewerToolbar: CustomizableToolbarContent {
         PhotosToolbarGroupItem(id: "recycleBinViewer.back", placement: .navigation) {
             PhotosToolbarCluster {
                 Button(action: actions.dismiss) {
-                    Label(Copy.viewerToolbarBackLabel, systemImage: "chevron.backward")
+                    Label(Copy.Accessibility.viewerToolbarBackLabel, systemImage: "chevron.backward")
                         .photosToolbarSymbol()
                 }
                 .photosToolbarButtonControl()
-                .help(Copy.viewerToolbarBackLabel)
+                .help(Copy.Accessibility.viewerToolbarBackLabel)
                 .accessibilityIdentifier("recycleBinViewerToolbarBack")
             }
         }
@@ -31,20 +31,20 @@ struct RecycleBinViewerToolbar: CustomizableToolbarContent {
         PhotosToolbarGroupItem(id: "recycleBinViewer.selection") {
             PhotosToolbarCluster {
                 Button(action: actions.restore) {
-                    Label(Copy.restoreSelected, systemImage: IconNames.arrowUturnBackward)
+                    Label(Copy.Navigation.restoreSelected, systemImage: IconNames.arrowUturnBackward)
                         .photosToolbarSymbol()
                 }
                 .photosToolbarButtonControl()
-                .help(Copy.restoreSelected)
+                .help(Copy.Navigation.restoreSelected)
                 .accessibilityIdentifier("recycleBinViewerToolbarRestore")
                 .disabled(!isEnabled)
 
                 Button(role: .destructive, action: actions.requestPermanentDelete) {
-                    Label(Copy.permanentlyDeleteSelected, systemImage: IconNames.trashFill)
+                    Label(Copy.Navigation.permanentlyDeleteSelected, systemImage: IconNames.trashFill)
                         .photosToolbarSymbol()
                 }
                 .photosToolbarButtonControl()
-                .help(Copy.permanentlyDeleteSelected)
+                .help(Copy.Navigation.permanentlyDeleteSelected)
                 .accessibilityIdentifier("recycleBinViewerToolbarDelete")
                 .disabled(!isEnabled)
             }

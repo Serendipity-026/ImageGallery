@@ -20,7 +20,7 @@ struct ContentViewModelRecycleBinTests {
 
     @Test func singleItemNoticeUsesRetentionDays() {
         for days in [7, 30] {
-            #expect(Copy.movedToRecycleBin(retentionDays: days).contains(String(days)))
+            #expect(Copy.Action.movedToRecycleBin(retentionDays: days).contains(String(days)))
         }
     }
 
@@ -111,13 +111,13 @@ struct ContentViewModelRecycleBinTests {
         try context.save()
         model.grid.allPhotos = [p1, p2, p3]
         model.grid.selection = .empty.settingAll(in: [p1, p2, p3])
-        #expect(model.grid.batchDeleteTitle == Copy.alertDeleteNPhotos(3))
+        #expect(model.grid.batchDeleteTitle == Copy.Library.alertDeleteNPhotos(3))
         #expect(model.grid.selectedPhotosInVisible.count == 3)
         model.grid.setSearchTextImmediately("1.jpg")
-        #expect(model.grid.batchDeleteTitle == Copy.alertDeleteNPhotos(1))
+        #expect(model.grid.batchDeleteTitle == Copy.Library.alertDeleteNPhotos(1))
         #expect(model.grid.selectedPhotosInVisible.map(\.id) == [p1.id])
         model.grid.setSearchTextImmediately("")
-        #expect(model.grid.batchDeleteTitle == Copy.alertDeleteNPhotos(3))
+        #expect(model.grid.batchDeleteTitle == Copy.Library.alertDeleteNPhotos(3))
         model.grid.batchDelete()
 
         #expect(p1.trashedAt != nil)

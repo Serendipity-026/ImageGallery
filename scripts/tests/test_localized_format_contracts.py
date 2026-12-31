@@ -20,8 +20,9 @@ REPO_ROOT = Path(__file__).resolve().parents[2]
 SOURCE_ROOT = REPO_ROOT / "ImageGallery"
 CATALOG = SOURCE_ROOT / "Localizable.xcstrings"
 
-# `String(format: Copy.someKey, first, second)`. The argument list is scanned by
-# paren depth rather than by regex so a nested call cannot truncate it.
+# `String(format: Copy.SomeArea.someKey, first, second)` or the unqualified
+# `Copy.someKey` form. The argument list is scanned by paren depth rather than
+# by regex so a nested call cannot truncate it.
 CALL_MARKER = "String(format: Copy."
 PLACEHOLDER_PATTERN = re.compile(r"%(?:(\d+)\$)?([@dilsuxXfgeEGcCsp])")
 
@@ -63,11 +64,11 @@ def iter_format_calls(source: str):
         start = source.find(CALL_MARKER, index)
         if start < 0:
             return
-        key_match = re.match(r"(\w+)", source[start + len(CALL_MARKER):])
+        key_match = re.match(r"((?:\w+\.)*)(\w+)", source[start + len(CALL_MARKER):])
         if key_match is None:
             index = start + len(CALL_MARKER)
             continue
-        key = key_match.group(1)
+        key = key_match.group(2)
         after_key = start + len(CALL_MARKER) + key_match.end()
         separator = re.match(r"\s*,\s*", source[after_key:])
         if separator is None:
@@ -241,6 +242,23 @@ class LocalizedFormatContractTests(unittest.TestCase):
         source = 'func f(a: String) { _ = String(format: Copy.notInCatalog, a) }'
         issues = analyze(source, {})
         self.assertTrue(any("目录中不存在" in issue for issue in issues), msg=str(issues))
+
+    def test_parses_namespaced_member_paths(self) -> None:
+        catalog = {
+            "demoKey": {"localizations": {"en": {"stringUnit": {"state": "translated", "value": "Saved %@"}}}}
+        }
+        source = 'func f(batch: Batch) { _ = String(format: Copy.Action.demoKey, batch.sourceHost) }'
+        self.assertEqual(analyze(source, catalog), [])
+
+    def test_namespaced_call_sites_are_not_skipped(self) -> None:
+        # The namespaced path must yield the same key, otherwise the scanner
+        # would silently pass every call site after Copy gained nested types.
+        catalog = {
+            "movedToRecycleBin": {"localizations": {"en": {"stringUnit": {"state": "translated", "value": "Moved %@"}}}}
+        }
+        source = 'func f(days: Int) { _ = String(format: Copy.Action.movedToRecycleBin, days) }'
+        issues = analyze(source, catalog)
+        self.assertTrue(any("运行时会崩溃" in issue for issue in issues), msg=str(issues))
 
 
 if __name__ == "__main__":

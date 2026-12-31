@@ -31,8 +31,8 @@ struct BrowserExtensionInstallSheet: View {
     }
 
     var body: some View {
-        AppFormDialog(title: Copy.settingsBrowserInstallTitle, message: flow.target.displayName, width: 560, height: 480) {
-            Text(Copy.settingsBrowserInstallIntro)
+        AppFormDialog(title: Copy.Import.settingsBrowserInstallTitle, message: flow.target.displayName, width: 560, height: 480) {
+            Text(Copy.Import.settingsBrowserInstallIntro)
                 .font(Typography.settingsRowDescription)
                 .foregroundStyle(Surface.textSecondary)
                 .fixedSize(horizontal: false, vertical: true)
@@ -93,7 +93,7 @@ struct BrowserExtensionInstallSheet: View {
                     String(localized: "safariInstallRecheck", defaultValue: "重新检查"),
                     emphasis: .primary,
                     loadingDescription: flow.isBusy || flow.outcome == .checking
-                        ? Copy.settingsBrowserInstallResultChecking : nil
+                        ? Copy.Import.settingsBrowserInstallResultChecking : nil
                 ) {
                     Task { await flow.recheckSafari() }
                 }
@@ -101,14 +101,14 @@ struct BrowserExtensionInstallSheet: View {
             }
 
             if case .chromium = flow.target {
-                Button(Copy.settingsBrowserInstallRevealAction) {
+                Button(Copy.Import.settingsBrowserInstallRevealAction) {
                     integration.revealExtensionFolder()
                 }
                 .sheetSecondaryActionStyle()
                 .accessibilityIdentifier("settingsBrowserInstallRevealButton")
             }
 
-            Button(Copy.settingsBrowserInstallCloseAction) { dismiss() }
+            Button(Copy.Import.settingsBrowserInstallCloseAction) { dismiss() }
                 .sheetSecondaryActionStyle()
                 .keyboardShortcut(.cancelAction)
                 .accessibilityIdentifier("settingsBrowserInstallDoneButton")
@@ -209,8 +209,8 @@ struct BrowserExtensionInstallSheet: View {
 
     private func detail(for state: BrowserExtensionInstallFlow.StepState) -> String {
         switch state {
-        case .pending: Copy.settingsBrowserInstallStatePending
-        case .running: Copy.settingsBrowserInstallStateRunning
+        case .pending: Copy.Import.settingsBrowserInstallStatePending
+        case .running: Copy.Import.settingsBrowserInstallStateRunning
         case .done(let detail): detail
         case .needsUser(let detail): detail
         case .failed(let detail): detail
@@ -221,11 +221,11 @@ struct BrowserExtensionInstallSheet: View {
         guard step.state.isNeedsUser else { return nil }
         switch step.kind {
         case .registerHost:
-            return Copy.settingsBrowserInstallRegisterAction
+            return Copy.Import.settingsBrowserInstallRegisterAction
         case .loadExtension:
-            return Copy.settingsBrowserInstallLoadAction
+            return Copy.Import.settingsBrowserInstallLoadAction
         case .enable:
-            return Copy.settingsBrowserInstallEnableAction
+            return Copy.Import.settingsBrowserInstallEnableAction
         case .bundle:
             return nil
         }

@@ -7,7 +7,7 @@
 
 import Foundation
 
-extension Copy {
+extension Copy.Feedback {
     // MARK: - PhotoGridEmptyState 文案
     /// CTA 主/次按钮
     static let clearSearch = String(localized: "clearSearch", defaultValue: "清除搜索")

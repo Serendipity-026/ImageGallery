@@ -46,13 +46,13 @@ struct RecentPhotosMenu: View {
     var body: some View {
         Group {
             if store.urls.isEmpty {
-                Text(Copy.noRecentFiles)
+                Text(Copy.Navigation.noRecentFiles)
             } else {
                 ForEach(Array(store.urls.enumerated()), id: \.element) { index, url in
                     Button {
                         actions?.openRecentPhoto(url)
                     } label: {
-                        Text(Copy.recentFile(
+                        Text(Copy.Navigation.recentFile(
                             index: index + 1,
                             filename: RecentPhotosStore.displayName(for: url)
                         ))
@@ -60,19 +60,19 @@ struct RecentPhotosMenu: View {
                     .disabled(actions == nil)
                 }
                 Divider()
-                Menu(Copy.revealInFinder) {
+                Menu(Copy.Navigation.revealInFinder) {
                     ForEach(Array(store.urls.enumerated()), id: \.element) { index, url in
                         Button {
                             store.revealInFinder(url)
                         } label: {
-                            Text(Copy.recentFile(
+                            Text(Copy.Navigation.recentFile(
                                 index: index + 1,
                                 filename: RecentPhotosStore.displayName(for: url)
                             ))
                         }
                     }
                 }
-                Button(Copy.clearMenu) {
+                Button(Copy.Navigation.clearMenu) {
                     store.clear()
                 }
             }
@@ -85,12 +85,12 @@ struct NavigateMenuItems: View {
     @FocusedValue(\.mainWindowActions) private var actions
 
     var body: some View {
-        Button(Copy.previousPhoto) {
+        Button(Copy.Navigation.previousPhoto) {
             actions?.previousPhoto()
         }
         .keyboardShortcut("[", modifiers: .command)
         .disabled(actions?.canPreviousPhoto != true)
-        Button(Copy.nextPhoto) {
+        Button(Copy.Navigation.nextPhoto) {
             actions?.nextPhoto()
         }
         .keyboardShortcut("]", modifiers: .command)
@@ -121,7 +121,7 @@ struct AddToAlbumMenuItems: View {
                 }
             }
         } label: {
-            Label(Copy.addToAlbum, systemImage: IconNames.joinAlbum)
+            Label(Copy.Navigation.addToAlbum, systemImage: IconNames.joinAlbum)
         }
         .disabled(actions?.canAddToAlbum != true)
     }
@@ -133,7 +133,7 @@ struct RatingMenuItems: View {
     @FocusedValue(\.mainWindowActions) private var actions
 
     var body: some View {
-        Menu(Copy.ratingCategory) {
+        Menu(Copy.Navigation.ratingCategory) {
             PhotoRatingMenuOptions(current: actions?.currentRating, usesShortcuts: true) { rating in
                 actions?.setRating(rating)
             }

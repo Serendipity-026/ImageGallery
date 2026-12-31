@@ -83,7 +83,7 @@ extension MainWindowDialogConfiguration {
             confirmEmptyTrash: bodyActions.onEmptyTrash,
             showingPermanentDelete: bindableGrid.showingPermanentDeleteConfirm,
             permanentDeleteTitle: {
-                Copy.confirmPermanentDeletion(model.grid.selectedPhotosInVisible.count { $0.isInTrash })
+                Copy.Library.confirmPermanentDeletion(model.grid.selectedPhotosInVisible.count { $0.isInTrash })
             },
             confirmPermanentDelete: {
                 Task { @MainActor in await model.grid.permanentDeleteSelected() }
