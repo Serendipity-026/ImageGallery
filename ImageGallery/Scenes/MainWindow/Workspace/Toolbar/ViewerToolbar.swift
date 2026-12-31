@@ -208,27 +208,7 @@ struct ViewerToolbar: CustomizableToolbarContent {
                     .accessibilityIdentifier("viewerImageZoomMenu")
                 }
                 Menu(Copy.ratingCategory) {
-                    ForEach(1...5, id: \.self) { value in
-                        Button {
-                            actions.setRating(value)
-                        } label: {
-                            if value == context.rating {
-                                Label(Copy.ratingStars(value), systemImage: "checkmark")
-                            } else {
-                                Text(Copy.ratingStars(value))
-                            }
-                        }
-                    }
-                    Divider()
-                    Button {
-                        actions.setRating(0)
-                    } label: {
-                        if context.rating == 0 {
-                            Label(Copy.toolbarRatingClear, systemImage: "checkmark")
-                        } else {
-                            Text(Copy.toolbarRatingClear)
-                        }
-                    }
+                    PhotoRatingMenuOptions(current: context.rating, onSet: actions.setRating)
                 }
                 if isTriageSession, !albums.isEmpty {
                     Menu(Copy.triageAddToAlbumAndContinue) {

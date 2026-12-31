@@ -30,16 +30,18 @@ extension PhotoDetailView {
         return ext == "md" || ext == "markdown"
     }
 
-    func zoomViewer(_ action: DocumentReadingSession.Zoom) {
+    func zoomViewer(_ action: DocumentReadingSession.Action) {
         if let documentURL, DocumentReadingSession.supports(documentURL) {
             readingSession?.request = .init(url: documentURL, action: action)
             return
         }
+        guard viewerKind == .image else { return }
         performZoomAction {
             switch action {
             case .larger: viewModel.zoomIn()
             case .smaller: viewModel.zoomOut()
             case .fit: viewModel.resetZoom()
+            case .scroll: break
             }
         }
     }
@@ -48,6 +50,7 @@ extension PhotoDetailView {
     var mediaCanvas: some View {
         if isPlayableMedia, let photo = viewModel.currentPhoto {
             MediaPlaybackCanvas(url: photo.fileURL, title: photo.filename,
+                                photoID: photo.id, focusState: playbackFocusState,
                                 isVideo: viewerKind == .video,
                                 toggleRequest: playbackToggleRequest,
                                 bottomInset: isFilmstripVisible ? PhotoViewerFilmstripPresentation(
@@ -193,9 +196,15 @@ extension PhotoDetailView {
                 playbackFocusState: playbackFocusState,
                 onPrev: goPrev,
                 onNext: goNext,
+                onRead: { scroll in
+                    guard let documentURL, DocumentReadingSession.supports(documentURL) else { return false }
+                    readingSession?.request = .init(url: documentURL, action: .scroll(scroll))
+                    return true
+                },
                 onSpace: { if isPlayableMedia { playbackToggleRequest += 1 } else { goNext() } },
                 onToggleZoom: {
-                    performZoomAction { viewModel.toggleZoomFitActualSize() }
+                    if isPDFDocument || isMarkdownDocument { zoomViewer(.fit) }
+                    else if viewerKind == .image { performZoomAction { viewModel.toggleZoomFitActualSize() } }
                 },
                 onDismiss: dismissInspectorOrViewer,
                 onDelete: handleDelete,

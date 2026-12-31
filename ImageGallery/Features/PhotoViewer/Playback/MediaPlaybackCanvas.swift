@@ -8,6 +8,8 @@ import SwiftUI
 struct MediaPlaybackCanvas: View {
     let url: URL
     let title: String
+    let photoID: UUID
+    let focusState: PlaybackButtonFocusState
     let isVideo: Bool
     let toggleRequest: Int
     let bottomInset: CGFloat
@@ -15,13 +17,16 @@ struct MediaPlaybackCanvas: View {
     let onButtonFocusChanged: ((() -> Void)?) -> Void
 
     @FocusState private var focusedButton: PlaybackButton?
+    @Environment(PlaybackSoundSettings.self) private var playbackSound: PlaybackSoundSettings?
     @State private var session = MediaPlaybackSession()
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var retryID = 0
+    @State private var showProgress = false
+    @State private var display = VideoDisplayState()
     @State private var externalOpenError: String?
 
     private var isWaiting: Bool {
-        session.phase == .loading || (session.phase == .ready && session.isWaitingForPlayback)
+        session.phase == .loading || (session.phase == .ready && (session.isWaitingForPlayback || (isVideo && !display.ready)))
     }
 
     private var progress: some View {
@@ -38,25 +43,13 @@ struct MediaPlaybackCanvas: View {
         VStack(spacing: Spacing.md) {
             ZStack {
                 if isVideo {
-                    MediaPlayerLayerView(player: session.player)
-                        .accessibilityLabel(Text(title))
+                    VideoPlaybackStage(session: session, photoID: photoID, url: url, title: title, display: display)
+                        .id(retryID)
                 } else if session.phase != .failed {
-                    VStack(spacing: Spacing.md) {
-                        Image(systemName: "waveform")
-                            .font(Typography.audioWaveformIcon)
-                            .foregroundStyle(Surface.textSecondary)
-                            .opacity(isWaiting ? 0 : 1)
-                            .overlay { if isWaiting { progress } }
-                        Text(verbatim: title)
-                            .font(Typography.headline)
-                            .lineLimit(2)
-                            .truncationMode(.middle)
-                            .multilineTextAlignment(.center)
-                            .help(title)
-                    }
-                    .padding(Spacing.lg)
+                    AudioPlaybackStage(photoID: photoID, url: url, title: title)
+                        .id(retryID)
                 }
-                if isVideo && isWaiting {
+                if isWaiting && (showProgress || (retryID > 0 && session.phase == .loading)) {
                     progress
                 } else if session.phase == .failed {
                     failureView
@@ -69,21 +62,37 @@ struct MediaPlaybackCanvas: View {
                     ? Animations.resolved(Animations.transientPresentation, reduceMotion: reduceMotion) : nil,
                 value: session.phase == .failed
             )
-            MediaPlaybackControls(session: session, focusedButton: $focusedButton)
+            MediaPlaybackControls(session: session, isVideo: isVideo, focusedButton: $focusedButton)
         }
         .padding(.horizontal, PhotosChromeRhythm.horizontalInset)
         .padding(.top, Spacing.lg)
         .padding(.bottom, bottomInset)
+        .onAppear {
+            if let playbackSound { session.useSoundSettings(playbackSound) }
+            focusState.mediaSession = session
+        }
+        .task(id: isWaiting) {
+            showProgress = false
+            guard isWaiting else { return }
+            try? await Task.sleep(for: .milliseconds(350))
+            if !Task.isCancelled { showProgress = true }
+        }
         .task(id: retryID) {
             externalOpenError = nil
-            await session.loadAndMonitor(url: url)
+            await session.loadAndMonitor(url: url, requiresVideo: isVideo)
         }
-        .onDisappear { session.stop(); onButtonFocusChanged(nil) }
+        .onDisappear {
+            if focusState.mediaSession === session { focusState.mediaSession = nil }
+            session.stop()
+            onButtonFocusChanged(nil)
+        }
         .onChange(of: session.phase == .ready ? session.fileInfo : nil, initial: true) { _, info in
             onFileInfoChanged(info)
         }
         .onChange(of: focusedButton) { _, focus in
             switch focus {
+            case .backward: onButtonFocusChanged { session.skip(-10) }
+            case .forward: onButtonFocusChanged { session.skip(10) }
             case .mute: onButtonFocusChanged { session.toggleMute() }
             case .playback: onButtonFocusChanged { if session.phase == .ready { session.togglePlayback() } }
             case .retry: onButtonFocusChanged { retry() }
@@ -107,6 +116,7 @@ struct MediaPlaybackCanvas: View {
         guard session.beginRetry() else { return }
         focusedButton = nil
         onButtonFocusChanged(nil)
+        display = VideoDisplayState()
         retryID += 1
     }
 

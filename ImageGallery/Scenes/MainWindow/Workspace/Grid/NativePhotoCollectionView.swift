@@ -26,7 +26,22 @@ private final class NativePhotoMarqueeOverlayView: NSView {
 /// contextual menus, and keyboard focus inside the native photo grid.
 @MainActor
 final class NativePhotoCollectionView: NSCollectionView {
+    // Recycling can remove the previous tracking area before it reports
+    // mouseExited. A late exit from that cell must not clear the new hover.
+    private weak var hoveredCell: NativePhotoCollectionItemView?
+
+    func updateHover(for cell: NativePhotoCollectionItemView, inside: Bool) {
+        if inside {
+            if hoveredCell !== cell { hoveredCell?.onHoverChanged?(false) }
+            hoveredCell = cell
+        } else if hoveredCell === cell {
+            hoveredCell = nil
+        }
+        cell.onHoverChanged?(inside)
+    }
+
     var onDoubleClick: ((IndexPath) -> Void)?
+    var onOpenSelection: (() -> Bool)?
     var onKeyboardFocusChanged: ((IndexPath?) -> Void)?
     var onSelectionCommitted: ((IndexPath?) -> Void)?
     /// Directional keyboard navigation is resolved by the coordinator, which
@@ -70,14 +85,17 @@ final class NativePhotoCollectionView: NSCollectionView {
 
     override var acceptsFirstResponder: Bool { true }
 
+    func visiblePhotoItem(for photoID: UUID) -> NativePhotoCollectionItem? {
+        visibleItems().lazy.compactMap { $0 as? NativePhotoCollectionItem }
+            .first { $0.representedPhotoID == photoID }
+    }
+
     /// 共享元素转场的起点：屏幕上正在显示的那张缩略图。
     ///
     /// 只查可见 item：照片不在可见范围内（例如从胶片带或菜单打开），
     /// 没有真实的起点矩形可用，宁可返回 nil 让调用方退化成淡入。
     func sharedTransitionSource(for photoID: UUID) -> PhotoViewerTransitionSource? {
-        guard let item = visibleItems()
-            .compactMap({ $0 as? NativePhotoCollectionItem })
-            .first(where: { $0.representedPhotoID == photoID }),
+        guard let item = visiblePhotoItem(for: photoID),
             let image = item.displayedThumbnailImage,
             let screenRect = item.thumbnailScreenRect()
         else { return nil }
@@ -132,6 +150,7 @@ final class NativePhotoCollectionView: NSCollectionView {
     }
 
     override func mouseDown(with event: NSEvent) {
+        hoveredCell?.onMediaPointer?(nil)
         // AppKit and UI automation can represent a contextual click either as
         // a right-mouse event or as Control + primary click. Route both
         // variants through the same explicit collection-level menu path.
@@ -305,8 +324,7 @@ final class NativePhotoCollectionView: NSCollectionView {
             keyCode: event.keyCode,
             modifiers: event.modifierFlags
         ),
-           let indexPath = selectionIndexPaths.first {
-            onDoubleClick?(indexPath)
+           onOpenSelection?() == true {
             return
         }
         // Arrow keys and Home/End use directional navigation so Up/Down move

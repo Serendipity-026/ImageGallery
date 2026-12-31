@@ -170,7 +170,7 @@ class NativePhotoContextMenuHostingView: NSView {
         NSMenu.popUpContextMenu(menu, with: event, for: self)
     }
 
-    private var nearestPhotoCollectionView: NativePhotoCollectionView? {
+    fileprivate var nearestPhotoCollectionView: NativePhotoCollectionView? {
         var ancestor = superview
         while let current = ancestor {
             if let collectionView = current as? NativePhotoCollectionView {
@@ -185,6 +185,7 @@ class NativePhotoContextMenuHostingView: NSView {
 @MainActor
 final class NativePhotoCollectionItemView: NativePhotoContextMenuHostingView {
     var onHoverChanged: ((Bool) -> Void)?
+    var onMediaPointer: ((NSPoint?) -> Void)?
     /// Selection and marquee highlights resolve per appearance, so the cell has
     /// to repaint when the window switches between Aqua and Dark Aqua instead of
     /// keeping the previous polarity.
@@ -200,23 +201,54 @@ final class NativePhotoCollectionItemView: NativePhotoContextMenuHostingView {
 
     override func updateTrackingAreas() {
         super.updateTrackingAreas()
-        if let trackingArea { removeTrackingArea(trackingArea) }
-        let area = NSTrackingArea(
-            rect: .zero,
-            options: [.activeInKeyWindow, .inVisibleRect, .mouseEnteredAndExited],
-            owner: self,
-            userInfo: nil
-        )
-        addTrackingArea(area)
-        trackingArea = area
+        // AppKit follows the visible rect as the clip view scrolls.
+        if trackingArea == nil {
+            let area = NSTrackingArea(
+                rect: .zero,
+                options: [.activeInKeyWindow, .inVisibleRect, .mouseEnteredAndExited, .mouseMoved],
+                owner: self,
+                userInfo: nil
+            )
+            addTrackingArea(area)
+            trackingArea = area
+        }
+        // Discard only stale hover, leaving entry to AppKit's hit testing.
+        if let window, !visibleRect.contains(convert(window.mouseLocationOutsideOfEventStream, from: nil)) {
+            onHoverChanged?(false)
+        }
     }
 
     override func mouseEntered(with event: NSEvent) {
-        onHoverChanged?(true)
+        guard let window, visibleRect.contains(convert(window.mouseLocationOutsideOfEventStream, from: nil)) else { return }
+        nearestPhotoCollectionView?.updateHover(for: self, inside: true)
+        onMediaPointer?(event.locationInWindow)
+    }
+
+    override func mouseMoved(with event: NSEvent) {
+        onMediaPointer?(event.locationInWindow)
+        super.mouseMoved(with: event)
+    }
+
+    override func viewWillMove(toWindow newWindow: NSWindow?) {
+        NotificationCenter.default.removeObserver(self, name: NSWindow.didResignKeyNotification, object: window)
+        if let newWindow {
+            NotificationCenter.default.addObserver(self, selector: #selector(endHover),
+                name: NSWindow.didResignKeyNotification, object: newWindow)
+        } else { endHover() }
+        super.viewWillMove(toWindow: newWindow)
+    }
+
+    @objc private func endHover() {
+        onHoverChanged?(false)
+    }
+
+    override func viewDidHide() {
+        super.viewDidHide()
+        endHover()
     }
 
     override func mouseExited(with event: NSEvent) {
-        onHoverChanged?(false)
+        nearestPhotoCollectionView?.updateHover(for: self, inside: false)
     }
 
 }

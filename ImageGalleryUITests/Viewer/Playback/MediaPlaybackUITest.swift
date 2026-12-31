@@ -16,8 +16,8 @@ class MediaPlaybackUITestBase: BaseUITestCase {
         let note = app.textFields["photoInfoNoteEditor"]
         XCTAssertTrue(note.waitForExistence(timeout: 5))
         note.click()
-        note.typeText("audio video")
-        XCTAssertEqual(note.value as? String, "audio video")
+        note.typeText("audio video jklm[]")
+        XCTAssertEqual(note.value as? String, "audio video jklm[]")
         XCTAssertEqual(toggle.label, "播放", "Typing a space in the note must not start playback")
         app.buttons["photoInfoInspectorClose"].click()
         app.typeKey(.space, modifierFlags: [])
@@ -26,7 +26,7 @@ class MediaPlaybackUITestBase: BaseUITestCase {
         toggle.click()
         app.typeKey("i", modifierFlags: [])
         XCTAssertTrue(note.waitForExistence(timeout: 5))
-        XCTAssertEqual(note.value as? String, "audio video", "Closing the inspector must preserve the note")
+        XCTAssertEqual(note.value as? String, "audio video jklm[]", "Closing the inspector must preserve the note")
     }
 
     func verifyPlayerFailureAndRetry() {
@@ -455,6 +455,9 @@ class MixedVideoNavigationUITestBase: MediaPlaybackUITestBase {
         XCTAssertTrue(toggle.waitForExistence(timeout: 10))
         let ready = XCTNSPredicateExpectation(predicate: NSPredicate(format: "enabled == true"), object: toggle)
         XCTAssertEqual(XCTWaiter.wait(for: [ready], timeout: 10), .completed)
+        let timeline = app.sliders["mediaPlaybackPosition"]
+        let videoTimeline = timeline.frame
+        let videoPlayButton = toggle.frame
         toggle.click()
         expectation(for: NSPredicate(format: "label == %@", "暂停"), evaluatedWith: toggle)
         waitForExpectations(timeout: 5)
@@ -469,6 +472,8 @@ class MixedVideoNavigationUITestBase: MediaPlaybackUITestBase {
             let otherReady = XCTNSPredicateExpectation(predicate: NSPredicate(format: "enabled == true"), object: toggle)
             XCTAssertEqual(XCTWaiter.wait(for: [otherReady], timeout: 10), .completed)
             XCTAssertEqual(toggle.label, "播放", "The new audio item starts paused")
+            XCTAssertEqual(timeline.frame, videoTimeline, "Audio and video must share the timeline geometry")
+            XCTAssertEqual(toggle.frame, videoPlayButton)
             toggle.click()
             expectation(for: NSPredicate(format: "label == %@", "暂停"), evaluatedWith: toggle)
             waitForExpectations(timeout: 5)
@@ -540,6 +545,49 @@ final class VideoAudioNavigationUITest: MixedVideoNavigationUITestBase {
               let data = try? Data(contentsOf: url) else { return nil }
         return (data, "m4a")
     }
+    func test_soundAcrossSelectionAndReturn() throws {
+        let cells = app.groups.matching(NSPredicate(format: "identifier BEGINSWITH 'photoCell-'"))
+        let video = cells.matching(NSPredicate(format: "label ENDSWITH '.mp4'")).firstMatch
+        XCTAssertTrue(video.waitForExistence(timeout: 20))
+        video.doubleClick()
+        let toggle = app.buttons["mediaPlaybackToggle"]
+        let volume = app.sliders["mediaPlaybackVolume"]
+        let mute = app.buttons["mediaPlaybackMute"]
+        func waitForPlayer() {
+            XCTAssertTrue(toggle.waitForExistence(timeout: 10))
+            expectation(for: NSPredicate(format: "enabled == true"), evaluatedWith: toggle)
+            waitForExpectations(timeout: 10)
+            XCTAssertEqual(toggle.label, "播放")
+        }
+        waitForPlayer()
+        volume.coordinate(withNormalizedOffset: CGVector(dx: 0.35, dy: 0.5)).click()
+        let level = try XCTUnwrap(volume.value as? NSNumber)
+        XCTAssertGreaterThan(level.doubleValue, 0)
+        XCTAssertLessThan(level.doubleValue, 1)
+        app.typeKey("m", modifierFlags: [])
+        XCTAssertEqual(mute.label, "取消静音")
+        app.typeKey(.space, modifierFlags: [])
+        XCTAssertEqual(toggle.label, "暂停")
+        let next = app.buttons["viewerNextPhoto"]
+        (next.exists ? next : app.buttons["viewerPreviousPhoto"]).click()
+        XCTAssertTrue(app.staticTexts["mixed-media.m4a"].waitForExistence(timeout: 10))
+        waitForPlayer()
+        XCTAssertEqual(mute.label, "取消静音")
+        XCTAssertEqual(volume.value as? NSNumber, level)
+        app.sliders["mediaPlaybackPosition"].coordinate(withNormalizedOffset: CGVector(dx: 0.2, dy: 0.5)).click()
+        app.typeKey(.space, modifierFlags: [])
+        XCTAssertEqual(toggle.label, "暂停")
+        app.typeKey(.space, modifierFlags: [])
+        XCTAssertEqual(toggle.label, "播放")
+        app.buttons["viewerToolbarBack"].click()
+        XCTAssertTrue(toggle.waitForNonExistence(timeout: 5))
+        XCTAssertTrue(video.waitForExistence(timeout: 10))
+        video.doubleClick()
+        waitForPlayer()
+        XCTAssertEqual(mute.label, "取消静音")
+        XCTAssertEqual(volume.value as? NSNumber, level)
+    }
+
     func test_switchBetweenPlayingVideoAndAudio() { verifySwitch(to: "m4a", hasPlayer: true) }
 
     func test_audioSliderArrowKeysDoNotNavigate() { verifySliderArrowKeysDoNotNavigate(sourceExtension: "m4a") }
@@ -752,6 +800,20 @@ final class CorruptVideoUITest: UnavailableVideoUITestBase {
 class InterruptedMediaUITestBase: UnavailableVideoUITestBase {
     override class var additionalLaunchArguments: [String] { ["-uitest-unavailable-media", "interruptible"] }
 
+    private func verifyRecoveredClockAdvances() {
+        // A pause-label check can already consume the first second. Poll the
+        // elapsed component only, allowing XCTest to miss the 00:01 tick.
+        let clock = app.staticTexts["mediaPlaybackTime"]
+        let advanced = NSPredicate { element, _ in
+            guard let text = (element as? XCUIElement)?.value as? String,
+                  let elapsed = text.components(separatedBy: " / ").first else { return false }
+            return elapsed.split(separator: ":").contains { (Int($0) ?? 0) > 0 }
+        }
+        expectation(for: advanced, evaluatedWith: clock)
+        waitForExpectations(timeout: 5)
+        XCTAssertFalse(app.descendants(matching: .any)["mediaPlaybackError"].exists)
+    }
+
     func verifyAtomicReplacementAndRetry() {
         let cell = firstPhotoCell()
         XCTAssertTrue(cell.waitForExistence(timeout: 20))
@@ -774,9 +836,7 @@ class InterruptedMediaUITestBase: UnavailableVideoUITestBase {
         XCTAssertEqual(XCTWaiter.wait(for: [retried], timeout: 10), .completed)
         XCTAssertEqual(toggle.label, "播放")
         toggle.click()
-        let position = app.staticTexts["mediaPlaybackTime"]
-        expectation(for: NSPredicate(format: "value BEGINSWITH %@", "00:01"), evaluatedWith: position)
-        waitForExpectations(timeout: 5)
+        verifyRecoveredClockAdvances()
     }
 
     func verifyInterruptionAndRecovery() {
@@ -807,9 +867,7 @@ class InterruptedMediaUITestBase: UnavailableVideoUITestBase {
         toggle.click()
         expectation(for: NSPredicate(format: "label == %@", "暂停"), evaluatedWith: toggle)
         waitForExpectations(timeout: 5)
-        let position = app.staticTexts["mediaPlaybackTime"]
-        expectation(for: NSPredicate(format: "value BEGINSWITH %@", "00:01"), evaluatedWith: position)
-        waitForExpectations(timeout: 5)
+        verifyRecoveredClockAdvances()
     }
 
     func verifyTruncatedMediaStopsAndRecovers() {
@@ -837,9 +895,7 @@ class InterruptedMediaUITestBase: UnavailableVideoUITestBase {
         XCTAssertEqual(XCTWaiter.wait(for: [retryReady], timeout: 10), .completed)
         XCTAssertEqual(toggle.label, "播放")
         toggle.click()
-        let position = app.staticTexts["mediaPlaybackTime"]
-        expectation(for: NSPredicate(format: "value BEGINSWITH %@", "00:01"), evaluatedWith: position)
-        waitForExpectations(timeout: 5)
+        verifyRecoveredClockAdvances()
     }
 }
 
@@ -929,6 +985,8 @@ class FullKeyboardPlaybackUITestBase: MediaPlaybackUITestBase {
         app.typeKey(.space, modifierFlags: [])
         XCTAssertEqual(app.buttons["mediaPlaybackMute"].label, "取消静音", "Tab from timeline should focus mute")
         XCTAssertEqual(app.buttons["mediaPlaybackToggle"].label, "播放")
+        let hasSkip = app.buttons["mediaPlaybackBackward"].exists
+        if hasSkip { app.typeKey(.tab, modifierFlags: []) }
         app.typeKey(.tab, modifierFlags: [])
         app.typeKey(.tab, modifierFlags: [])
         app.typeKey(.space, modifierFlags: [])
@@ -937,6 +995,7 @@ class FullKeyboardPlaybackUITestBase: MediaPlaybackUITestBase {
         app.typeKey(.space, modifierFlags: [])
         let paused = XCTNSPredicateExpectation(predicate: NSPredicate(format: "label == %@", "播放"), object: app.buttons["mediaPlaybackToggle"])
         XCTAssertEqual(XCTWaiter.wait(for: [paused], timeout: 5), .completed)
+        if hasSkip { app.typeKey(.tab, modifierFlags: [.shift]) }
         app.typeKey(.tab, modifierFlags: [.shift])
         let volume = app.sliders["mediaPlaybackVolume"]
         attachBaselineScreenshot(of: app.windows["ImageGallery.MainWindow"], named: "volume-tab-focus")
@@ -990,6 +1049,8 @@ class DynamicVideoPlaybackUITestBase: MediaFormatUITestBase {
         XCTAssertTrue(toggle.waitForExistence(timeout: 10))
         let ready = XCTNSPredicateExpectation(predicate: NSPredicate(format: "enabled == true"), object: toggle)
         XCTAssertEqual(XCTWaiter.wait(for: [ready], timeout: 10), .completed)
+        let frame = app.descendants(matching: .any)["videoPresentedFrame"].firstMatch
+        XCTAssertTrue(frame.waitForExistence(timeout: 6), "A running clock alone cannot verify the first frame")
         toggle.click()
         let slider = app.sliders["mediaPlaybackPosition"]
         let advanced = XCTNSPredicateExpectation(predicate: NSPredicate(format: "value >= 2"), object: slider)

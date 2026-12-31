@@ -6,7 +6,7 @@
 //
 //  快捷键清单:
 //   - ← / → : 上一张 / 下一张
-//   - Space: 图片时下一张，音视频时播放 / 暂停
+//   - Space: 文档翻屏，图片时下一张，音视频时播放 / 暂停
 //   - Z: fit ↔ actualSize 切换
 //   - ⌘+: 放大（走 View menu Commands）
 //   - ⌘-: 缩小
@@ -28,13 +28,20 @@
 import AppKit
 import SwiftUI
 
+extension EnvironmentValues {
+    // The long-lived viewer monitor needs the live presentation state of its own window.
+    @Entry var messageCenterPresentation: Binding<Bool> = .constant(false)
+}
+
 /// 集中所有大图查看页快捷键
 /// Color.clear + .focusable + .onKeyPress 模式
 @MainActor final class PlaybackButtonFocusState {
     var activate: (() -> Void)?
+    weak var mediaSession: MediaPlaybackSession?
 }
 
 struct PhotoDetailKeyboardHandler: View {
+    @Environment(\.messageCenterPresentation) private var messages
     @FocusState private var isFocused: Bool
     @State private var eventMonitor = ViewerKeyboardEventMonitor()
     @State private var focusRestoreRequest = 0
@@ -42,6 +49,7 @@ struct PhotoDetailKeyboardHandler: View {
     let playbackFocusState: PlaybackButtonFocusState
     let onPrev: () -> Void
     let onNext: () -> Void
+    let onRead: (DocumentReadingSession.Scroll) -> Bool
     let onSpace: () -> Void
     let onToggleZoom: () -> Void
     let onDismiss: () -> Void
@@ -141,7 +149,7 @@ struct PhotoDetailKeyboardHandler: View {
             .onKeyPress(.space) {
                 guard canHandleViewerShortcut else { return .ignored }
                 if let activate = playbackFocusState.activate { activate(); return .handled }
-                onSpace()
+                if !onRead(.pageDown) { onSpace() }
                 return .handled
             }
             .onKeyPress("z", phases: .down) { _ in
@@ -177,14 +185,42 @@ struct PhotoDetailKeyboardHandler: View {
     }
 
     private func handleWindowKeyEvent(_ event: NSEvent) -> NSEvent? {
+        // A transient popover can leave the viewer window key. Escape must
+        // dismiss only that popover, never the underlying document.
+        if messages.wrappedValue {
+            if event.keyCode == 53 && event.modifierFlags.intersection(.deviceIndependentFlagsMask).isEmpty {
+                messages.wrappedValue = false
+                return nil
+            }
+            return event
+        }
         if eventMonitor.accepts(event.window),
            let slider = event.window?.firstResponder as? ContinuousSliderControl,
            slider.handleSliderKey(event) {
             return nil
         }
+        if eventMonitor.owns(event.window), canHandleViewerShortcut,
+           let scroll = DocumentReadingSession.Scroll.key(event.keyCode, modifiers: event.modifierFlags),
+           onRead(scroll) {
+            return nil
+        }
+        // The timeline owns arrow keys, but it must not swallow media commands
+        // after a pointer seek. Text fields, panels and modified keys keep priority.
+        let slider = event.window?.firstResponder as? ContinuousSliderControl
+        let mediaSlider = slider?.acceptsMediaShortcuts == true
+        if let session = playbackFocusState.mediaSession,
+           eventMonitor.accepts(event.window), !isTextInputActive,
+           !MainWindowKeyboardFocusPolicy.isTextInputActive,
+           event.modifierFlags.intersection(.deviceIndependentFlagsMask).isEmpty,
+           canHandleViewerShortcut || mediaSlider,
+           event.keyCode != 49 || mediaSlider,
+           let key = event.charactersIgnoringModifiers?.lowercased(),
+           session.handleMediaShortcut(key, repeated: event.isARepeat) {
+            return nil
+        }
         guard canHandleViewerShortcut,
               eventMonitor.accepts(event.window),
-              event.modifierFlags.intersection(.deviceIndependentFlagsMask).isEmpty,
+              event.modifierFlags.intersection([.command, .option, .control, .shift]).isEmpty,
               !MainWindowKeyboardFocusPolicy.isTextInputResponder(event.window?.firstResponder)
         else {
             return event
@@ -196,8 +232,9 @@ struct PhotoDetailKeyboardHandler: View {
         case 124:
             onNext()
         case 49:
+            if event.isARepeat && playbackFocusState.mediaSession != nil { return nil }
             if let activate = playbackFocusState.activate { activate(); return nil }
-            onSpace()
+            if !onRead(.pageDown) { onSpace() }
         case 51:
             onDelete()
         case 53:
@@ -217,7 +254,7 @@ struct PhotoDetailKeyboardHandler: View {
     }
 
     private var canHandleViewerShortcut: Bool {
-        eventMonitor.accepts(NSApp.keyWindow)
+        !messages.wrappedValue && eventMonitor.accepts(NSApp.keyWindow)
             && !isTextInputActive && !MainWindowKeyboardFocusPolicy.isTextInputActive
             && !(NSApp.keyWindow?.firstResponder is NSControl)
     }

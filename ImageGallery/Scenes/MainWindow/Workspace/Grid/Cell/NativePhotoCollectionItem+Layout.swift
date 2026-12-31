@@ -51,20 +51,42 @@ extension NativePhotoCollectionItem {
               let metadata = accessibilityMetadata else { return }
         // NSCollectionView owns the public item AX group. Mirroring metadata on
         // its root view keeps AppKit's synthesized group and test clients in sync.
-        rootView.setAccessibilityValue(metadata.value)
+        rootView.setAccessibilityValue(isPlayableCell ? accessibilityValue : metadata.value)
         rootView.setAccessibilityHelp(metadata.help)
         rootView.setAccessibilitySelected(metadata.isSelected)
+    }
+
+    struct LayoutInputs: Equatable {
+        let bounds: CGRect
+        let imageSize: CGSize
+        let radius: CGFloat
+        let focusedSelection: Bool?
+        let badge: String?
+        let showsPlay: Bool
+        let timedMedia: Bool
     }
 
     func layoutPhotoContent() {
         let canvasBounds = thumbnailCanvasView.bounds
         guard canvasBounds.width > 0, canvasBounds.height > 0 else { return }
+        let requestedRadius = configuration?.cornerRadius ?? 8
+        let timedMedia = isPlayableCell && configuration?.isUnavailable == false
+        let inputs = LayoutInputs(
+            bounds: canvasBounds, imageSize: displayedThumbnailImage?.size ?? .zero,
+            radius: requestedRadius, focusedSelection: isKeyboardFocused ? isSelected : nil,
+            badge: badgeView.isHidden ? nil : badgeView.text,
+            showsPlay: badgeView.showsPlay, timedMedia: timedMedia
+        )
+        guard inputs != lastLayout else { return }
+        lastLayout = inputs
+        let work = PerformanceMetricsRecorder.shared.beginGridWork()
+        defer { PerformanceMetricsRecorder.shared.endInterval(work, name: "GridCellLayout") }
         let imageFrame: CGRect
         if isShowingPlaceholder {
             imageFrame = canvasBounds
         } else {
             imageFrame = NativePhotoContentGeometry.fittedRect(
-                imageSize: thumbnailView.image?.size ?? .zero,
+                imageSize: inputs.imageSize,
                 in: canvasBounds
             )
         }
@@ -90,7 +112,6 @@ extension NativePhotoCollectionItem {
         }
         filenameLabel.frame = CGRect(x: canvasBounds.minX, y: metadataFrames.filename.minY,
             width: canvasBounds.width, height: 20)
-        let requestedRadius = configuration?.cornerRadius ?? 8
         let effectiveRadius = max(0, min(requestedRadius, min(imageFrame.width, imageFrame.height) / 2))
         thumbnailView.layer?.cornerRadius = effectiveRadius
 
@@ -130,11 +151,16 @@ extension NativePhotoCollectionItem {
         }
 
         guard !badgeView.isHidden else { return }
-        let badgeSize = badgeView.sizeThatFits()
+        var badgeSize = badgeView.sizeThatFits()
+        if badgeSize.width > imageFrame.width, badgeView.showsPlay {
+            badgeView.showsPlay = false
+            badgeSize = badgeView.sizeThatFits()
+        }
         let badgeInset: CGFloat = 6
         badgeView.frame = CGRect(
-            x: max(imageFrame.minX, imageFrame.maxX - badgeSize.width - badgeInset),
-            y: imageFrame.minY + badgeInset,
+            x: max(0, min(max(imageFrame.minX, imageFrame.maxX - badgeSize.width - badgeInset), canvasBounds.width - badgeSize.width)),
+            y: timedMedia ? max(imageFrame.minY, imageFrame.maxY - badgeSize.height - badgeInset)
+                     : imageFrame.minY + badgeInset,
             width: badgeSize.width,
             height: badgeSize.height
         )
@@ -176,6 +202,7 @@ extension NativePhotoCollectionItem {
         guard let configuration, photo != nil, let layer = hoverCaptionContainer.layer else { return }
         let shouldShow = isHovered
             && !configuration.showFilename
+            && mediaPreviewTime == nil
             && !hoverCaptionLabel.isHidden
         if shouldShow { hoverCaptionContainer.isHidden = false }
 

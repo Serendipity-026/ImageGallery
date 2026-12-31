@@ -1,7 +1,8 @@
 import AppKit
+import ImageIO
 import XCTest
 
-final class MixedViewerSequenceTests: MixedVideoNavigationUITestBase {
+class MixedLibraryUITestBase: MixedVideoNavigationUITestBase {
     override class var uiTestIncludesMixedImage: Bool { true }
     override class var uiTestExtraImportPayload: (Data, String)? {
         guard let url = findTestImageURL(named: "sample-audio.m4a"),
@@ -19,6 +20,145 @@ final class MixedViewerSequenceTests: MixedVideoNavigationUITestBase {
         pdf.endPDFPage()
         pdf.closePDF()
         return ["-uitest-sequence-pdf", data.base64EncodedString()]
+    }
+}
+
+final class MixedViewerSequenceTests: MixedLibraryUITestBase {
+    func test_batchFeedbackShowsOnlyChangedFiles() {
+        let cells = app.groups.matching(NSPredicate(format: "identifier BEGINSWITH 'photoCell-'"))
+        let image = cells.matching(NSPredicate(format: "label == 'first.png'")).firstMatch
+        let document = cells.matching(NSPredicate(format: "label == 'story.md'")).firstMatch
+        XCTAssertTrue(document.waitForExistence(timeout: 12))
+        image.click()
+        app.typeKey("3", modifierFlags: .command)
+        XCUIElement.perform(withKeyModifiers: [.command]) { document.click() }
+        XCTAssertTrue(image.isSelected && document.isSelected)
+        app.typeKey("3", modifierFlags: .command)
+        app.buttons["importMessagesButton"].click()
+        let panel = app.descendants(matching: .any)["messageCenterSurface"]
+        let toggle = panel.disclosureTriangles["batchResultDetails"]
+        XCTAssertTrue(panel.staticTexts["story.md"].waitForExistence(timeout: 3))
+        XCTAssertFalse(toggle.exists)
+        XCTAssertFalse(panel.staticTexts["当前状态"].exists)
+        XCTAssertFalse(panel.staticTexts["first.png"].exists)
+        let shot = XCTAttachment(screenshot: panel.screenshot())
+        shot.name = "design-safety-batch"
+        shot.lifetime = .keepAlways
+        add(shot)
+        let undo = panel.buttons["toastUndoAction"]
+        undo.click()
+        XCTAssertTrue(undo.waitForNonExistence(timeout: 3))
+        XCTAssertTrue(panel.staticTexts["story.md"].waitForNonExistence(timeout: 3))
+        XCTAssertFalse(panel.staticTexts["当前状态"].exists)
+        XCTAssertTrue(panel.disclosureTriangles["importResultDetails"].exists)
+        app.typeKey(.escape, modifierFlags: [])
+        XCTAssertTrue(panel.waitForNonExistence(timeout: 3))
+        app.typeKey("4", modifierFlags: .command)
+        app.buttons["importMessagesButton"].click()
+        XCTAssertTrue(toggle.waitForExistence(timeout: 3))
+        toggle.click()
+        XCTAssertTrue(panel.staticTexts["story.md"].waitForExistence(timeout: 3))
+        XCTAssertTrue(panel.staticTexts["first.png"].exists)
+        let expanded = XCTAttachment(screenshot: panel.screenshot())
+        expanded.name = "design-safety-multiple"
+        expanded.lifetime = .keepAlways
+        add(expanded)
+    }
+
+    func test_libraryMenuTracksDocumentAndMixedSelection() {
+        let cell = app.groups.matching(NSPredicate(format: "label == %@", "story.md")).firstMatch
+        XCTAssertTrue(cell.waitForExistence(timeout: 12))
+        cell.click()
+        let info = app.buttons["libraryToolbarSelectionInfo"]
+        let more = app.menuButtons["libraryToolbarSelectionActions"]
+        let items = app.windows["ImageGallery.MainWindow"].menuItems
+        let originalFrame = more.frame
+        for batch in [false, true] {
+            if batch { app.typeKey("a", modifierFlags: .command) }
+            XCTAssertEqual(info.isEnabled, batch)
+            XCTAssertEqual(more.frame, originalFrame)
+            more.click()
+            XCTAssertTrue(items["评分"].waitForExistence(timeout: 3))
+            XCTAssertTrue(items["移到最近删除"].exists)
+            XCTAssertFalse(items["显示详情"].exists)
+            XCTAssertFalse(items["加入项目"].exists)
+            XCTAssertTrue(items["新建项目…"].isEnabled)
+            XCTAssertFalse(items["添加标签"].exists)
+            XCTAssertEqual(items["旋转"].exists, batch)
+            XCTAssertFalse(items["标注…"].exists)
+            items["评分"].hover()
+            let clear = items["清除评分"]
+            XCTAssertTrue(clear.waitForExistence(timeout: 3))
+            XCTAssertEqual(clear.isEnabled, batch)
+            items[batch ? "清除评分" : "3 星"].click()
+            XCTAssertTrue(clear.waitForNonExistence(timeout: 3))
+        }
+    }
+
+    func test_createProjectFromSelectionAndReturnFromViewer() {
+        let cells = app.groups.matching(NSPredicate(format: "identifier BEGINSWITH 'photoCell-'"))
+        let image = cells.matching(NSPredicate(format: "label == 'first.png'")).firstMatch
+        let document = cells.matching(NSPredicate(format: "label == 'story.md'")).firstMatch
+        XCTAssertTrue(document.waitForExistence(timeout: 12))
+        image.click()
+        XCUIElement.perform(withKeyModifiers: [.command]) { document.click() }
+        XCTAssertTrue(image.isSelected && document.isSelected)
+        app.menuButtons["libraryToolbarSelectionActions"].click()
+        let create = app.windows["ImageGallery.MainWindow"].menuItems["新建项目…"]
+        XCTAssertTrue(create.waitForExistence(timeout: 4))
+        create.click()
+        let field = app.textFields["项目名称"]
+        XCTAssertTrue(field.waitForExistence(timeout: 4))
+        app.typeText("   ")
+        app.typeKey(.return, modifierFlags: [])
+        XCTAssertTrue(field.exists)
+        let include = app.checkBoxes["includeSelectionInProject"]
+        XCTAssertTrue(include.waitForExistence(timeout: 3))
+        XCTAssertEqual(include.value as? Int, 0)
+        app.typeText("Review")
+        include.click()
+        XCTAssertEqual(include.value as? Int, 1)
+        captureDesignWindow("flow-project")
+        app.typeKey(.return, modifierFlags: [])
+        XCTAssertTrue(field.waitForNonExistence(timeout: 4))
+        XCTAssertTrue(image.isSelected && document.isSelected)
+        app.typeKey(.return, modifierFlags: [])
+        let back = app.buttons["viewerToolbarBack"]
+        XCTAssertTrue(back.waitForExistence(timeout: 5))
+        XCTAssertTrue(app.windows["ImageGallery.MainWindow"].title.contains("story.md"))
+        app.typeKey(.escape, modifierFlags: [])
+        XCTAssertTrue(back.waitForNonExistence(timeout: 4))
+        XCTAssertTrue(document.waitForExistence(timeout: 4))
+        XCTAssertTrue(image.isSelected && document.isSelected)
+        captureDesignWindow("flow-return")
+        let row = app.buttons.matching(NSPredicate(format: "label == 'Review'")).firstMatch
+        XCTAssertTrue(row.waitForExistence(timeout: 5))
+        row.click()
+        expectation(for: NSPredicate(format: "count == 2"), evaluatedWith: cells)
+        waitForExpectations(timeout: 5)
+        XCTAssertTrue(image.exists && document.exists)
+    }
+
+    func test_listSelectionSurvivesViewerReturn() {
+        XCTAssertTrue(firstPhotoCell().waitForExistence(timeout: 12))
+        app.descendants(matching: .any)["libraryToolbarViewMode"].click()
+        app.menuItems["列表"].click()
+        let table = app.outlines["素材列表"]
+        let sizes = table.staticTexts.matching(identifier: "listFileSize")
+        XCTAssertTrue(sizes.firstMatch.waitForExistence(timeout: 5))
+        sizes.firstMatch.click()
+        app.typeKey("a", modifierFlags: .command)
+        let info = app.buttons["libraryToolbarSelectionInfo"]
+        XCTAssertTrue(info.isEnabled)
+        app.typeKey(.return, modifierFlags: [])
+        let back = app.buttons["viewerToolbarBack"]
+        XCTAssertTrue(back.waitForExistence(timeout: 5))
+        app.typeKey(.rightArrow, modifierFlags: [])
+        back.click()
+        XCTAssertTrue(table.waitForExistence(timeout: 5))
+        XCTAssertTrue(info.isEnabled)
+        XCTAssertTrue(app.windows["ImageGallery.MainWindow"].title.contains("已选 5 项"))
+        captureDesignWindow("flow-list-return")
     }
 
     func testMixedActions() {
@@ -117,10 +257,10 @@ final class MixedViewerSequenceTests: MixedVideoNavigationUITestBase {
             expectation(for: NSPredicate(format: "title CONTAINS %@", name), evaluatedWith: window)
             waitForExpectations(timeout: 5)
             more.click()
-            XCTAssertTrue(app.menuItems["评分"].waitForExistence(timeout: 3))
-            XCTAssertTrue(app.menuItems["在 Finder 中显示"].exists)
-            XCTAssertEqual(app.menuItems["旋转"].exists, index == 0)
-            XCTAssertEqual(app.menuItems["viewerImageZoomMenu"].exists, index == 0)
+            XCTAssertTrue(window.menuItems["评分"].waitForExistence(timeout: 3))
+            XCTAssertTrue(window.menuItems["在 Finder 中显示"].exists)
+            XCTAssertEqual(window.menuItems["旋转"].exists, index == 0)
+            XCTAssertEqual(window.menuItems["viewerImageZoomMenu"].exists, index == 0)
             app.typeKey(.escape, modifierFlags: [])
             XCTAssertTrue(more.exists)
             if index != 4 { app.typeKey(.rightArrow, modifierFlags: []) }
@@ -225,6 +365,12 @@ final class MixedViewerSequenceTests: MixedVideoNavigationUITestBase {
             if step < 5 {
                 captureDesignWindow(["image-info", "video-info", "audio-info", "pdf-info", "markdown-info"][step])
             }
+            let path = app.staticTexts["photoInfoPath"]
+            XCTAssertFalse(path.exists, expected)
+            if step == 0 {
+                app.buttons["photoInfoPathToggle"].click()
+                XCTAssertTrue(path.waitForExistence(timeout: 3))
+            }
             let released = playable ? XCTNSNotificationExpectation(
                 name: Notification.Name("ImageGallery.UITest.PlayerReleased"), object: mediaFixtureToken,
                 notificationCenter: DistributedNotificationCenter.default()
@@ -235,5 +381,70 @@ final class MixedViewerSequenceTests: MixedVideoNavigationUITestBase {
         app.buttons["viewerToolbarBack"].click()
         XCTAssertTrue(image.waitForExistence(timeout: 5))
         XCTAssertEqual(visibleNames(), names)
+    }
+}
+
+final class MixedLibraryNavigationUITest: MixedLibraryUITestBase {
+    override class var additionalLaunchArguments: [String] {
+        super.additionalLaunchArguments + ["-uitest-delay-media-load", "1"]
+    }
+
+    override class var uiTestImportPayload: (Data, String)? {
+        guard let url = findTestImageURL(named: "motion-4k-hevc.mp4"),
+              let data = try? Data(contentsOf: url) else {
+            XCTFail("Missing 4K HEVC fixture")
+            return nil
+        }
+        return (data, "mp4")
+    }
+
+    override class func makeFallbackFixturePNG(scale: CGFloat) -> Data {
+        // Keep the photographic sample within the launch argument budget.
+        guard let url = findTestImageURL(named: "apollo.jpg"),
+              let source = CGImageSourceCreateWithURL(url as CFURL, nil),
+              let image = CGImageSourceCreateThumbnailAtIndex(source, 0, [
+                kCGImageSourceCreateThumbnailFromImageAlways: true,
+                kCGImageSourceThumbnailMaxPixelSize: 160
+              ] as CFDictionary),
+              let data = NSBitmapImageRep(cgImage: image).representation(using: .png, properties: [:])
+        else {
+            XCTFail("Missing photographic fixture")
+            return Data()
+        }
+        return data
+    }
+
+    func test_navigationWhileMediaLoadsKeepsTheFinalSelection() {
+        let cells = app.groups.matching(NSPredicate(format: "identifier BEGINSWITH 'photoCell-'"))
+        let first = cells.matching(NSPredicate(format: "label == 'first.png'")).firstMatch
+        let last = cells.matching(NSPredicate(format: "label == 'story.md'")).firstMatch
+        XCTAssertTrue(first.waitForExistence(timeout: 15))
+        XCTAssertTrue(last.waitForExistence(timeout: 5))
+        XCTAssertEqual(cells.count, 5)
+        first.doubleClick()
+        let window = app.windows["ImageGallery.MainWindow"]
+        func waitForTitle(_ fragment: String) {
+            expectation(for: NSPredicate(format: "title CONTAINS %@", fragment), evaluatedWith: window)
+            waitForExpectations(timeout: 6)
+        }
+        waitForTitle("first.png · 1 / 5")
+        for _ in 0..<4 { app.typeKey(.rightArrow, modifierFlags: []) }
+        waitForTitle("story.md · 5 / 5")
+        let toggle = app.buttons["mediaPlaybackToggle"]
+        XCTAssertTrue(toggle.waitForNonExistence(timeout: 4))
+        for _ in 0..<3 { app.typeKey(.leftArrow, modifierFlags: []) }
+        waitForTitle("import-fixture.mp4 · 2 / 5")
+        XCTAssertTrue(toggle.wait(for: \.isEnabled, toEqual: true, timeout: 10))
+        toggle.click()
+        XCTAssertTrue(toggle.wait(for: \.label, toEqual: "暂停", timeout: 5))
+        app.typeKey(.rightArrow, modifierFlags: [])
+        waitForTitle("mixed-media.m4a · 3 / 5")
+        XCTAssertTrue(toggle.wait(for: \.isEnabled, toEqual: true, timeout: 10))
+        XCTAssertEqual(toggle.label, "播放")
+        XCTAssertFalse(app.descendants(matching: .any)["mediaPlaybackError"].exists)
+        app.buttons["viewerToolbarBack"].click()
+        let audio = cells.matching(NSPredicate(format: "label == 'mixed-media.m4a'")).firstMatch
+        XCTAssertTrue(audio.waitForExistence(timeout: 5))
+        XCTAssertTrue(audio.isSelected)
     }
 }

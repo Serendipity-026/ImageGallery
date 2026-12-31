@@ -4,19 +4,23 @@ import SwiftUI
 
 struct MediaPlayerLayerView: NSViewRepresentable {
     let player: AVPlayer
+    let display: VideoDisplayState
 
     func makeNSView(context: Context) -> PlayerSurface {
         let view = PlayerSurface()
         view.playerLayer.player = player
+        display.attach(view.playerLayer)
         return view
     }
 
     func updateNSView(_ view: PlayerSurface, context: Context) {
-        view.playerLayer.player = player
+        if view.playerLayer.player !== player { view.playerLayer.player = player }
     }
 
     static func dismantleNSView(_ view: PlayerSurface, coordinator: ()) {
+        PerformanceMetricsRecorder.shared.sampleGridMemory("videoDetachStart")
         view.playerLayer.player = nil
+        PerformanceMetricsRecorder.shared.sampleGridMemory("videoDetachEnd")
     }
 
     final class PlayerSurface: NSView {

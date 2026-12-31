@@ -33,12 +33,25 @@ final class NativePhotoCollectionItem: NSCollectionViewItem {
     var hoverWarmupTask: Task<Void, Never>?
     private(set) var photo: Photo?
     private(set) var configuration: Configuration?
+    var lastLayout: LayoutInputs?
+    var ratingPresentation: RatingPresentation?
+    private(set) var mediaKind: LibraryMediaKind?
     private var renderedState: NativePhotoCellRenderedState?
-    var isShowingPlaceholder = true
+    var isShowingPlaceholder = true {
+        didSet {
+            if !isShowingPlaceholder, thumbnailView.image != nil {
+                PerformanceMetricsRecorder.shared.startupMilestone("StartupToThumbnailAssignment")
+            }
+        }
+    }
     var isKeyboardFocused = false
     var isHovered = false
+    var isPlayableCell = false
+    var mediaProgress: CALayer?
+    var videoPreview: VideoGridPreview?
+    var mediaPreviewTime: Double?
 
-    var representedPhotoID: UUID? { photo?.id }
+    var representedPhotoID: UUID? { renderedState?.photoID }
 
     /// 缩略图此刻显示的那份位图。占位符阶段返回 nil：把通用占位图标
     /// 放大成整屏大图，比不做转场更糟。
@@ -56,13 +69,17 @@ final class NativePhotoCollectionItem: NSCollectionViewItem {
     var thumbnailCornerRadius: CGFloat { configuration?.cornerRadius ?? 0 }
     // NSCollectionView asks its item controller for the label of the automatic
     // item AX group. Supplying that label here lets the root view stay ignored.
-    @objc var accessibilityLabel: String? { photo?.filename }
-    @objc var accessibilityValue: Any? { accessibilityMetadata?.value }
+    @objc var accessibilityLabel: String? { renderedState?.filename }
+    @objc var accessibilityValue: Any? {
+        guard let value = accessibilityMetadata?.value else { return nil }
+        guard isPlayableCell, !badgeView.isHidden, configuration?.isUnavailable == false else { return value }
+        return value + " · " + badgeView.text
+    }
     @objc var accessibilityHelp: String? { accessibilityMetadata?.help }
     @objc var isAccessibilitySelected: Bool { isSelected }
 
     var accessibilityMetadata: NativePhotoCellAccessibilityMetadata? {
-        guard let photo, let configuration else { return nil }
+        guard let photo = renderedState, let configuration else { return nil }
         return NativePhotoCellAccessibilityMetadata(
             filename: photo.filename,
             width: photo.width,
@@ -72,7 +89,7 @@ final class NativePhotoCollectionItem: NSCollectionViewItem {
             isSelected: isSelected,
             isKeyboardFocused: isKeyboardFocused,
             isUnavailable: configuration.isUnavailable,
-            mediaKind: LibraryMediaKind.candidate(for: photo.fileURL)
+            mediaKind: mediaKind
         )
     }
 
@@ -84,6 +101,7 @@ final class NativePhotoCollectionItem: NSCollectionViewItem {
         super.viewDidLoad()
         guard let rootView = view as? NativePhotoCollectionItemView else { return }
 
+        rootView.setAccessibilityRole(.group)
         thumbnailView.imageScaling = .scaleProportionallyUpOrDown
         thumbnailView.imageAlignment = .alignCenter
         thumbnailView.wantsLayer = true
@@ -156,6 +174,11 @@ final class NativePhotoCollectionItem: NSCollectionViewItem {
         rootView.onHoverChanged = { [weak self] isHovered in
             self?.setHovered(isHovered)
         }
+        rootView.onMediaPointer = { [weak self] point in
+            guard let self, let point else { self?.stopMediaPreview(); return }
+            guard isPlayableCell else { return }
+            trackMedia(at: thumbnailView.convert(point, from: nil))
+        }
         rootView.onEffectiveAppearanceChanged = { [weak self] in
             self?.updateSelectionAppearance()
         }
@@ -180,6 +203,9 @@ final class NativePhotoCollectionItem: NSCollectionViewItem {
     }
 
     override func prepareForReuse() {
+        let work = PerformanceMetricsRecorder.shared.beginGridWork()
+        defer { PerformanceMetricsRecorder.shared.endInterval(work, name: "GridCellReuse") }
+        stopMediaPreview()
         super.prepareForReuse()
         imageTask?.cancel()
         hoverWarmupTask?.cancel()
@@ -188,10 +214,13 @@ final class NativePhotoCollectionItem: NSCollectionViewItem {
         photo = nil
         configuration = nil
         renderedState = nil
+        mediaKind = nil
+        lastLayout = nil
         representedObject = nil
         thumbnailView.image = nil
         thumbnailView.layer?.borderWidth = 0
         thumbnailView.alphaValue = 1
+        thumbnailCanvasView.alphaValue = 1
         focusRingView.isHidden = true
         isKeyboardFocused = false
         isHovered = false
@@ -206,7 +235,6 @@ final class NativePhotoCollectionItem: NSCollectionViewItem {
         hoverCaptionLabel.stringValue = ""
         badgeView.isHidden = true
         colorLabelButton.image = nil
-        ratingCompactButton.attributedTitle = NSAttributedString(string: "")
         ratingCompactButton.isHidden = true
         if let rootView = view as? NativePhotoCollectionItemView {
             rootView.setAccessibilityIdentifier(nil)
@@ -215,49 +243,65 @@ final class NativePhotoCollectionItem: NSCollectionViewItem {
             rootView.setAccessibilityHelp(nil)
             rootView.setAccessibilitySelected(false)
         }
-        layoutPhotoContent()
     }
 
     func apply(photo: Photo, configuration: Configuration) {
+        let work = PerformanceMetricsRecorder.shared.beginGridWork()
+        defer { PerformanceMetricsRecorder.shared.endInterval(work, name: "GridCellApply") }
+        if representedPhotoID != photo.id { thumbnailCanvasView.alphaValue = 1 }
         let newRenderedState = NativePhotoCellRenderedState(
             photo: photo,
             configuration: configuration
         )
         let imageRequestChanged = renderedState?.thumbnailRequestIdentity != newRenderedState.thumbnailRequestIdentity
         let visibleContentChanged = renderedState != newRenderedState
+        if imageRequestChanged || configuration.isUnavailable { stopMediaPreview() }
         self.photo = photo
         self.configuration = configuration
-        representedObject = photo.id
 
         // SwiftData updates that only affect another presentation (for
         // example a tag or sidebar count) can rebuild the grid's value map.
         // Keep the current callbacks, but do not rewrite labels, badges, AX
         // values or frames when this on-screen cell has not actually changed.
         guard visibleContentChanged else { return }
+        let previous = renderedState
         renderedState = newRenderedState
-        if let rootView = view as? NativePhotoCollectionItemView {
-            // NSCollectionView already exposes an accessibility group for each
-            // item. Do not force the root view to become a second AX element.
-            rootView.setAccessibilityRole(.group)
-            rootView.setAccessibilityIdentifier("photoCell-\(photo.id.uuidString)")
-            rootView.setAccessibilityLabel(photo.filename)
+        let id = newRenderedState.photoID.uuidString
+        let filename = newRenderedState.filename
+        let changedItem = previous?.photoID != newRenderedState.photoID
+        if changedItem {
+            representedObject = newRenderedState.photoID
+            view.setAccessibilityIdentifier("photoCell-\(id)")
+            filenameLabel.setAccessibilityIdentifier("photoFilename-\(id)")
+            colorLabelButton.setAccessibilityIdentifier("photoColorLabel-\(id)")
         }
-        filenameLabel.stringValue = configuration.showFilename ? photo.filename : ""
-        filenameLabel.toolTip = photo.filename
-        filenameLabel.isHidden = !configuration.showFilename
-        hoverCaptionLabel.stringValue = photo.filename
-        filenameLabel.setAccessibilityIdentifier("photoFilename-\(photo.id.uuidString)")
-        colorLabelButton.setAccessibilityIdentifier("photoColorLabel-\(photo.id.uuidString)")
-        updateRatingButtons(photo)
-        updateCompactRating(photo)
-        updateColorLabelImage(photo.colorLabel)
+        if changedItem || previous?.filename != filename {
+            view.setAccessibilityLabel(filename)
+            filenameLabel.toolTip = filename
+            hoverCaptionLabel.stringValue = filename
+        }
+        if previous?.filename != filename || previous?.showFilename != configuration.showFilename {
+            filenameLabel.stringValue = configuration.showFilename ? filename : ""
+            filenameLabel.isHidden = !configuration.showFilename
+        }
+        if changedItem || previous?.filename != filename || previous?.rating != newRenderedState.rating
+            || previous?.batchScope != newRenderedState.batchScope {
+            updateRatingButtons(newRenderedState, id: id)
+        }
+        if previous == nil || previous?.colorLabel != newRenderedState.colorLabel
+            || previous?.prefersIncreasedContrast != newRenderedState.prefersIncreasedContrast {
+            updateColorLabelImage(newRenderedState.colorLabel)
+        }
+        if imageRequestChanged {
+            mediaKind = LibraryMediaKind.candidate(for: newRenderedState.thumbnailRequestIdentity.fileURL)
+            isPlayableCell = mediaKind == .video || mediaKind == .audio
+            loadThumbnail(photo: photo, configuration: configuration)
+        }
+        // Resolve the synchronous preview first so badges and geometry see the final image.
         updateBadge()
         updateSelectionAppearance()
-        updateHoverPresentation(animated: false)
-        updateAccessibilityMetadata()
-
-        guard imageRequestChanged else { return }
-        loadThumbnail(photo: photo, configuration: configuration)
+        if isHovered { updateHoverPresentation(animated: false) }
+        if !isPlayableCell { updateAccessibilityMetadata() }
     }
 
     override var isSelected: Bool {

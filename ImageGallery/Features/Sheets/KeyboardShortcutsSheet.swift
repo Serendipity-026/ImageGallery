@@ -73,7 +73,17 @@ struct KeyboardShortcutsSheet: View {
                         .init(icon: IconNames.arrowRight, label: Copy.shortcutsNextPhoto, keys: "→ / ⌘]"),
                         .init(icon: IconNames.plusMagnifyingglass, label: Copy.shortcutsZoomIn, keys: "⌘+"),
                         .init(icon: IconNames.minusMagnifyingglass, label: Copy.shortcutsZoomOut, keys: "⌘-"),
+                        .init(icon: IconNames.fitWindow, label: Copy.zoomPopoverFit, keys: "⌥⌘0"),
                         .init(icon: "gearshape", label: Copy.shortcutsOpenSettings, keys: "⌘,")
+                    ]
+                )
+                shortcutsSection(
+                    title: String(localized: "videoShortcuts", defaultValue: "音视频播放"),
+                    items: [
+                        .init(icon: "play.fill", label: String(localized: "videoPlayPause", defaultValue: "播放或暂停"), keys: "Space / K"),
+                        .init(icon: "forward.end.fill", label: String(localized: "videoJump", defaultValue: "后退或前进 10 秒"), keys: "J / L"),
+                        .init(icon: "speaker.wave.2", label: String(localized: "videoToggleMute", defaultValue: "静音或取消静音"), keys: "M"),
+                        .init(icon: "speedometer", label: String(localized: "videoChangeRate", defaultValue: "减速、加速、恢复原速"), keys: "[ / ] / \\")
                     ]
                 )
             }
