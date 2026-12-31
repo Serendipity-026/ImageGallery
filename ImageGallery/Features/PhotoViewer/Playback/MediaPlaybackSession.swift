@@ -12,23 +12,23 @@ final class MediaPlaybackSession {
     private let simulateSeekWindow = AppRuntimeEnvironment.isUITesting()
     private var interruptNextSeek = ProcessInfo.processInfo.arguments.contains("-uitest-partial-seek-range")
     #endif
-    private(set) var phase: Phase = .loading
+    var phase: Phase = .loading
     private(set) var time: Double = 0
-    private(set) var duration: Double = 0
-    private(set) var fileInfo: PlaybackFileInfo?
+    var duration: Double = 0
+    var fileInfo: PlaybackFileInfo?
     var sound = PlaybackSoundSettings()
     private(set) var isPlaying = false
     private(set) var isWaitingForPlayback = false
-    private(set) var seekWindow = PlaybackSeekWindow()
+    var seekWindow = PlaybackSeekWindow()
     private(set) var seekInterrupted = false
     private(set) var isScrubbing = false
     @ObservationIgnored private var resumeAfterScrub: Bool?
     @ObservationIgnored private var previewInFlight = false
     @ObservationIgnored private(set) var isSeeking = false
     @ObservationIgnored private var seekGeneration = 0
-    @ObservationIgnored private var sessionGeneration = 0
-    @ObservationIgnored private var availabilityMonitor: PhotoLibraryFileMonitor?
-    @ObservationIgnored private var contentMonitor: PhotoLibraryFileMonitor?
+    @ObservationIgnored private(set) var sessionGeneration = 0
+    @ObservationIgnored var availabilityMonitor: PhotoLibraryFileMonitor?
+    @ObservationIgnored var contentMonitor: PhotoLibraryFileMonitor?
 
     func updatePreview(_ seconds: Double) {
         guard isSeeking, let target = seekWindow.target(seconds) else { return }
@@ -84,7 +84,7 @@ final class MediaPlaybackSession {
         return true
     }
 
-    @ObservationIgnored private(set) var videoTransform = CGAffineTransform.identity
+    @ObservationIgnored var videoTransform = CGAffineTransform.identity
 
     func loadAndMonitor(url: URL, requiresVideo: Bool = false) async {
         guard !Task.isCancelled else { return }
@@ -99,35 +99,8 @@ final class MediaPlaybackSession {
         }
         let asset = AVURLAsset(url: url)
         do {
-            #if DEBUG
-            if let delay = AppRuntimeEnvironment.uiTestMediaLoadDelay() {
-                try await Task.sleep(for: delay)
-            }
-            #endif
-            guard !Task.isCancelled, sessionGeneration == generation else { return }
-            guard try installFileMonitors(for: url, generation: generation) else {
-                failPlayback()
+            guard try await prepareAsset(asset, url: url, requiresVideo: requiresVideo, generation: generation) else {
                 return
-            }
-            let playable = try await asset.load(.isPlayable)
-            guard !Task.isCancelled, sessionGeneration == generation else { return }
-            guard playable else {
-                failPlayback()
-                return
-            }
-            if requiresVideo {
-                let tracks = try await asset.loadTracks(withMediaType: .video)
-                guard !Task.isCancelled, sessionGeneration == generation else { return }
-                var supportedTrack: AVAssetTrack?
-                for track in tracks {
-                    let decodable = try await track.load(.isDecodable)
-                    guard !Task.isCancelled, sessionGeneration == generation else { return }
-                    if decodable { supportedTrack = track; break }
-                }
-                guard let supportedTrack else { failPlayback(); return }
-                let transform = try? await supportedTrack.load(.preferredTransform)
-                guard !Task.isCancelled, sessionGeneration == generation else { return }
-                videoTransform = transform ?? .identity
             }
             let item = AVPlayerItem(asset: asset)
             player.replaceCurrentItem(with: item)
@@ -141,53 +114,7 @@ final class MediaPlaybackSession {
             #endif
             player.volume = Float(volume)
             player.isMuted = isMuted
-            var clockObserver: Any?
-            defer {
-                if let clockObserver {
-                    PerformanceMetricsRecorder.shared.sampleGridMemory("clockRemovalStart")
-                    player.removeTimeObserver(clockObserver)
-                    PerformanceMetricsRecorder.shared.sampleGridMemory("clockRemovalEnd")
-                }
-            }
-            let installed = ContinuousClock.now
-            while !Task.isCancelled, sessionGeneration == generation {
-                if phase == .failed { return }
-                if item.status == .failed {
-                    failPlayback()
-                    return
-                }
-                if item.status == .readyToPlay {
-                    phase = .ready
-                    duration = MediaPlaybackTime.knownDuration(item.duration.seconds) ?? 0
-                    // The inspector needs stable attributes, never the playback clock.
-                    let info = PlaybackFileInfo(url: url, duration: duration, size: item.presentationSize)
-                    if info != fileInfo { fileInfo = info }
-                    let window = currentWindow(item)
-                    if seekWindow != window { seekWindow = window }
-                    if clockObserver == nil, duration > 0 {
-                        let seconds = MediaPlaybackTime.clockInterval(duration: duration)
-                        let interval = CMTime(seconds: seconds, preferredTimescale: 600)
-                        clockObserver = player.addPeriodicTimeObserver(forInterval: interval, queue: .main) { [weak self] _ in
-                            MainActor.assumeIsolated {
-                                guard let self, self.sessionGeneration == generation, self.phase == .ready else { return }
-                                self.syncPlaybackTime()
-                            }
-                        }
-                    }
-                    if clockObserver == nil || player.timeControlStatus != .playing { syncPlaybackTime() }
-                    updateActivity(for: item, status: player.timeControlStatus, rate: player.rate)
-                }
-                // Check readiness and seekability independently of the playback clock.
-                let interval: Int
-                if phase == .loading && installed.duration(to: .now) < .seconds(1) {
-                    interval = 40
-                } else if phase == .ready && !isPlaying && !isSeeking {
-                    interval = 400
-                } else {
-                    interval = 200
-                }
-                try await Task.sleep(for: .milliseconds(interval))
-            }
+            try await monitorPlayback(item: item, url: url, generation: generation)
         } catch is CancellationError {
             return
         } catch {
@@ -195,44 +122,7 @@ final class MediaPlaybackSession {
         }
     }
 
-    // The caller tears down both monitors via failPlayback on false or error.
-    private func installFileMonitors(for url: URL, generation: Int) throws -> Bool {
-        // AVPlayer can keep decoding an unlinked file via an open handle.
-        // Observe the containing directory so disappearance of the owned
-        // path stops this session rather than silently continuing playback.
-        let monitor = PhotoLibraryFileMonitor()
-        try monitor.start(directory: url.deletingLastPathComponent()) { [weak self] in
-            guard !FileManager.default.isReadableFile(atPath: url.path) else { return }
-            Task { @MainActor [weak self] in
-                guard let self, sessionGeneration == generation,
-                      !FileManager.default.isReadableFile(atPath: url.path) else { return }
-                failPlayback()
-            }
-        }
-        availabilityMonitor = monitor
-        guard FileManager.default.isReadableFile(atPath: url.path) else {
-            return false
-        }
-        // A readable path may still have been truncated or overwritten in
-        // place. Stop the old session instead of playing cached stale data.
-        let initialSignature = MediaPlaybackFileSignature.read(url)
-        let fileMonitor = PhotoLibraryFileMonitor()
-        try fileMonitor.start(file: url) { [weak self] in
-            guard MediaPlaybackFileSignature.read(url) != initialSignature else { return }
-            Task { @MainActor [weak self] in
-                guard let self, sessionGeneration == generation,
-                      MediaPlaybackFileSignature.read(url) != initialSignature else { return }
-                failPlayback()
-            }
-        }
-        contentMonitor = fileMonitor
-        guard MediaPlaybackFileSignature.read(url) == initialSignature else {
-            return false
-        }
-        return true
-    }
-
-    private func syncPlaybackTime() {
+    func syncPlaybackTime() {
         // A queued tick may predate a seek. Read the live clock and never override the drag.
         guard !isSeeking else { return }
         let position = MediaPlaybackTime.elapsedPosition(player.currentTime().seconds, duration: duration)
@@ -245,7 +135,7 @@ final class MediaPlaybackSession {
         isPlaying = MediaPlaybackActivity.shouldPause(status: status, rate: rate)
     }
 
-    private func currentWindow(_ item: AVPlayerItem) -> PlaybackSeekWindow {
+    func currentWindow(_ item: AVPlayerItem) -> PlaybackSeekWindow {
         #if DEBUG
         if simulateSeekWindow {
             if ProcessInfo.processInfo.arguments.contains("-uitest-no-seek-range") { return PlaybackSeekWindow() }
@@ -298,7 +188,7 @@ final class MediaPlaybackSession {
         }
     }
 
-    private func failPlayback() {
+    func failPlayback() {
         stop()
         phase = .failed
     }
