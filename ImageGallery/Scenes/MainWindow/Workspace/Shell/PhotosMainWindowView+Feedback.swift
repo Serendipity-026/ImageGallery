@@ -169,7 +169,7 @@ extension PhotosMainWindowView {
 
     private func historyRow(_ report: ImportReport) -> some View {
         let state = model.importVM.sessionState
-        let type: ToastView.ToastType = report.failedCount > 0
+        let type: ToastType = report.failedCount > 0
             ? (report.importedCount > 0 ? .warning : .error)
             : (report.importedCount > 0 ? .success : .info)
         let summary = importMessageSummary(report)

@@ -9,19 +9,9 @@
     "NativePhotoGridLayoutState"
   ],
   "Presentation -> UI": [
-    "AppError",
-    "ErrorRecovery",
     "ExportFormat",
     "ExportProgress",
-    "GalleryError",
-    "GalleryErrorSink",
-    "OperationFeedbackPolicy",
-    "PhotoColorLabelPresentation",
-    "ToastAction",
-    "ToastActionSink",
-    "ToastInfo",
-    "ToastSink",
-    "ToastView"
+    "PhotoColorLabelPresentation"
   ],
   "Services -> UI": [
     "AppVersion",

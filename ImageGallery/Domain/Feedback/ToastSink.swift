@@ -10,7 +10,7 @@
 struct ToastSink {
     typealias Handler = @MainActor (
         String,
-        ToastView.ToastType,
+        ToastType,
         ToastInfo.Duration,
         (() -> Void)?,
         String?
@@ -24,7 +24,7 @@ struct ToastSink {
 
     func callAsFunction(
         _ message: String,
-        _ type: ToastView.ToastType,
+        _ type: ToastType,
         _ duration: ToastInfo.Duration,
         _ undoAction: (() -> Void)?,
         coalescingKey: String? = nil
@@ -41,7 +41,7 @@ struct ToastSink {
 struct ToastActionSink {
     typealias Handler = @MainActor (
         String,
-        ToastView.ToastType,
+        ToastType,
         ToastInfo.Duration,
         ToastAction
     ) -> Void
@@ -54,7 +54,7 @@ struct ToastActionSink {
 
     func callAsFunction(
         _ message: String,
-        _ type: ToastView.ToastType,
+        _ type: ToastType,
         _ duration: ToastInfo.Duration,
         _ action: ToastAction
     ) {

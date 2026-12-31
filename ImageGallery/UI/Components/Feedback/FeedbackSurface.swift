@@ -87,7 +87,7 @@ struct MessageHeading<Title: View, Controls: View>: View {
     #else
     private var simulatedContrast: Bool { false }
     #endif
-    let type: ToastView.ToastType
+    let type: ToastType
     var isHistory = false
     @ViewBuilder var title: () -> Title
     @ViewBuilder var controls: () -> Controls

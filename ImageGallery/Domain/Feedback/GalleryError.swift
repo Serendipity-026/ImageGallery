@@ -1,5 +1,5 @@
 //
-//  AppError+GalleryError.swift
+//  GalleryError.swift
 //  ImageGallery
 //
 //  Concrete app error enum and presentation mapping.

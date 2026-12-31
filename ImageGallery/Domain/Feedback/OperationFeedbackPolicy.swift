@@ -1,4 +1,4 @@
-import AppKit
+import Foundation
 
 /// A single interaction contract for transient operation feedback.
 ///
@@ -7,12 +7,12 @@ import AppKit
 /// replaced, while warnings and errors stay readable and easy to dismiss.
 enum OperationFeedbackPolicy {
     /// Results requiring a decision must not expire while hidden in Messages.
-    static func requiresAcknowledgment(type: ToastView.ToastType, hasUndoAction: Bool, hasFollowUpAction: Bool) -> Bool {
+    static func requiresAcknowledgment(type: ToastType, hasUndoAction: Bool, hasFollowUpAction: Bool) -> Bool {
         hasUndoAction || hasFollowUpAction || isError(type)
     }
     static func duration(
         requested: ToastInfo.Duration,
-        type: ToastView.ToastType,
+        type: ToastType,
         hasUndoAction: Bool,
         hasFollowUpAction: Bool
     ) -> ToastInfo.Duration {
@@ -26,28 +26,19 @@ enum OperationFeedbackPolicy {
     }
 
     static func isDismissible(
-        type: ToastView.ToastType,
+        type: ToastType,
         hasUndoAction: Bool,
         hasFollowUpAction: Bool
     ) -> Bool {
         hasUndoAction || hasFollowUpAction || type == .warning || type == .error
     }
 
-    static func announcementPriority(for type: ToastView.ToastType) -> NSAccessibilityPriorityLevel {
-        switch type {
-        case .error: .high
-        case .warning: .medium
-        case .info, .success: .low
-        @unknown default: .medium
-        }
-    }
-
-    private static func isError(_ type: ToastView.ToastType) -> Bool {
+    private static func isError(_ type: ToastType) -> Bool {
         if case .error = type { return true }
         return false
     }
 
-    private static func isWarning(_ type: ToastView.ToastType) -> Bool {
+    private static func isWarning(_ type: ToastType) -> Bool {
         if case .warning = type { return true }
         return false
     }

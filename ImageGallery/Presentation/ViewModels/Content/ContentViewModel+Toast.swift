@@ -11,7 +11,7 @@ extension ContentViewModel {
     /// Shows the latest toast, updating an equivalent visible toast in place.
     func enqueueToast(
         _ message: String,
-        type: ToastView.ToastType = .info,
+        type: ToastType = .info,
         duration: ToastInfo.Duration = .short,
         undoAction: (() -> Void)? = nil,
         action: ToastAction? = nil,
@@ -94,7 +94,7 @@ extension ContentViewModel {
     /// 兼容旧 showToast 调用
     func showToast(
         _ message: String,
-        type: ToastView.ToastType = .info,
+        type: ToastType = .info,
         duration: ToastInfo.Duration = .short,
         undoAction: (() -> Void)? = nil
     ) {

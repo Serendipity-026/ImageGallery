@@ -41,7 +41,7 @@ struct ToastInfo: Equatable, Identifiable {
 
     let id: UUID
     let message: String
-    let type: ToastView.ToastType
+    let type: ToastType
     let duration: Duration
     /// 撤销动作闭包，用于破坏性操作后的 toast 撤销入口。
     ///   nil = 普通 toast (无撤销入口)
@@ -58,7 +58,7 @@ struct ToastInfo: Equatable, Identifiable {
     init(
         id: UUID = UUID(),
         message: String,
-        type: ToastView.ToastType,
+        type: ToastType,
         duration: Duration = .normal,
         undoAction: (() -> Void)? = nil,
         action: ToastAction? = nil,

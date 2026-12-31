@@ -17,49 +17,6 @@ import SwiftUI
 import AppKit
 
 struct ToastView: View {
-    enum ToastType {
-        case info
-        case success
-        case error
-        case warning   // 橙色 (例: "复制 0 张图片" / "导出文件已存在")
-
-        var icon: String {
-            switch self {
-            case .info: return "info.circle.fill"
-            case .success: return "checkmark.circle.fill"
-            case .error: return IconNames.exclamationmarkTriangleFill
-            case .warning: return "exclamationmark.circle.fill"
-            // Unknown future values fall back to the most visible icon.
-            @unknown default: return IconNames.exclamationmarkTriangleFill
-            }
-        }
-
-        var tint: Color {
-            switch self {
-            case .info: return Surface.activeControl
-            case .success: return Surface.success
-            case .error: return Surface.error
-            case .warning: return Surface.warningOrange
-            // Unknown future values use the neutral accent tint.
-            @unknown default: return Surface.activeControl
-            }
-        }
-
-        /// Errors need a small surface-level distinction in addition to a
-        /// red symbol. On a visually dense photo canvas, color on the icon
-        /// alone is too easy to miss; information and success remain quiet.
-        var feedbackSurfaceTone: FeedbackSurfaceTone {
-            switch self {
-            case .error:
-                return .critical
-            case .info, .success, .warning:
-                return .neutral
-            @unknown default:
-                return .critical
-            }
-        }
-    }
-
     let message: String
     let type: ToastType
     /// 普通反馈的自动消失时长；需处理的反馈由外层保留至关闭或替换。

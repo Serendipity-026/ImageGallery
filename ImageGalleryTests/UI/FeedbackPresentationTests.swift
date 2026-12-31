@@ -38,8 +38,8 @@ struct FeedbackPresentationTests {
     }
 
     @Test func criticalSurfaceAndDismissalFollowSeverity() {
-        #expect(ToastView.ToastType.error.feedbackSurfaceTone == .critical)
-        #expect(ToastView.ToastType.warning.feedbackSurfaceTone == .neutral)
+        #expect(ToastType.error.feedbackSurfaceTone == .critical)
+        #expect(ToastType.warning.feedbackSurfaceTone == .neutral)
         #expect(OperationFeedbackPolicy.requiresAcknowledgment(type: .error, hasUndoAction: false, hasFollowUpAction: false))
         #expect(OperationFeedbackPolicy.requiresAcknowledgment(type: .info, hasUndoAction: true, hasFollowUpAction: false))
         #expect(!OperationFeedbackPolicy.requiresAcknowledgment(type: .success, hasUndoAction: false, hasFollowUpAction: false))
