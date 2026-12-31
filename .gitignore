@@ -39,6 +39,8 @@ xcuserdata/
 __pycache__/
 *.py[cod]
 dist/
+*.profraw
+docs/Output/
 
 # Swift Package Manager
 .build/
@@ -52,7 +54,6 @@ Pods/
 
 # Carthage (unused here, but standard)
 Carthage/Build/
-default.profraw
 
 # Local build scripts (don't commit)
 script/

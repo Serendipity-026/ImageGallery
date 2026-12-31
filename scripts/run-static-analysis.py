@@ -123,6 +123,11 @@ def repo_wide_scans() -> list[tuple[str, str, list[str]]]:
             "gate",
             [sys.executable, str(REPO_ROOT / "scripts" / "check-project-layout.py")],
         ),
+        (
+            "tracked-asset-budget",
+            "gate",
+            [sys.executable, str(REPO_ROOT / "scripts" / "check-tracked-asset-budget.py")],
+        ),
         # A link that points at a renamed file is worse than no link: the reader
         # trusts it, clicks it, and lands on a 404 instead of the answer. This
         # gate joined the CI contract in 2026-11-30 after the check ran out of

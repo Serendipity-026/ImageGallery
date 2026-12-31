@@ -1,0 +1,15 @@
+# Binary assets tracked in this repository (evidence screenshots, fixtures,
+# release bundles). Mark them binary so Git never attempts text diffs or EOL
+# conversion on them. Do not add `* text=auto`: that would renormalise every
+# tracked file at once and bury reviews in unrelated diffs.
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.webp binary
+*.gif binary
+*.mp4 binary
+*.mov binary
+*.mp3 binary
+*.m4a binary
+*.pdf binary
+*.bundle binary
