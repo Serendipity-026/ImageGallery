@@ -23,6 +23,54 @@ import SwiftData
 @Suite(.serialized)
 struct GridViewModelCacheTests {
 
+    @Test func viewerOrderSkipsLinksAcrossBatchBoundaries() {
+        let photos = (0..<515).map { makePhoto(filename: "\($0).jpg") }
+        for index in [0, 511, 512, 514] {
+            photos[index].fileURL = URL(fileURLWithPath: "/tmp/\(index).webloc")
+        }
+        let result = GridViewModel.viewerSequence(from: photos)
+        #expect(result.map(\.id) == (Array(photos[1...510]) + [photos[513]]).map(\.id))
+        #expect(GridViewModel.viewerSequence(from: []).isEmpty)
+    }
+
+    @Test func viewerSequenceFollowsVisibilityAndIsReleasedOnExit() {
+        let model = Self.isolatedModel()
+        let a = makePhoto(filename: "photo.jpg", rating: 5)
+        let b = makePhoto(filename: "page.WEBLOC", rating: 2)
+        b.fileURL = URL(fileURLWithPath: "/tmp/page.WEBLOC")
+        let grid = model.grid
+        grid.allPhotos = [a, b]
+        grid.immersivePhotoID = a.id
+        #expect(grid.immersivePhotos.map(\.id) == [a.id])
+        #expect(grid.photoCache.viewerSequence?.count == 1)
+        b.fileURL = URL(fileURLWithPath: "/tmp/notes.md")
+        grid.invalidatePhotoData()
+        #expect(grid.immersivePhotos.count == 2)
+        model.filterState.setRatingFilter(minimum: 5)
+        #expect(grid.immersivePhotos.map(\.id) == [a.id])
+        grid.exitImmersive()
+        #expect(grid.photoCache.viewerSequence == nil)
+    }
+
+    @Test func liveScrollCoalescesAndExplicitNavigationWins() {
+        let model = Self.isolatedModel()
+        let first = UUID(), last = UUID(), target = UUID()
+        model.grid.scrollAnchorPhotoID = first.uuidString
+        model.grid.recordGridScroll(UUID())
+        model.grid.recordGridScroll(last)
+        #expect(model.grid.scrollAnchorPhotoID == last.uuidString)
+        #expect(model.grid.publishedScrollAnchor == first.uuidString)
+        #expect(model.settings.scrollAnchorPhotoID == first.uuidString)
+        model.grid.publishGridScroll()
+        #expect(model.settings.scrollAnchorPhotoID == last.uuidString)
+        #expect(model.grid.pendingGridAnchor == nil)
+        model.grid.recordGridScroll(first)
+        model.grid.scrollAnchorPhotoID = target.uuidString
+        model.grid.publishGridScroll()
+        #expect(model.grid.scrollAnchorPhotoID == target.uuidString)
+        #expect(model.settings.scrollAnchorPhotoID == target.uuidString)
+    }
+
     @Test func changingCurrentSmartProjectFilterInvalidatesVisibleResults() throws {
         let container = try ModelContainer(for: Photo.self, Folder.self, Tag.self, SmartFolder.self,
             configurations: ModelConfiguration(isStoredInMemoryOnly: true))
@@ -294,6 +342,31 @@ struct GridViewModelCacheTests {
         #expect(model.grid.visiblePhotos.map(\.id) == [photo.id])
     }
 
+    @Test func statsKeepMediaAndDuplicateCountsAcrossBatches() throws {
+        let photos = (0..<515).map { makePhoto(filename: "\($0).JPG") }
+        photos[0].fileHash = "same"
+        photos[512].fileHash = "same"
+        photos[513].fileURL = try #require(URL(string: "https://example.com/sample.jpg"))
+        photos[514].trashedAt = .now
+        let stats = PhotoStatsSnapshot.compute(photos)
+        #expect(stats.imageCount == 513)
+        #expect(stats.webLinkCount == 1)
+        #expect(stats.trashedCount == 1)
+        #expect(stats.duplicatePhotoCount == 2)
+    }
+
+    @Test func singleSelectionResolvesAgainstCurrentFilter() {
+        let model = Self.isolatedModel()
+        let photo = makePhoto(rating: 2)
+        model.grid.allPhotos = [photo]
+        model.grid.selection = .empty.selectingSingle(photo.id)
+        #expect(model.grid.selectedPhotosInVisible.first === photo)
+        model.filterState = FilterState(folders: [], tags: [], minRating: 4)
+        #expect(model.grid.selectedPhotosInVisible.isEmpty)
+        model.filterState = .empty
+        #expect(model.grid.selectedPhotosInVisible.first === photo)
+    }
+
     @Test func libraryStatsInvalidatesAfterInPlaceTrashChange() {
         let model = Self.isolatedModel()
         let photo = makePhoto(filename: "trash.jpg")
@@ -305,6 +378,11 @@ struct GridViewModelCacheTests {
         model.grid.invalidatePhotoData()
         #expect(model.grid.libraryStats.inLibraryCount == 0)
         #expect(model.grid.libraryStats.trashedCount == 1)
+        #expect(model.grid.trashedCount == 1)
+
+        photo.trashedAt = nil
+        model.grid.invalidatePhotoData()
+        #expect(model.grid.trashedCount == 0)
     }
 
     @Test func thumbnailRefreshOnlyChangesRequestedPhotoToken() {

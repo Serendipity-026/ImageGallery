@@ -8,13 +8,16 @@ import os
 /// same URL and size. Keeping that work here makes the decode shareable and
 /// lets the visible grid win over startup/background work.
 enum ThumbnailRequestPriority: Int, Sendable {
+    // A cache-only miss must never satisfy a real decode request. Assign
+    // the lowest priority so every source-capable consumer supersedes it.
+    case cachedWarmup = -1
     case warmup
     case prefetch
     case visible
 
     nonisolated var taskPriority: TaskPriority {
         switch self {
-        case .warmup: .background
+        case .cachedWarmup, .warmup: .background
         case .prefetch: .utility
         case .visible: .userInitiated
         }
@@ -37,6 +40,7 @@ nonisolated final class ThumbnailRequestPipeline: @unchecked Sendable {
         let token: UUID
         let priority: ThumbnailRequestPriority
         let task: Task<NSImage?, Never>
+        var consumers = 1
     }
 
     private struct State {
@@ -79,6 +83,7 @@ nonisolated final class ThumbnailRequestPipeline: @unchecked Sendable {
         )
         let resolution = state.withLock { state -> (request: InFlight, superseded: InFlight?) in
             if let existing = state.inFlight[key], existing.priority.rawValue >= priority.rawValue {
+                state.inFlight[key]?.consumers += 1
                 return (existing, nil)
             }
 
@@ -103,13 +108,15 @@ nonisolated final class ThumbnailRequestPipeline: @unchecked Sendable {
                 // task. A SwiftUI cell often starts this call from MainActor;
                 // loading an NSImage from disk there would make fast scrolling
                 // hitch even when the persistent thumbnail cache is warm.
-                if usesDiskCache, let cached = diskImage(url, maxPixelSize) {
-                    ThumbnailCache.shared.set(cached, url: url, maxPixelSize: maxPixelSize)
-                    return cached
+                return autoreleasepool {
+                    if usesDiskCache, let cached = diskImage(url, maxPixelSize) {
+                        guard !Task.isCancelled else { return nil }
+                        ThumbnailCache.shared.set(cached, url: url, maxPixelSize: maxPixelSize)
+                        return cached
+                    }
+                    guard !Task.isCancelled, priority != .cachedWarmup else { return nil }
+                    return decode(url, maxPixelSize)
                 }
-
-                guard !Task.isCancelled else { return nil }
-                return decode(url, maxPixelSize)
             }
             let request = InFlight(token: token, priority: priority, task: task)
             state.inFlight[key] = request
@@ -120,7 +127,20 @@ nonisolated final class ThumbnailRequestPipeline: @unchecked Sendable {
         // it from the in-flight map lets the foreground request start promptly.
         resolution.superseded?.task.cancel()
 
-        let image = await resolution.request.task.value
+        // A recycled cell must relinquish its slot, but another cell or
+        // window can still be waiting on this exact rendition.
+        let request = resolution.request
+        let image = await withTaskCancellationHandler {
+            await request.task.value
+        } onCancel: {
+            let orphan = self.state.withLock { state -> Task<NSImage?, Never>? in
+                guard state.inFlight[key]?.token == request.token else { return nil }
+                state.inFlight[key]?.consumers -= 1
+                guard state.inFlight[key]?.consumers == 0 else { return nil }
+                return state.inFlight.removeValue(forKey: key)?.task
+            }
+            orphan?.cancel()
+        }
         state.withLock { state in
             if state.inFlight[key]?.token == resolution.request.token {
                 state.inFlight[key] = nil
@@ -197,7 +217,7 @@ private actor ThumbnailDecodeLimiter {
     }
 
     private var permits: Int
-    /// Keep one decode slot available for a newly visible cell whenever the
+    /// Keep half the decode slots available for a newly visible cell whenever the
     /// pipeline has enough parallelism to do so. Grid prefetch is valuable,
     /// but it must never make a photo that just scrolled on screen wait behind
     /// four speculative ImageIO decodes.
@@ -207,7 +227,7 @@ private actor ThumbnailDecodeLimiter {
 
     init(permits: Int) {
         self.permits = max(1, permits)
-        reservedVisiblePermits = permits > 1 ? 1 : 0
+        reservedVisiblePermits = max(0, permits / 2)
     }
 
     func acquire(ticket: UUID, priority: ThumbnailRequestPriority) async -> Bool {

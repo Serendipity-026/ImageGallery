@@ -47,6 +47,23 @@ nonisolated final class DiskThumbnailCache: @unchecked Sendable {
         var trimmedBytes = 0
     }
 
+    // Never queue an unbounded number of full bitmaps when scrolling. A
+    // dropped write leaves the memory cache and the visible cell intact.
+    private let mediaWriter = DispatchQueue(label: "ImageGallery.mediaCovers", qos: .utility)
+    private let mediaSlots = DispatchSemaphore(value: 4)
+
+    func storeCover(_ frame: CGImage, for url: URL, tier: CGFloat, revision: LocalFileRevision?) {
+        guard let revision, ThumbnailPixelTiers.isDiskCacheable(tier),
+              mediaSlots.wait(timeout: .now()) == .success else { return }
+        mediaWriter.async { [self] in
+            defer { mediaSlots.signal() }
+            autoreleasepool {
+                let image = NSImage(cgImage: frame, size: NSSize(width: frame.width, height: frame.height))
+                store(image, for: url, maxPixelSize: tier, expected: revision)
+            }
+        }
+    }
+
     private let rootDirectory: URL
     private let trimState = OSAllocatedUnfairLock(initialState: TrimState())
     private let stats = OSAllocatedUnfairLock(initialState: Stats())
@@ -69,6 +86,11 @@ nonisolated final class DiskThumbnailCache: @unchecked Sendable {
         try? fileManager.createDirectory(at: self.rootDirectory, withIntermediateDirectories: true)
     }
 
+    func loadCover(for url: URL, tier: CGFloat) async -> NSImage? {
+        guard !Task.isCancelled else { return nil }
+        return image(for: url, maxPixelSize: tier)
+    }
+
     func image(for sourceURL: URL, maxPixelSize: CGFloat) -> NSImage? {
         guard ThumbnailPixelTiers.isDiskCacheable(maxPixelSize) else { return nil }
         let signpost = PerformanceSignposts.beginDiskThumbnailRead()
@@ -84,15 +106,27 @@ nonisolated final class DiskThumbnailCache: @unchecked Sendable {
         return image
     }
 
-    func store(_ image: NSImage, for sourceURL: URL, maxPixelSize: CGFloat) {
+    func store(_ image: NSImage, for sourceURL: URL, maxPixelSize: CGFloat, expected: LocalFileRevision? = nil) {
         guard ThumbnailPixelTiers.isDiskCacheable(maxPixelSize) else { return }
         let signpost = PerformanceSignposts.beginDiskThumbnailWrite()
         defer { PerformanceSignposts.endDiskThumbnailWrite(signpost) }
-        guard let tiff = image.tiffRepresentation,
-              let representation = NSBitmapImageRep(data: tiff),
-              let data = representation.representation(using: .png, properties: [:])
-        else { return }
+        // ImageIO thumbnails already have a bitmap. Avoid an uncompressed
+        // TIFF round trip and release temporary encoder buffers per write.
         let url = cacheURL(for: sourceURL, maxPixelSize: maxPixelSize)
+        // Resolve the key before checking the version. A late write can
+        // only target the old key, never a file replaced during encoding.
+        if let expected, LocalFileRevision(sourceURL) != expected { return }
+        let encoded = autoreleasepool { () -> Data? in
+            if image.representations.count == 1,
+               let bitmap = image.representations.first as? NSBitmapImageRep,
+               let data = bitmap.representation(using: .png, properties: [:]) {
+                return data
+            }
+            // Preserve AppKit's representation choice for multi-resolution images.
+            guard let tiff = image.tiffRepresentation else { return nil }
+            return NSBitmapImageRep(data: tiff)?.representation(using: .png, properties: [:])
+        }
+        guard let data = encoded else { return }
         do {
             try fileManager.createDirectory(
                 at: url.deletingLastPathComponent(),
@@ -163,10 +197,12 @@ nonisolated final class DiskThumbnailCache: @unchecked Sendable {
         let attributes = try? fileManager.attributesOfItem(atPath: url.path)
         let modified = (attributes?[.modificationDate] as? Date)?.timeIntervalSince1970 ?? 0
         let size = attributes?[.size] as? NSNumber
-        // Invalidate changed document renditions without evicting the photo library.
+        // Same-size atomic replacements can preserve the modification date.
+        let fileNumber = (attributes?[.systemFileNumber] as? NSNumber)?.uint64Value ?? 0
         let variant = switch url.pathExtension.lowercased() {
-        case "pdf": "|pdf-media-1"
-        case "md", "markdown": "|markdown-paper-4"
+        case "mp4", "mov", "m4v": "|video-cover-1|\(fileNumber)"
+        case "pdf": "|pdf-media-1|\(fileNumber)"
+        case "md", "markdown": "|markdown-paper-8|\(fileNumber)"
         default: ""
         }
         let input = "\(url.standardizedFileURL.path)|\(modified)|\(size?.int64Value ?? 0)\(variant)"

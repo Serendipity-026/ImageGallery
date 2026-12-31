@@ -51,35 +51,31 @@ private actor DocumentThumbnailLimiter {
 /// cannot keep re-entering Quick Look while the user scrolls.
 @MainActor
 enum DocumentThumbnailGenerator {
-    private struct FailureKey: Hashable {
-        let path: String
-        let pixelSize: Int
-    }
-
-    private static var failures: [FailureKey: Date] = [:]
-    private static let failureTTL: TimeInterval = 600
+    private static let failures = ThumbnailFailureCache()
 
     /// Returns a page thumbnail for `url`, or nil when the file is not a
     /// document or the renderer cannot produce its first page.
-    static func image(at url: URL, maxPixelSize: CGFloat) async -> NSImage? {
-        guard maxPixelSize > 0,
-              LibraryMediaKind.candidate(for: url) == .document
+    static func image(at url: URL, maxPixelSize: CGFloat, allowOtherFiles: Bool = false) async -> NSImage? {
+        let document = LibraryMediaKind.candidate(for: url) == .document
+        guard maxPixelSize > 0, document || (allowOtherFiles && url.isFileURL)
         else { return nil }
 
         let tier = CGFloat(ThumbnailPixelTiers.bucket(for: maxPixelSize))
         if let cached = ThumbnailCache.shared.get(url: url, maxPixelSize: tier) {
             return cached
         }
-        if let diskImage = DiskThumbnailCache.shared.image(for: url, maxPixelSize: tier) {
+        if let diskImage = await DiskThumbnailCache.shared.loadCover(for: url, tier: tier) {
+            guard !Task.isCancelled else { return nil }
             ThumbnailCache.shared.set(diskImage, url: url, maxPixelSize: tier)
             return diskImage
         }
 
-        let key = FailureKey(path: url.standardizedFileURL.path, pixelSize: Int(tier))
-        if let failedAt = failures[key], Date().timeIntervalSince(failedAt) < failureTTL {
-            return nil
+        guard let attempt = await failures.begin(url, pixelSize: Int(tier)),
+              !Task.isCancelled else { return nil }
+        let firstDecode = PerformanceMetricsRecorder.shared.startupMilestone("FirstDocumentDecodeStart")
+        defer {
+            if firstDecode { PerformanceMetricsRecorder.shared.startupMilestone("FirstDocumentDecodeEnd") }
         }
-
         // Markdown is typeset by the app in the viewer. Render its first page
         // with the same block view here, so the thumbnail and the page the
         // transition lands on are the same layout rather than Quick Look's
@@ -87,8 +83,7 @@ enum DocumentThumbnailGenerator {
         if isMarkdown(url),
            let rendered = await MarkdownPageThumbnailRenderer.image(at: url, maxPixelSize: tier) {
             guard !Task.isCancelled else { return nil }
-            cache(rendered, for: url, tier: tier)
-            return rendered
+            return cache(rendered, for: url, tier: tier, revision: attempt.revision)
         }
 
         await DocumentThumbnailLimiter.shared.acquire()
@@ -104,15 +99,12 @@ enum DocumentThumbnailGenerator {
             await DocumentThumbnailLimiter.shared.release()
             guard !Task.isCancelled else { return nil }
             guard let page else {
-                failures[key] = Date()
+                await failures.record(attempt)
                 return nil
             }
-            let image = NSImage(cgImage: page, size: NSSize(width: page.width, height: page.height))
-            cache(image, for: url, tier: tier)
-            return image
+            return cache(page, for: url, tier: tier, revision: attempt.revision)
         }
 
-        let pageAspect = DocumentPaperAspect.aspect(for: url)
         // Quick Look takes points plus a scale; ask for exactly `tier` pixels.
         let request = QLThumbnailGenerator.Request(
             fileAt: url,
@@ -129,30 +121,21 @@ enum DocumentThumbnailGenerator {
 
         guard !Task.isCancelled else { return nil }
         guard let cgImage else {
-            failures[key] = Date()
+            await failures.record(attempt)
             Logger.cache.debug(
                 "Document thumbnail unavailable: \(url.lastPathComponent, privacy: .private)"
             )
             return nil
         }
 
-        failures[key] = nil
+        // Non-document Quick Look thumbnails retain their native shape.
+        guard document else { return cache(cgImage, for: url, tier: tier, revision: attempt.revision) }
         let rendition = DocumentPageThumbnailComposer.compose(
             cgImage,
-            aspect: pageAspect,
+            aspect: DocumentPaperAspect.aspect(for: url),
             longestEdge: tier
         )
-        let image = NSImage(
-            cgImage: rendition,
-            size: NSSize(width: rendition.width, height: rendition.height)
-        )
-        cache(
-            image,
-            for: url,
-            tier: tier,
-            cost: rendition.bytesPerRow * rendition.height
-        )
-        return image
+        return cache(rendition, for: url, tier: tier, revision: attempt.revision)
     }
 
     nonisolated static func pdfCover(at url: URL, longestEdge: CGFloat) -> CGImage? {
@@ -197,22 +180,21 @@ enum DocumentThumbnailGenerator {
         return ext == "md" || ext == "markdown"
     }
 
+    // Use the same bounded pixels for storage, display and accounting.
+    // AppKit may report a scale-dependent representation size on Retina.
     private static func cache(
-        _ image: NSImage,
+        _ frame: CGImage,
         for url: URL,
         tier: CGFloat,
-        cost: Int? = nil
-    ) {
-        let estimatedCost = cost ?? image.representations.reduce(0) { total, representation in
-            total + representation.pixelsWide * representation.pixelsHigh * 4
-        }
+        revision: LocalFileRevision?
+    ) -> NSImage {
+        let image = NSImage(cgImage: frame, size: NSSize(width: frame.width, height: frame.height))
         ThumbnailCache.shared.set(
-            image,
-            url: url,
-            maxPixelSize: tier,
-            cost: estimatedCost
+            image, url: url, maxPixelSize: tier,
+            cost: max(frame.width * 4, frame.bytesPerRow) * frame.height
         )
-        DiskThumbnailCache.shared.store(image, for: url, maxPixelSize: tier)
+        DiskThumbnailCache.shared.storeCover(frame, for: url, tier: tier, revision: revision)
+        return image
     }
 
     /// Warms the small tier for a freshly imported batch.

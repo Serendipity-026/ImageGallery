@@ -59,6 +59,10 @@ enum ImageLoader {
         at url: URL,
         maxPixelSize: CGFloat
     ) -> (image: NSImage, cost: Int)? {
+        let firstDecode = PerformanceMetricsRecorder.shared.startupMilestone("FirstImageDecodeStart")
+        defer {
+            if firstDecode { PerformanceMetricsRecorder.shared.startupMilestone("FirstImageDecodeEnd") }
+        }
         let signpost = PerformanceSignposts.beginThumbnailDecode()
         defer { PerformanceSignposts.endThumbnailDecode(signpost) }
 
@@ -67,7 +71,7 @@ enum ImageLoader {
             Logger.imageIO.error("ImageLoader.loadImageSyncInternal: 文件不存在, url=\(url.path, privacy: .private) maxPixelSize=\(Int(maxPixelSize), privacy: .public)")
             return nil
         }
-        guard let imageSource = CGImageSourceCreateWithURL(url as CFURL, nil) else {
+        guard let imageSource = CGImageSourceCreateWithURL(url as CFURL, [kCGImageSourceShouldCache: false] as CFDictionary) else {
             Logger.imageIO.error("ImageLoader.loadImageSyncInternal: CGImageSourceCreateWithURL decode 失败 (文件存在但 ImageIO 不接受), url=\(url.path, privacy: .private) maxPixelSize=\(Int(maxPixelSize), privacy: .public)")
             return nil
         }
@@ -92,27 +96,10 @@ enum ImageLoader {
         guard !Task.isCancelled else { return nil }
         let image = NSImage(cgImage: cgImage, size: size)
 
-        // 用实际 cgImage 尺寸算 cost，避免 maxPixelSize² 估算偏大影响 NSCache LRU。
-        let actualCost = cgImage.width * cgImage.height * 4  // RGBA
+        // 用实际 cgImage 尺寸算 cost，避免 maxPixelSize² 估算偏大影响缓存淘汰。
+        let actualCost = cgImage.bytesPerRow * cgImage.height
         guard !Task.isCancelled else { return nil }
         return (image, actualCost)
-    }
-
-    /// Thumbnail warmup：启动后批量预热最近 N 张 thumbnail。
-    /// - 启动后 (ContentView .task 触发) 异步批量 prefetch, 用户进入 grid 立刻看到缩略图
-    /// - 并行 4 个 TaskGroup (避免内存爆 + CPU spike)
-    /// - 缓存命中后下次访问 O(1), 启动 + scroll 流畅度提升
-    /// - 跟 ThumbnailCache 协同: 预热结果直接进 NSCache, 走 LRU 替换
-    /// - URL 失败的图片跳过 (data 损坏 / 文件被删)
-    /// - 最多 4 个 in-flight task，避免启动或切换资料库时 CPU/磁盘突刺
-    /// - 保留 backpressure，避免大量 URL 一次性堆叠 task 和 file descriptor
-    nonisolated static func warmupThumbnails(urls: [URL], maxPixelSize: CGFloat) async {
-        await prefetchThumbnails(
-            urls: urls,
-            maxPixelSize: maxPixelSize,
-            priority: .warmup,
-            maximumConcurrentRequests: 4
-        )
     }
 
     /// Builds the two ordinary grid renditions immediately after an import.
@@ -132,6 +119,25 @@ enum ImageLoader {
         }
     }
 
+    /// Avoid ImageIO for files rendered by PDFKit, AVFoundation or the
+    /// document reader. Keep the viewer fallback for unclassified local files.
+    nonisolated static func shouldPrefetchImage(_ url: URL) -> Bool {
+        url.isFileURL && LibraryMediaKind.viewerKind(for: url) == .image
+    }
+
+    // Grid documents may reuse an existing page, but a miss must never run
+    // ImageIO against the original or start a speculative PDF/Markdown render.
+    nonisolated static func gridPrefetchPriority(
+        for url: URL, priority: ThumbnailRequestPriority
+    ) -> ThumbnailRequestPriority? {
+        guard url.isFileURL else { return nil }
+        switch LibraryMediaKind.viewerKind(for: url) {
+        case .image: return priority
+        case .document: return .cachedWarmup
+        case .video, .audio, .webLink: return nil
+        }
+    }
+
     /// Bounded speculative loading used by the visible-region prefetcher and
     /// startup warmup. Each request still joins the same pipeline as a visible
     /// cell, so prefetch never duplicates an active decode.
@@ -139,13 +145,19 @@ enum ImageLoader {
         urls: [URL],
         maxPixelSize: CGFloat,
         priority: ThumbnailRequestPriority = .prefetch,
-        maximumConcurrentRequests: Int
+        maximumConcurrentRequests: Int,
+        includeCachedDocuments: Bool = false
     ) async {
         guard !urls.isEmpty, maximumConcurrentRequests > 0 else { return }
-        var iterator = urls.makeIterator()
+        var iterator = urls.lazy.compactMap { url -> (URL, ThumbnailRequestPriority)? in
+            if includeCachedDocuments {
+                return gridPrefetchPriority(for: url, priority: priority).map { (url, $0) }
+            }
+            return shouldPrefetchImage(url) ? (url, priority) : nil
+        }.makeIterator()
         await withTaskGroup(of: Void.self) { group in
             for _ in 0..<min(maximumConcurrentRequests, urls.count) {
-                guard let url = iterator.next() else { break }
+                guard let (url, priority) = iterator.next() else { break }
                 group.addTask(priority: priority.taskPriority) {
                     _ = await Self.loadImageAsync(
                         at: url,
@@ -155,7 +167,7 @@ enum ImageLoader {
                 }
             }
             while await group.next() != nil {
-                guard !Task.isCancelled, let url = iterator.next() else { continue }
+                guard !Task.isCancelled, let (url, priority) = iterator.next() else { continue }
                 group.addTask(priority: priority.taskPriority) {
                     _ = await Self.loadImageAsync(
                         at: url,

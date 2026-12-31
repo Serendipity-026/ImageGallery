@@ -7,16 +7,23 @@ import UniformTypeIdentifiers
 
 /// Versioned, deterministic input for Phase 7 large-library profiling.
 ///
-/// The fixture uses generated JPEGs and an isolated SwiftData store. It never
+/// The fixture uses JPEGs or mixed samples in an isolated SwiftData store. It never
 /// reads from, imports, or writes to the user's normal library.
 nonisolated struct LargeLibraryFixtureConfiguration: Equatable, Sendable {
     static let schemaVersion = 2
-    static let supportedPhotoCounts: Set<Int> = [10_000, 50_000]
+    static let supportedPhotoCounts: Set<Int> = [100, 1_000, 10_000, 50_000]
 
     let photoCount: Int
     let seed: UInt64
     let folderCount: Int
     let tagCount: Int
+    let includesExpiredTrash: Bool
+    let mixedMedia: Bool
+    static let mixedSources = [
+        "apollo.jpg", "motion-4k-hevc.mp4", "artwork-tone.mp3", "pages.pdf", "guide.md",
+        "apollo.jpg", "motion-1080p.mp4", "sample-audio.m4a", "pages.pdf", "guide.md"
+    ]
+    static let mixedExtensions = mixedSources.map { ($0 as NSString).pathExtension }
     let imageVariantCount: Int
 
     init(
@@ -24,7 +31,9 @@ nonisolated struct LargeLibraryFixtureConfiguration: Equatable, Sendable {
         seed: UInt64 = 701,
         folderCount: Int = 32,
         tagCount: Int = 24,
-        imageVariantCount: Int = 12
+        imageVariantCount: Int = 12,
+        includesExpiredTrash: Bool = true,
+        mixedMedia: Bool = false
     ) throws {
         guard Self.supportedPhotoCounts.contains(photoCount) else {
             throw LargeLibraryFixtureError.unsupportedPhotoCount(photoCount)
@@ -32,14 +41,16 @@ nonisolated struct LargeLibraryFixtureConfiguration: Equatable, Sendable {
         guard folderCount > 0, tagCount > 0, imageVariantCount > 0 else {
             throw LargeLibraryFixtureError.invalidConfiguration
         }
+        self.mixedMedia = mixedMedia
+        self.includesExpiredTrash = includesExpiredTrash
         self.photoCount = photoCount
         self.seed = seed
         self.folderCount = folderCount
         self.tagCount = tagCount
-        self.imageVariantCount = imageVariantCount
+        self.imageVariantCount = mixedMedia ? Self.mixedExtensions.count : imageVariantCount
     }
 
-    var profileID: String { "np701-\(photoCount)-seed\(seed)-v\(Self.schemaVersion)" }
+    var profileID: String { (mixedMedia ? "mixed-" : "") + (includesExpiredTrash ? "" : "active-") + "np701-\(photoCount)-seed\(seed)-v\(Self.schemaVersion)" }
 }
 
 nonisolated struct LargeLibraryFixtureManifest: Codable, Equatable, Sendable {
@@ -86,7 +97,7 @@ nonisolated enum LargeLibraryFixtureError: Error, LocalizedError {
     var errorDescription: String? {
         switch self {
         case .unsupportedPhotoCount(let count):
-            return "Unsupported performance fixture size: \(count). Expected 10000 or 50000."
+            return "Unsupported performance fixture size: \(count). Expected 100, 1000, 10000 or 50000."
         case .invalidConfiguration:
             return "Performance fixture configuration values must be positive."
         case .imageContextCreationFailed:
@@ -133,17 +144,20 @@ nonisolated enum LargeLibraryFixtureSpecification {
             tagIndices = first == second ? [first] : [first, second]
         }
         let importedAt = epoch.addingTimeInterval(TimeInterval(index * 61))
-        let trashedAt = index.isMultiple(of: 100)
+        let trashedAt = configuration.includesExpiredTrash && index.isMultiple(of: 100)
             ? importedAt.addingTimeInterval(86_400 * 30)
             : nil
 
+        let formats = LargeLibraryFixtureConfiguration.mixedExtensions
+        let ext = configuration.mixedMedia ? formats[index % formats.count] : "jpg"
+        let size = configuration.mixedMedia ? (ext == "jpg" ? (500, 625) : (0, 0)) : dimensions
         return LargeLibraryPhotoSpecification(
             id: deterministicUUID(seed: configuration.seed, namespace: 1, index: index),
-            filename: String(format: "phase7-%05d.jpg", index),
+            filename: String(format: "phase7-%05d", index) + "." + ext,
             importedAt: importedAt,
             fileSize: Int64(180_000 + (mixed % 6_000_000)),
-            width: dimensions.0,
-            height: dimensions.1,
+            width: size.0,
+            height: size.1,
             rating: Int((mixed >> 40) % 6),
             note: index.isMultiple(of: 20) ? "Phase 7 deterministic fixture \(index)" : "",
             folderIndex: folderIndex,
@@ -151,7 +165,7 @@ nonisolated enum LargeLibraryFixtureSpecification {
             fileHash: fileHash,
             sortOrder: configuration.photoCount - index,
             trashedAt: trashedAt,
-            imageVariantIndex: Int(mixed % UInt64(configuration.imageVariantCount))
+            imageVariantIndex: configuration.mixedMedia ? index % formats.count : Int(mixed % UInt64(configuration.imageVariantCount))
         )
     }
 
@@ -222,7 +236,12 @@ enum LargeLibraryFixtureBuilder {
         let variants = root.appendingPathComponent("Variants", isDirectory: true)
         try FileManager.default.createDirectory(at: originals, withIntermediateDirectories: true)
         try FileManager.default.createDirectory(at: variants, withIntermediateDirectories: true)
-        let variantURLs = try makeImageVariants(count: configuration.imageVariantCount, directory: variants)
+        let variantURLs = try configuration.mixedMedia
+            ? mixedVariants(in: variants)
+            : makeImageVariants(count: configuration.imageVariantCount, directory: variants)
+        let byteCounts = try variantURLs.map { url in
+            Int64(try url.resourceValues(forKeys: [.fileSizeKey]).fileSize ?? 0)
+        }
 
         for index in 0..<configuration.folderCount {
             let folder = Folder(name: String(format: "Phase 7 Album %02d", index), order: index)
@@ -275,7 +294,7 @@ enum LargeLibraryFixtureBuilder {
                     let photo = Photo(
                         filename: spec.filename,
                         fileURL: fileURL,
-                        fileSize: spec.fileSize,
+                        fileSize: configuration.mixedMedia ? byteCounts[spec.imageVariantIndex] : spec.fileSize,
                         width: spec.width,
                         height: spec.height
                     )
@@ -335,6 +354,7 @@ enum LargeLibraryFixtureBuilder {
         )
         let context = ModelContext(modelContainer)
         let photoCount = try context.fetchCount(FetchDescriptor<Photo>())
+        let trashedCount = try context.fetchCount(FetchDescriptor<Photo>(predicate: #Predicate { $0.trashedAt != nil }))
         let folderCount = try context.fetchCount(FetchDescriptor<Folder>())
         let tagCount = try context.fetchCount(FetchDescriptor<Tag>())
         let originals = root.appendingPathComponent("Originals", isDirectory: true)
@@ -349,6 +369,7 @@ enum LargeLibraryFixtureBuilder {
         } ?? 0
         let expectedDigest = LargeLibraryFixtureSpecification.logicalDigest(configuration: configuration)
         let checks: [(Bool, String)] = [
+            (trashedCount == manifest.trashedCount, "trash count mismatch"),
             (manifest.profileID == configuration.profileID, "profile ID mismatch"),
             (manifest.logicalDigest == expectedDigest, "logical digest mismatch"),
             (photoCount == configuration.photoCount, "expected \(configuration.photoCount) photos, found \(photoCount)"),
@@ -360,6 +381,24 @@ enum LargeLibraryFixtureBuilder {
             throw LargeLibraryFixtureError.verificationFailed(failure.1)
         }
         return manifest
+    }
+
+    private static func mixedVariants(in directory: URL) throws -> [URL] {
+        let pdf = directory.appendingPathComponent("pages.pdf")
+        var bounds = CGRect(x: 0, y: 0, width: 612, height: 792)
+        guard let context = CGContext(pdf as CFURL, mediaBox: &bounds, nil) else {
+            throw LargeLibraryFixtureError.imageDestinationCreationFailed
+        }
+        for page in 0..<12 {
+            context.beginPDFPage(nil)
+            for line in 0..<64 {
+                context.setFillColor(gray: CGFloat(line % 5) / 8, alpha: 1)
+                context.fill(CGRect(x: 40, y: 40 + 11 * line, width: 200 + (page + line) * 37 % 300, height: 5))
+            }
+            context.endPDFPage()
+        }
+        context.closePDF()
+        return LargeLibraryFixtureConfiguration.mixedSources.map { directory.appendingPathComponent($0) }
     }
 
     private static func makeImageVariants(count: Int, directory: URL) throws -> [URL] {

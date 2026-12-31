@@ -10,6 +10,7 @@ import Foundation
 @MainActor
 final class GridPhotoCache {
     var visiblePhotos: [Photo] = []
+    var viewerSequence: [Photo]?
     var visibleKey = 0
     var isVisibleValid = false
     var visibleRevision: UInt = 0

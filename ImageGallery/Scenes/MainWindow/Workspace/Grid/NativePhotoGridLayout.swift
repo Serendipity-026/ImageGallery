@@ -105,6 +105,8 @@ nonisolated struct NativePhotoGridColumnPolicy: Equatable, Sendable {
 /// silently choosing a new column count.
 @MainActor
 final class NativePhotoGridLayoutState {
+    // Reuse a viewport only for the very next mount in this window.
+    var previousViewport: (id: UUID, bounds: CGRect)?
     var columnCount: Int?
     var preferredCellWidth: CGFloat?
     private(set) var sidebarTransitionActive = false
@@ -342,24 +344,32 @@ final class NativePhotoGridFlowLayout: NSCollectionViewLayout {
         return attributes
     }
 
-    override func layoutAttributesForElements(in rect: NSRect) -> [NSCollectionViewLayoutAttributes] {
-        guard preparedItemCount > 0 else { return [] }
+    func visibleRange(in rect: NSRect) -> ClosedRange<Int>? {
+        guard preparedItemCount > 0, rect.height > 0 else { return nil }
         let columns = max(1, effectiveColumnCount ?? policy.columnCount ?? 1)
         let rowStride = itemSize.height + minimumLineSpacing
-        guard rowStride > 0 else { return [] }
+        guard rowStride > 0 else { return nil }
 
         let firstRow = max(
             0,
-            Int(floor((rect.minY - sectionInset.top) / rowStride))
+            Int(floor((rect.minY - sectionInset.top + minimumLineSpacing) / rowStride))
         )
         let lastRow = max(
             firstRow,
-            Int(floor((rect.maxY - sectionInset.top) / rowStride))
+            Int(ceil((rect.maxY - sectionInset.top) / rowStride)) - 1
         )
         let firstItem = min(preparedItemCount, firstRow * columns)
         let lastItem = min(preparedItemCount, (lastRow + 1) * columns)
 
-        return (firstItem..<lastItem)
+        guard firstItem < lastItem else { return nil }
+        return firstItem...(lastItem - 1)
+    }
+
+    override func layoutAttributesForElements(in rect: NSRect) -> [NSCollectionViewLayoutAttributes] {
+        let work = PerformanceMetricsRecorder.shared.beginGridWork()
+        defer { PerformanceMetricsRecorder.shared.endInterval(work, name: "GridLayoutQuery") }
+        guard let range = visibleRange(in: rect) else { return [] }
+        return range
             .compactMap { item in
                 layoutAttributesForItem(at: IndexPath(item: item, section: 0))
             }
@@ -481,8 +491,21 @@ private extension NSEdgeInsets {
 
 @MainActor
 final class NativePhotoGridScrollView: NSScrollView {
+    private var sweep: GridFrameSweep?
+
+    func measureScrollingIfRequested() {
+        guard PerformanceMetricsRecorder.shared.gridSweepRequested, sweep == nil else { return }
+        let probe = GridFrameSweep()
+        sweep = probe
+        DispatchQueue.main.asyncAfter(deadline: .now() + 2) { [weak self] in
+            guard let self, window != nil else { return }
+            probe.start(self)
+        }
+    }
+
     private var panelAnchor: NativeGridPanelAnchor?
     private var trackingPanel = false
+    private(set) var lastWheelTime: ContinuousClock.Instant?
 
     func capturePanelAnchor() {
         guard let layout = (documentView as? NSCollectionView)?.collectionViewLayout as? NativePhotoGridFlowLayout,
@@ -505,6 +528,7 @@ final class NativePhotoGridScrollView: NSScrollView {
     }
 
     override func scrollWheel(with event: NSEvent) {
+        lastWheelTime = .now
         clearPanelAnchor()
         super.scrollWheel(with: event)
     }
@@ -542,5 +566,52 @@ final class NativePhotoGridScrollView: NSScrollView {
         guard abs(point.y - clip.bounds.minY) >= 0.5 else { return }
         clip.scroll(to: point)
         reflectScrolledClipView(clip)
+    }
+}
+
+/// Isolated Release fixtures only. Drive the real clip view at display-link
+/// cadence, without repeated accessibility queries between individual steps.
+@MainActor
+private final class GridFrameSweep: NSObject {
+    private weak var scrollView: NativePhotoGridScrollView?
+    private var step = 0
+    private var previous: UInt64?
+    private var origin = CGPoint.zero
+
+    func start(_ scrollView: NativePhotoGridScrollView) {
+        self.scrollView = scrollView
+        origin = scrollView.contentView.bounds.origin
+        let link = scrollView.displayLink(target: self, selector: #selector(tick(_:)))
+        link.add(to: .main, forMode: .common)
+    }
+
+    @objc private func tick(_ link: CADisplayLink) {
+        let recorder = PerformanceMetricsRecorder.shared
+        guard let scrollView, scrollView.window != nil else {
+            link.invalidate()
+            recorder.setGridSweepActive(false)
+            return
+        }
+        let now = DispatchTime.now().uptimeNanoseconds
+        if let previous { recorder.recordFrameGap(now - previous) }
+        else { recorder.setGridSweepActive(true) }
+        previous = now
+        let clip = scrollView.contentView
+        if step.isMultiple(of: 10) { recorder.sampleGridMemory("sweep-\(step)") }
+        if step == 240 {
+            link.invalidate()
+            recorder.setGridSweepActive(false)
+            if abs(clip.bounds.minY - origin.y) < 1 {
+                scrollView.setAccessibilityIdentifier("nativePhotoGridSweepComplete")
+            }
+            return
+        }
+        step += 1
+        let target = origin.y + CGFloat(min(step, 240 - step)) * 96
+        clip.scroll(to: CGPoint(x: origin.x, y: target))
+        scrollView.reflectScrolledClipView(clip)
+        if step == 120, abs(clip.bounds.minY - target) < 1 {
+            recorder.recordEvent("GridSweepTurn")
+        }
     }
 }

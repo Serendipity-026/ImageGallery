@@ -32,9 +32,7 @@ nonisolated struct PhotoStatsSnapshot: Equatable, Sendable {
 
     static let zero = PhotoStatsSnapshot()
 
-    /// Computes all sidebar counts in two passes: one for counts/hash groups,
-    /// then one for duplicate photo membership.
-    /// - 复杂度: 2 遍 O(n)（第 1 遍算 hash group, 第 2 遍算 duplicate count）
+    /// Count both members when a hash first becomes a duplicate, then one per match.
     /// - Parameters:
     ///   - photos: 输入 photos 数组
     ///   - largeFileThreshold: 大图阈值（默认 5 MB）
@@ -51,42 +49,51 @@ nonisolated struct PhotoStatsSnapshot: Equatable, Sendable {
         var snapshot = PhotoStatsSnapshot()
         // 7 天 cutoff, using Calendar so tests can inject deterministic time.
         let cutoff = calendar.date(byAdding: .day, value: -7, to: now) ?? now
-        // hash group 计数（仅非 trash）— 第 1 遍累加, 第 2 遍算 duplicate photo count
         var hashCounts: [String: Int] = [:]
-
-        // 第 1 遍: 累加非重复计数 + hash counts.
-        for photo in photos {
-            if photo.isInTrash {
-                snapshot.trashedCount += 1
-            } else {
-                snapshot.inLibraryCount += 1
-                switch LibraryMediaKind.candidate(for: photo.fileURL) {
-                case .image: snapshot.imageCount += 1
-                case .video: snapshot.videoCount += 1
-                case .audio: snapshot.audioCount += 1
-                case .document: snapshot.documentCount += 1
-                case .webLink: snapshot.webLinkCount += 1
-                default: break
-                }
-                if albumIDsByPhotoID[photo.id]?.isEmpty ?? (photo.folder == nil) {
-                    snapshot.unfiledCount += 1
-                }
-                if (metadataByPhotoID[photo.id]?.capturedAt ?? photo.importedAt) > cutoff {
-                    snapshot.recent7DaysCount += 1
-                }
-                if photo.fileSize > largeFileThreshold {
-                    snapshot.largeFilesCount += 1
-                }
-                if let hash = photo.fileHash {
-                    hashCounts[hash, default: 0] += 1
-                }
-            }
+        // File classification depends only on the extension for local URLs.
+        // Keep the lookup scoped to this pass, including across pool drains.
+        var kinds: [String: LibraryMediaKind] = [:]
+        func mediaKind(_ url: URL) -> LibraryMediaKind? {
+            guard url.isFileURL else { return LibraryMediaKind.candidate(for: url) }
+            let ext = url.pathExtension.lowercased()
+            if let kind = kinds[ext] { return kind }
+            let kind = LibraryMediaKind.candidate(for: url)
+            kinds[ext] = kind
+            return kind
         }
 
-        // 第 2 遍: 算 duplicate photo count（hash 出现 ≥ 2 次且非 trash）。
-        for photo in photos where !photo.isInTrash {
-            if let hash = photo.fileHash, (hashCounts[hash] ?? 0) > 1 {
-                snapshot.duplicatePhotoCount += 1
+        // Bound transient SwiftData and Foundation objects during large scans.
+        for start in stride(from: 0, to: photos.count, by: 512) {
+            autoreleasepool {
+                for photo in photos[start..<min(start + 512, photos.count)] {
+                    if photo.isInTrash {
+                        snapshot.trashedCount += 1
+                    } else {
+                        snapshot.inLibraryCount += 1
+                        switch mediaKind(photo.fileURL) {
+                        case .image: snapshot.imageCount += 1
+                        case .video: snapshot.videoCount += 1
+                        case .audio: snapshot.audioCount += 1
+                        case .document: snapshot.documentCount += 1
+                        case .webLink: snapshot.webLinkCount += 1
+                        default: break
+                        }
+                        if albumIDsByPhotoID[photo.id]?.isEmpty ?? (photo.folder == nil) {
+                            snapshot.unfiledCount += 1
+                        }
+                        if (metadataByPhotoID[photo.id]?.capturedAt ?? photo.importedAt) > cutoff {
+                            snapshot.recent7DaysCount += 1
+                        }
+                        if photo.fileSize > largeFileThreshold {
+                            snapshot.largeFilesCount += 1
+                        }
+                        if let hash = photo.fileHash {
+                            let count = hashCounts[hash, default: 0] + 1
+                            hashCounts[hash] = count
+                            if count >= 2 { snapshot.duplicatePhotoCount += count == 2 ? 2 : 1 }
+                        }
+                    }
+                }
             }
         }
 

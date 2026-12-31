@@ -15,6 +15,39 @@ extension NativePhotosCollectionGrid.Coordinator {
             }
         }
 
+        var initialTarget: UUID? {
+            selectedIDs.count == 1 ? selectedIDs.first : scrollAnchorID
+        }
+
+        // The first diffable snapshot can precede both the window and the
+        // final document size. Only consume the anchor after layout resolves.
+        func restoreInitialViewport() {
+            let previous = layoutState?.previousViewport
+            layoutState?.previousViewport = nil
+            guard let target = initialTarget, let index = index(for: target) else { return }
+            let path = IndexPath(item: index, section: 0)
+            Task { @MainActor [weak self] in
+                for _ in 0..<12 {
+                    try? await Task.sleep(for: .milliseconds(16))
+                    guard let self, initialTarget == target, orderedIDs.indices.contains(index),
+                          orderedIDs[index] == target, let collectionView else { return }
+                    guard collectionView.window != nil, collectionView.visibleRect.height > 1,
+                          let frame = layout?.layoutAttributesForItem(at: path)?.frame,
+                          collectionView.bounds.height >= frame.maxY else { continue }
+                    if let previous, previous.id == target, previous.bounds.size == collectionView.visibleRect.size,
+                       previous.bounds.contains(frame) {
+                        collectionView.scroll(previous.bounds.origin)
+                        lastScrolledAnchorID = target
+                    } else if !collectionView.visibleRect.contains(frame) {
+                        collectionView.scrollToVisible(frame)
+                        lastScrolledAnchorID = target
+                    }
+                    restoreNativeKeyboardFocusIfNeeded()
+                    return
+                }
+            }
+        }
+
         func synchronizeSelection() {
             guard let collectionView else { return }
             // While the pointer is down the marquee owns the selection. This

@@ -30,6 +30,70 @@ struct ThumbnailRequestPipelineTests {
         #expect(count.withLock { $0 } == 1)
     }
 
+    @Test func recyclingOneCellDoesNotCancelOtherConsumer() async {
+        let count = OSAllocatedUnfairLock(initialState: 0)
+        let release = DispatchSemaphore(value: 0)
+        let pipeline = ThumbnailRequestPipeline { _, _ in
+            count.withLock { $0 += 1 }
+            #expect(release.wait(timeout: .now() + 5) == .success)
+            return Task.isCancelled ? nil : NSImage(size: NSSize(width: 20, height: 20))
+        }
+        let url = URL(fileURLWithPath: "/tmp/shared-\(UUID()).jpg")
+        let cell = Task { await pipeline.image(for: url, maxPixelSize: 512, priority: .visible) }
+        let deadline = ContinuousClock.now + .seconds(2)
+        while count.withLock({ $0 }) == 0 && ContinuousClock.now < deadline {
+            try? await Task.sleep(for: .milliseconds(5))
+        }
+        let other = Task { await pipeline.image(for: url, maxPixelSize: 512, priority: .visible) }
+        try? await Task.sleep(for: .milliseconds(20))
+        other.cancel()
+        release.signal()
+        release.signal()
+        #expect(await other.value == nil)
+        #expect(await cell.value != nil)
+        #expect(count.withLock { $0 } == 1)
+    }
+
+    @Test func cancellingLastConsumerCancelsDetachedDecode() async {
+        let started = OSAllocatedUnfairLock(initialState: false)
+        let cancelled = OSAllocatedUnfairLock(initialState: false)
+        let release = DispatchSemaphore(value: 0)
+        let pipeline = ThumbnailRequestPipeline { _, _ in
+            started.withLock { $0 = true }
+            #expect(release.wait(timeout: .now() + 5) == .success)
+            cancelled.withLock { $0 = Task.isCancelled }
+            return nil
+        }
+        let url = URL(fileURLWithPath: "/tmp/orphan-\(UUID()).jpg")
+        let consumer = Task {
+            await pipeline.image(for: url, maxPixelSize: 512, priority: .visible)
+        }
+        let deadline = ContinuousClock.now + .seconds(2)
+        while !started.withLock({ $0 }) && ContinuousClock.now < deadline {
+            try? await Task.sleep(for: .milliseconds(5))
+        }
+        #expect(started.withLock { $0 })
+        consumer.cancel()
+        release.signal()
+        _ = await consumer.value
+        #expect(cancelled.withLock { $0 })
+    }
+
+    @Test func cachedWarmupMissSkipsOriginalWithoutBlockingVisibleDecode() async {
+        let decodes = OSAllocatedUnfairLock(initialState: 0)
+        let pipeline = ThumbnailRequestPipeline(decode: { _, _ in
+            decodes.withLock { $0 += 1 }
+            return NSImage(size: NSSize(width: 8, height: 8))
+        })
+        let url = URL(fileURLWithPath: "/tmp/missing-\(UUID()).jpg")
+        let miss = await pipeline.image(for: url, maxPixelSize: 512, priority: .cachedWarmup)
+        #expect(miss == nil)
+        #expect(decodes.withLock { $0 } == 0)
+        let visible = await pipeline.image(for: url, maxPixelSize: 512, priority: .visible)
+        #expect(visible != nil)
+        #expect(decodes.withLock { $0 } == 1)
+    }
+
     @Test func diskCacheHitAvoidsSourceDecode() async {
         let decodeCount = OSAllocatedUnfairLock(initialState: 0)
         let diskReadCount = OSAllocatedUnfairLock(initialState: 0)
@@ -240,6 +304,39 @@ struct ThumbnailRequestPipelineTests {
         let decodedOrder = order.withLock { $0 }
         #expect(decodedOrder.first == blockerURL.lastPathComponent)
         #expect(decodedOrder.dropFirst().first == visibleURL.lastPathComponent)
+    }
+
+    @Test func defaultPipelineReservesTwoSlotsForVisibleWork() async {
+        let started = OSAllocatedUnfairLock(initialState: [URL]())
+        let release = DispatchSemaphore(value: 0)
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        let pipeline = ThumbnailRequestPipeline(decode: { url, _ in
+            started.withLock { $0.append(url) }
+            #expect(release.wait(timeout: .now() + 5) == .success)
+            return nil
+        })
+        func request(_ name: String, _ priority: ThumbnailRequestPriority) -> Task<NSImage?, Never> {
+            Task {
+                await pipeline.image(for: root.appendingPathComponent(name), maxPixelSize: 512,
+                                     priority: priority, usesDiskCache: false)
+            }
+        }
+        func waitForCount(_ count: Int) async {
+            let deadline = ContinuousClock.now + .seconds(2)
+            while started.withLock({ $0.count }) < count && ContinuousClock.now < deadline {
+                try? await Task.sleep(for: .milliseconds(5))
+            }
+            #expect(started.withLock { $0.count } == count)
+        }
+        var tasks = (0..<5).map { request("speculative-\($0)", .prefetch) }
+        await waitForCount(2)
+        tasks.append(request("visible-a", .visible))
+        tasks.append(request("visible-b", .visible))
+        await waitForCount(4)
+        let names = started.withLock { $0.map(\.lastPathComponent) }
+        #expect(Set(names.suffix(2)) == Set(["visible-a", "visible-b"]))
+        for _ in tasks { release.signal() }
+        for task in tasks { _ = await task.value }
     }
 
     @Test func speculativeDecodesLeaveCapacityForANewlyVisiblePhoto() async {

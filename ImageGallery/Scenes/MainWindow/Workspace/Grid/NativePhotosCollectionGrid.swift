@@ -83,7 +83,17 @@ struct NativePhotosCollectionGrid: NSViewRepresentable {
 
         context.coordinator.install(on: collectionView, layout: layout)
         context.coordinator.update(from: self)
+        context.coordinator.layoutState = layoutState
+        context.coordinator.restoreInitialViewport()
         return scrollView
+    }
+
+    static func dismantleNSView(_ scrollView: NSScrollView, coordinator: Coordinator) {
+        coordinator.cancelAllPrefetches()
+        coordinator.initialViewportTask?.cancel()
+        coordinator.pageTransitionTask?.cancel()
+        guard let layoutState = coordinator.layoutState, layoutState.gridView === coordinator.collectionView else { return }
+        layoutState.previousViewport = coordinator.initialTarget.map { ($0, scrollView.contentView.bounds) }
     }
 
     func updateNSView(_ scrollView: NSScrollView, context: Context) {
@@ -102,6 +112,7 @@ struct NativePhotosCollectionGrid: NSViewRepresentable {
             case library
         }
 
+        weak var layoutState: NativePhotoGridLayoutState?
         weak var collectionView: NSCollectionView?
         weak var layout: NativePhotoGridFlowLayout?
         var dataSource: NSCollectionViewDiffableDataSource<Section, UUID>?
@@ -133,21 +144,21 @@ struct NativePhotosCollectionGrid: NSViewRepresentable {
         var onDrop: (([NSItemProvider]) -> Bool)?
         var isDropTargeted: Binding<Bool>?
         var prefetchTasks: [UUID: Task<Void, Never>] = [:]
-        var prefetchPixelSizes: [UUID: CGFloat] = [:]
+        var directionalPrefetch: [Int]?
         /// AppKit may request a very large prefetch batch on a fast fling.
         /// Keep speculative decode work bounded so memory and disk pressure do
         /// not grow with the size of the library.
-        let maximumPrefetchTasks = 24
+        let maximumPrefetchTasks = NativeGridPrefetchPolicy.limit
         weak var observedClipView: NSClipView?
         var lastScrollOriginY: CGFloat?
         var pageTransitionTask: Task<Void, Never>?
-        var viewerWarmupTask: Task<Void, Never>?
+        var initialViewportTask: Task<Void, Never>?
         var pendingTransitionRevision: UInt?
 
         deinit {
             prefetchTasks.values.forEach { $0.cancel() }
             pageTransitionTask?.cancel()
-            viewerWarmupTask?.cancel()
+            initialViewportTask?.cancel()
             if let observedClipView {
                 NotificationCenter.default.removeObserver(
                     self,
@@ -211,7 +222,16 @@ struct NativePhotosCollectionGrid: NSViewRepresentable {
         }
 
         func update(from view: NativePhotosCollectionGrid) {
+            let work = PerformanceMetricsRecorder.shared.beginGridWork()
+            defer { PerformanceMetricsRecorder.shared.endInterval(work, name: "GridUpdate") }
             let selection = view.$selection
+            if let native = collectionView as? NativePhotoCollectionView {
+                native.onOpenSelection = { [photos = view.photos, open = view.onDoubleTap] in
+                    guard let photo = selection.wrappedValue.activationTarget(in: photos) else { return false }
+                    open(photo)
+                    return true
+                }
+            }
             onSelectionChange = { selection.wrappedValue = $0 }
             onKeyboardFocusChange = view.onKeyboardFocusChange
             onScrollAnchorChange = view.onScrollAnchorChange
@@ -227,19 +247,16 @@ struct NativePhotosCollectionGrid: NSViewRepresentable {
             keyboardFocusedID = view.keyboardFocusedPhotoID
             scrollAnchorID = view.scrollAnchorPhotoID.flatMap(UUID.init(uuidString:))
 
+            guard acceptPageUpdate(revision: view.visiblePhotosRevision) else { return }
             let photosChanged = mappedVisiblePhotosRevision != view.visiblePhotosRevision
             if photosChanged {
-                // A metadata/relation revision may recompute visibility yet
-                // leave the ordered result untouched. At 50k, avoid building
-                // three identity maps merely to rediscover that the AppKit
-                // collection already owns this exact page.
-                let incomingIDs = view.photos.map(\.id)
-                if incomingIDs == orderedIDs {
+                if alreadyDisplays(view.photos) {
                     mappedVisiblePhotosRevision = view.visiblePhotosRevision
                 } else {
                     let mapSignpost = PerformanceSignposts.beginGridDataMapBuild()
                     let dataMap = NativePhotoGridDataMap(photos: view.photos)
                     PerformanceSignposts.endGridDataMapBuild(mapSignpost)
+                    PerformanceMetricsRecorder.shared.sampleGridMemory("mapDone")
 
                     // A sidebar switch used to apply the new snapshot first. The
                     // collection then reused visible cells, briefly showing their
@@ -270,8 +287,6 @@ struct NativePhotosCollectionGrid: NSViewRepresentable {
                     }
 
                     cancelAllPrefetches()
-                    pageTransitionTask?.cancel()
-                    pendingTransitionRevision = nil
                     install(dataMap: dataMap, revision: view.visiblePhotosRevision)
                 }
             }
@@ -353,25 +368,6 @@ struct NativePhotosCollectionGrid: NSViewRepresentable {
                       let photo = photosByID[photoID] else { continue }
                 item.apply(photo: photo, configuration: itemConfiguration(for: photo))
                 item.setKeyboardFocused(photoID == keyboardFocusedID)
-            }
-            scheduleViewerWarmup()
-        }
-        func scheduleViewerWarmup() {
-            viewerWarmupTask?.cancel()
-            viewerWarmupTask = Task { @MainActor [weak self] in
-                try? await Task.sleep(nanoseconds: 400_000_000)
-                guard !Task.isCancelled, let self, let collectionView = self.collectionView else { return }
-                let urls = collectionView.visibleItems().compactMap { item -> URL? in
-                    guard let item = item as? NativePhotoCollectionItem,
-                          let id = item.representedPhotoID else { return nil }
-                    return self.photosByID[id]?.fileURL
-                }
-                await ImageLoader.prefetchThumbnails(
-                    urls: Array(urls.prefix(8)),
-                    maxPixelSize: PhotoViewerImageRequest.maxPixelSize,
-                    priority: .warmup,
-                    maximumConcurrentRequests: 1
-                )
             }
         }
         @objc func accessibilityDisplayPreferencesDidChange() {

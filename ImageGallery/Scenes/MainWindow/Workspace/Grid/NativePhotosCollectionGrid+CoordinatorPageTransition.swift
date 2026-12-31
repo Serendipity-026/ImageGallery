@@ -2,6 +2,25 @@ import AppKit
 import SwiftUI
 
 extension NativePhotosCollectionGrid.Coordinator {
+        // SwiftUI can update the same destination many times during warmup.
+        // Cancel a superseded page even when the user returned to the installed one.
+        func acceptPageUpdate(revision: UInt) -> Bool {
+            guard let pendingTransitionRevision else { return true }
+            guard pendingTransitionRevision != revision else { return false }
+            self.pendingTransitionRevision = nil
+            pageTransitionTask?.cancel()
+            pageTransitionTask = nil
+            return true
+        }
+
+        func alreadyDisplays(_ photos: [Photo]) -> Bool {
+            // Compare live instances without faulting SwiftData properties or
+            // allocating another full ID array. A replacement can reuse an ID.
+            photos.count == orderedIDs.count && orderedIDs.elementsEqual(photos) { id, photo in
+                photosByID[id] === photo
+            }
+        }
+
         func shouldStagePageTransition(
             to incomingIDs: [UUID],
             dataSource: NSCollectionViewDiffableDataSource<Section, UUID>?
@@ -24,13 +43,19 @@ extension NativePhotosCollectionGrid.Coordinator {
             let maxPixelSize = ThumbnailRenderConfiguration.cachePixelSize(
                 quality: presentation.thumbnailCacheQuality
             )
-            // A first viewport covers the common initial page without turning a
-            // navigation action into a long all-page decode.
-            let firstViewportURLs = dataMap.orderedIDs.prefix(
-                NativePhotoGridPageTransitionPolicy.firstViewportPhotoLimit
-            ).compactMap {
-                dataMap.photosByID[$0]?.fileURL
+            let visible = collectionView.flatMap { layout?.visibleRange(in: $0.visibleRect) }
+            let primary = NativePhotoGridPageTransitionPolicy.transitionIDs(
+                in: dataMap.orderedIDs, target: initialTarget, visible: visible,
+                columns: layout?.resolvedColumnCount ?? 0, pixelSize: maxPixelSize
+            )
+            let surrounding = NativePhotoGridPageTransitionPolicy.cachedSurroundingIDs(
+                in: dataMap.orderedIDs, primary: primary, visibleCount: visible?.count ?? 0, pixelSize: maxPixelSize
+            )
+            func availableURL(_ id: UUID) -> URL? {
+                presentation.unavailablePhotoIDs.contains(id) ? nil : dataMap.photosByID[id]?.fileURL
             }
+            let firstViewportURLs = primary.compactMap(availableURL)
+            let cachedURLs = surrounding.compactMap(availableURL)
             pageTransitionTask = Task(priority: .userInitiated) { [weak self] in
                 await withTaskGroup(of: Void.self) { group in
                     group.addTask {
@@ -38,7 +63,13 @@ extension NativePhotosCollectionGrid.Coordinator {
                             urls: firstViewportURLs,
                             maxPixelSize: maxPixelSize,
                             priority: .visible,
-                            maximumConcurrentRequests: 4
+                            maximumConcurrentRequests: 4, includeCachedDocuments: true
+                        )
+                        guard !Task.isCancelled else { return }
+                        await ImageLoader.prefetchThumbnails(
+                            urls: cachedURLs, maxPixelSize: maxPixelSize,
+                            priority: .cachedWarmup, maximumConcurrentRequests: 2,
+                            includeCachedDocuments: true
                         )
                     }
                     group.addTask {
@@ -86,6 +117,8 @@ extension NativePhotosCollectionGrid.Coordinator {
         ) {
             // A new result set can have the same count with different items.
             (collectionView?.enclosingScrollView as? NativePhotoGridScrollView)?.clearPanelAnchor()
+            let recorder = PerformanceMetricsRecorder.shared
+            recorder.sampleGridMemory("snapshotStart")
             let buildSignpost = PerformanceSignposts.beginGridSnapshotBuild()
             var snapshot = NSDiffableDataSourceSnapshot<Section, UUID>()
             snapshot.appendSections([.library])
@@ -93,11 +126,33 @@ extension NativePhotosCollectionGrid.Coordinator {
             PerformanceSignposts.endGridSnapshotBuild(buildSignpost)
 
             let isInitialSnapshot = dataSource.snapshot().numberOfItems == 0
+            if isInitialSnapshot, !orderedIDs.isEmpty {
+                // Start the exact grid tier before AppKit creates cells. Do not
+                // wait for a main-actor turn, or delay applying the snapshot.
+                let urls = NativePhotoGridPageTransitionPolicy.viewportIDs(
+                    in: orderedIDs, target: initialTarget
+                ).compactMap { id in
+                    presentation.unavailablePhotoIDs.contains(id) ? nil : photosByID[id]?.fileURL
+                }
+                let size = ThumbnailRenderConfiguration.cachePixelSize(quality: presentation.thumbnailCacheQuality)
+                initialViewportTask?.cancel()
+                initialViewportTask = Task.detached(priority: .userInitiated) {
+                    await ImageLoader.prefetchThumbnails(
+                        urls: urls, maxPixelSize: size, priority: .visible, maximumConcurrentRequests: 2
+                    )
+                }
+            }
             let applySignpost = isInitialSnapshot
                 ? PerformanceSignposts.beginGridInitialSnapshotApply()
                 : PerformanceSignposts.beginGridSnapshotApply()
+            recorder.sampleGridMemory("snapshotBuilt")
             dataSource.apply(snapshot, animatingDifferences: false)
+            recorder.sampleGridMemory("snapshotApplied")
             if isInitialSnapshot {
+                if !orderedIDs.isEmpty {
+                    PerformanceMetricsRecorder.shared.startupMilestone("StartupToGridApply")
+                    (collectionView?.enclosingScrollView as? NativePhotoGridScrollView)?.measureScrollingIfRequested()
+                }
                 PerformanceSignposts.endGridInitialSnapshotApply(applySignpost)
             } else {
                 PerformanceSignposts.endGridSnapshotApply(applySignpost)

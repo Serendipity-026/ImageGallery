@@ -6,11 +6,40 @@ import Testing
 struct LargeLibraryFixtureTests {
     @Test("only source-of-truth profile sizes are accepted")
     func supportedSizes() throws {
+        #expect(try LargeLibraryFixtureConfiguration(photoCount: 100).photoCount == 100)
+        #expect(try LargeLibraryFixtureConfiguration(photoCount: 1_000).photoCount == 1_000)
         #expect(try LargeLibraryFixtureConfiguration(photoCount: 10_000).photoCount == 10_000)
         #expect(try LargeLibraryFixtureConfiguration(photoCount: 50_000).photoCount == 50_000)
         #expect(throws: LargeLibraryFixtureError.self) {
-            try LargeLibraryFixtureConfiguration(photoCount: 1_000)
+            try LargeLibraryFixtureConfiguration(photoCount: 1_001)
         }
+    }
+
+    @Test func activeStartupProfileHasNoExpiredRows() throws {
+        let normal = try LargeLibraryFixtureConfiguration(photoCount: 100, includesExpiredTrash: false)
+        let expired = try LargeLibraryFixtureConfiguration(photoCount: 100)
+        #expect(normal.profileID != expired.profileID)
+        #expect(LargeLibraryFixtureSpecification.logicalDigest(configuration: normal) !=
+                LargeLibraryFixtureSpecification.logicalDigest(configuration: expired))
+        for i in 0..<normal.photoCount {
+            #expect(LargeLibraryFixtureSpecification.photo(at: i, configuration: normal).trashedAt == nil)
+        }
+    }
+
+    @Test func mixedProfileInterleavesAllViewerKindsWithoutChangingJPEGProfile() throws {
+        let mixed = try LargeLibraryFixtureConfiguration(photoCount: 100, includesExpiredTrash: false, mixedMedia: true)
+        let photos = try LargeLibraryFixtureConfiguration(photoCount: 100, includesExpiredTrash: false)
+        #expect(mixed.profileID != photos.profileID)
+        #expect(LargeLibraryFixtureSpecification.logicalDigest(configuration: mixed) !=
+                LargeLibraryFixtureSpecification.logicalDigest(configuration: photos))
+        let extensions = (0..<100).map { index in
+            let spec = LargeLibraryFixtureSpecification.photo(at: index, configuration: mixed)
+            return URL(fileURLWithPath: spec.filename).pathExtension
+        }
+        #expect(Array(extensions.prefix(5)) == ["jpg", "mp4", "mp3", "pdf", "md"])
+        #expect(Dictionary(grouping: extensions, by: { $0 }).mapValues { $0.count } ==
+                ["jpg": 20, "mp4": 20, "mp3": 10, "m4a": 10, "pdf": 20, "md": 20])
+        #expect(LargeLibraryFixtureSpecification.photo(at: 1, configuration: photos).filename == "phase7-00001.jpg")
     }
 
     @Test("same seed produces identical logical metadata")

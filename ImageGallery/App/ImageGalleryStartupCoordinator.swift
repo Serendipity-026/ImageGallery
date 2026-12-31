@@ -16,6 +16,7 @@ enum ImageGalleryStartupCoordinator {
 
     static func prepare() -> ImageGalleryStartupState {
         AppRuntimeEnvironment.resetUnitTestUserDefaults()
+        PerformanceMetricsRecorder.shared.beginStartup()
         guard !rejectsInvalidTestIsolation(
             testRequested: AppRuntimeEnvironment.isUITestLaunchRequested(),
             reviewRequested: AppRuntimeEnvironment.isIsolatedReviewLaunchRequested(),
@@ -43,7 +44,8 @@ enum ImageGalleryStartupCoordinator {
         }
         logRestoreReport(restoreReport)
         let settings = makeSettings(defaults: defaults)
-        StartupMaintenanceService.runMigrations(in: container)
+        autoreleasepool { StartupMaintenanceService.runMigrations(in: container) }
+        PerformanceMetricsRecorder.shared.startupMilestone("StartupThroughMigrations")
 
         if let request = AppRuntimeEnvironment.performanceFixtureRequest() {
             PerformanceFixtureLaunchHandler.runAndExit(

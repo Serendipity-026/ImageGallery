@@ -56,38 +56,23 @@ extension ContentViewModel {
 
     private func refreshExternalFileAvailability() async {
         guard let modelContext else { return }
+        PerformanceMetricsRecorder.shared.startupMilestone("StartupToAvailabilityStart")
         let container = modelContext.container
-        let scanTask = Task.detached(priority: .utility) { () -> ExternalFileAvailabilitySnapshot? in
-            let scanContext = ModelContext(container)
-            var descriptor = FetchDescriptor<Photo>()
-            descriptor.propertiesToFetch = [\Photo.id, \Photo.fileURL]
-            let fetchSignpost = PerformanceSignposts.beginExternalFileAvailabilityFetch()
-            let records: [(id: UUID, url: URL)]
-            do {
-                records = try scanContext.fetch(descriptor).map { ($0.id, $0.fileURL) }
-            } catch {
-                PerformanceSignposts.endExternalFileAvailabilityFetch(fetchSignpost)
-                Logger.swiftData.error(
-                    "无法扫描外部文件变更: \(error.localizedDescription, privacy: .private)"
-                )
-                return nil
+        let previous = unavailablePhotoIDs
+        let snapshot: ExternalFileAvailabilitySnapshot
+        do {
+            snapshot = try await LibraryFileScan.shared.read {
+                try ExternalFileAvailabilitySnapshot.scan(container: container, previous: previous)
             }
-            PerformanceSignposts.endExternalFileAvailabilityFetch(fetchSignpost)
-
-            let scanSignpost = PerformanceSignposts.beginExternalFileAvailabilityScan()
-            let results = PhotoFileAvailabilityScanner.scan(records)
-            PerformanceSignposts.endExternalFileAvailabilityScan(scanSignpost)
-            return ExternalFileAvailabilitySnapshot(
-                urlsByPhotoID: Dictionary(uniqueKeysWithValues: records.map { ($0.id, $0.url) }),
-                results: results
-            )
+        } catch is CancellationError {
+            return
+        } catch {
+            Logger.swiftData.error("无法扫描外部文件变更: \(error.localizedDescription, privacy: .private)")
+            return
         }
-        guard let snapshot = await scanTask.value else { return }
         guard !Task.isCancelled else { return }
-
-        let unavailable = Set(snapshot.results.compactMap { result in
-            result.state == .unavailable ? result.photoID : nil
-        })
+        PerformanceMetricsRecorder.shared.startupMilestone("StartupToAvailabilityEnd")
+        let unavailable = snapshot.unavailable
         let newlyUnavailable = unavailable.subtracting(unavailablePhotoIDs)
         let restored = unavailablePhotoIDs.subtracting(unavailable)
         unavailablePhotoIDs = unavailable
@@ -114,7 +99,58 @@ extension ContentViewModel {
 
 }
 
-private struct ExternalFileAvailabilitySnapshot: Sendable {
-    let urlsByPhotoID: [UUID: URL]
-    let results: [PhotoFileAvailability]
+nonisolated struct ExternalFileAvailabilitySnapshot: Sendable {
+    private(set) var urlsByPhotoID: [UUID: URL] = [:]
+    private(set) var unavailable: Set<UUID> = []
+
+    static func scan(container: ModelContainer, previous: Set<UUID>) throws -> Self {
+        try Task.checkCancellation()
+        let batchSize = 512
+        var snapshot = Self()
+        let recorder = PerformanceMetricsRecorder.shared
+        // Freeze membership once. Offset pagination can skip records when an
+        // import or deletion commits between pages. Keep only persistent IDs
+        // across batches, never a context retaining every fault in the store.
+        let identifiers = try autoreleasepool {
+            let fetch = PerformanceSignposts.beginExternalFileAvailabilityFetch()
+            defer { PerformanceSignposts.endExternalFileAvailabilityFetch(fetch) }
+            return try ModelContext(container).fetchIdentifiers(FetchDescriptor<Photo>())
+        }
+        recorder.startupMilestone("AvailabilityIdentifiers")
+        var scanned = 0
+        for start in stride(from: 0, to: identifiers.count, by: batchSize) {
+            try Task.checkCancellation()
+            let files = try autoreleasepool {
+                let fetch = PerformanceSignposts.beginExternalFileAvailabilityFetch()
+                defer { PerformanceSignposts.endExternalFileAvailabilityFetch(fetch) }
+                let ids = Array(identifiers[start..<min(start + batchSize, identifiers.count)])
+                var descriptor = FetchDescriptor<Photo>(
+                    predicate: #Predicate { ids.contains($0.persistentModelID) }
+                )
+                descriptor.propertiesToFetch = [\Photo.id, \Photo.fileURL]
+                let context = ModelContext(container)
+                return try context.fetch(descriptor).map { (id: $0.id, url: $0.fileURL) }
+            }
+            try Task.checkCancellation()
+            if start == 0 { recorder.startupMilestone("AvailabilityFirstBatch") }
+            guard !files.isEmpty else { continue }
+            scanned += files.count
+            let scan = PerformanceSignposts.beginExternalFileAvailabilityScan()
+            autoreleasepool { snapshot.append(files, previous: previous) }
+            PerformanceSignposts.endExternalFileAvailabilityScan(scan)
+        }
+        recorder.recordEvent("AvailabilityRows", count: scanned)
+        recorder.startupMilestone("AvailabilityWorkerDone")
+        return snapshot
+    }
+
+    // Only changes need URLs for cache invalidation. Do not retain all
+    // successful paths or send a full array back to the main actor.
+    mutating func append(_ files: [(id: UUID, url: URL)], previous: Set<UUID>) {
+        for (file, result) in zip(files, PhotoFileAvailabilityScanner.scan(files)) {
+            let missing = result.state == .unavailable
+            if missing { unavailable.insert(file.id) }
+            if missing != previous.contains(file.id) { urlsByPhotoID[file.id] = file.url }
+        }
+    }
 }

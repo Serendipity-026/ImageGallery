@@ -7,10 +7,10 @@ nonisolated enum BrowsingAnchorRestorationPolicy {
         storedAnchor: String?,
         legacyAnchor: String?,
         hasStoredContexts: Bool,
-        visiblePhotoIDs: Set<String>
+        isVisible: (UUID) -> Bool
     ) -> String? {
         let candidate = storedAnchor ?? (hasStoredContexts ? nil : legacyAnchor)
-        guard let candidate, visiblePhotoIDs.contains(candidate) else { return nil }
-        return candidate
+        guard let candidate, let id = UUID(uuidString: candidate), isVisible(id) else { return nil }
+        return id.uuidString
     }
 }

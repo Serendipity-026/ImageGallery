@@ -64,8 +64,9 @@ struct NativePhotoGridDataMap {
         var photosByID: [UUID: Photo] = [:]
         photosByID.reserveCapacity(photos.count)
         for photo in photos {
-            orderedIDs.append(photo.id)
-            photosByID[photo.id] = photo
+            let id = photo.id
+            orderedIDs.append(id)
+            photosByID[id] = photo
         }
         self.orderedIDs = orderedIDs
         self.photosByID = photosByID

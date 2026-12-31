@@ -13,6 +13,28 @@ import AppKit
 @testable import ImageGallery
 
 struct ImageLoaderTests {
+    @Test func speculativeImageDecodingSkipsOtherViewerKinds() {
+        for ext in ["PDF", "md", "markdown", "docx", "mp4", "m4a", "webloc"] {
+            #expect(!ImageLoader.shouldPrefetchImage(URL(fileURLWithPath: "/sample." + ext)))
+        }
+        for ext in ["png", "jpeg", "heic", "unknownFormat"] {
+            #expect(ImageLoader.shouldPrefetchImage(URL(fileURLWithPath: "/sample." + ext)))
+        }
+    }
+
+    @Test func gridOnlyWarmsPersistedDocumentCovers() {
+        for ext in ["pdf", "MD", "docx"] {
+            let url = URL(fileURLWithPath: "/sample." + ext)
+            #expect(ImageLoader.gridPrefetchPriority(for: url, priority: .visible) == .cachedWarmup)
+        }
+        for ext in ["mp4", "mp3", "webloc"] {
+            let url = URL(fileURLWithPath: "/sample." + ext)
+            #expect(ImageLoader.gridPrefetchPriority(for: url, priority: .prefetch) == nil)
+        }
+        let photo = URL(fileURLWithPath: "/sample.jpg")
+        #expect(ImageLoader.gridPrefetchPriority(for: photo, priority: .visible) == .visible)
+    }
+
     @Test func sufficientPreviewUsesSmallestQualifyingRendition() {
         let cache = ThumbnailCache(observesMemoryPressure: false)
         let url = URL(fileURLWithPath: "/tmp/preview-\(UUID()).jpg")

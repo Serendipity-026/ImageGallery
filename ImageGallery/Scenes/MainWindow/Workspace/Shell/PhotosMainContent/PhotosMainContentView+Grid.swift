@@ -32,7 +32,7 @@ extension PhotosMainContentView {
                     scrollAnchorPhotoID: model.grid.scrollAnchorPhotoID,
                     onScrollAnchorChange: { id in
                         guard let id else { return }
-                        model.grid.scrollAnchorPhotoID = id.uuidString
+                        model.grid.recordGridScroll(id)
                     },
                     onKeyboardFocusChange: { model.grid.keyboardFocusedPhotoID = $0 },
                     isDropTargeted: $isDropTargeted,
@@ -74,7 +74,7 @@ extension PhotosMainContentView {
             ),
             batchScope: selected.count > 1 ? BatchRatingScope(
                 count: selected.count,
-                rating: selected.allSatisfy { $0.rating == selected[0].rating } ? selected[0].rating : nil
+                rating: BatchRatingScope.commonRating(selected)
             ) : nil,
             prepareSelection: { photo in
                 guard !model.grid.selection.selectedIDs.contains(photo.id) else { return }
@@ -89,8 +89,7 @@ extension PhotosMainContentView {
             },
             renamePhoto: { requestRename($0) },
             commonSelectionRating: {
-                let ratings = Set(model.grid.selectedPhotosInVisible.map(\.rating))
-                return ratings.count == 1 ? ratings.first : nil
+                BatchRatingScope.commonRating(model.grid.selectedPhotosInVisible)
             },
             commonSelectionColorLabel: {
                 PhotoSelectionColorLabel.from(model.grid.selectedPhotosInVisible.map(\.colorLabel))

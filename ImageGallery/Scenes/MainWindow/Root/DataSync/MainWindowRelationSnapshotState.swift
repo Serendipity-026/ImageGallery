@@ -23,27 +23,23 @@ final class MainWindowRelationSnapshotState {
         let token = UUID()
         refreshToken = token
         let container = modelContext.container
-        let snapshot = await Task.detached(priority: .utility) { () -> MainWindowRelationSnapshot? in
-            let context = ModelContext(container)
-            do {
-                let metadata = try context.fetch(FetchDescriptor<PhotoMetadata>())
-                    .map(PhotoMetadataSnapshot.init(metadata:))
-                let memberships = try context.fetch(FetchDescriptor<PhotoAlbumMembership>(
-                    sortBy: [SortDescriptor(\PhotoAlbumMembership.createdAt)]
-                ))
-                .map(PhotoAlbumMembershipSnapshot.init(membership:))
-                return MainWindowRelationSnapshot(metadata: metadata, memberships: memberships)
-            } catch {
-                // Retaining the last complete pair keeps the visible library
-                // coherent, but this must remain diagnosable rather than
-                // looking like an ordinary no-change refresh.
-                Logger.swiftData.error(
-                    "Main-window relation snapshot refresh failed; retaining prior snapshot: \(error.localizedDescription, privacy: .private)"
-                )
-                return nil
+        let snapshot: MainWindowRelationSnapshot
+        do {
+            // Share the serial reader with availability scans. Cancellation of
+            // the SwiftUI task also stops a superseded read between records.
+            snapshot = try await LibraryFileScan.shared.read {
+                try MainWindowRelationSnapshot.read(in: container)
             }
-        }.value
-        guard refreshToken == token, let snapshot else { return }
+        } catch is CancellationError {
+            return
+        } catch {
+            // Publish neither half if a read fails.
+            Logger.swiftData.error(
+                "Main-window relation snapshot refresh failed; retaining prior snapshot: \(error.localizedDescription, privacy: .private)"
+            )
+            return
+        }
+        guard !Task.isCancelled, refreshToken == token else { return }
         metadata = snapshot.metadata
         memberships = snapshot.memberships
     }
@@ -52,4 +48,32 @@ final class MainWindowRelationSnapshotState {
 private nonisolated struct MainWindowRelationSnapshot: Sendable {
     let metadata: [PhotoMetadataSnapshot]
     let memberships: [PhotoAlbumMembershipSnapshot]
+
+    static func read(in container: ModelContainer) throws -> Self {
+        try Task.checkCancellation()
+        PerformanceMetricsRecorder.shared.startupMilestone("StartupToRelationsStart")
+        let context = ModelContext(container)
+        var metadata = [PhotoMetadataSnapshot]()
+        var memberships = [PhotoAlbumMembershipSnapshot]()
+        try autoreleasepool {
+            let descriptor = FetchDescriptor<PhotoMetadata>()
+            metadata.reserveCapacity(try context.fetchCount(descriptor))
+            try context.enumerate(descriptor, batchSize: 512) { record in
+                try Task.checkCancellation()
+                metadata.append(PhotoMetadataSnapshot(metadata: record))
+            }
+        }
+        try autoreleasepool {
+            let descriptor = FetchDescriptor<PhotoAlbumMembership>(
+                sortBy: [SortDescriptor(\PhotoAlbumMembership.createdAt)]
+            )
+            memberships.reserveCapacity(try context.fetchCount(descriptor))
+            try context.enumerate(descriptor, batchSize: 512) { record in
+                try Task.checkCancellation()
+                memberships.append(PhotoAlbumMembershipSnapshot(membership: record))
+            }
+        }
+        PerformanceMetricsRecorder.shared.startupMilestone("StartupToRelationsEnd")
+        return Self(metadata: metadata, memberships: memberships)
+    }
 }

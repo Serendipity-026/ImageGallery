@@ -59,6 +59,69 @@ struct ThumbnailPixelTiersTests {
         #expect(cache.metrics.misses == 1)
     }
 
+    @Test func diskBitmapRoundTripPreservesPixelsAndAlpha() throws {
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: root) }
+        let cache = DiskThumbnailCache(rootDirectory: root)
+        let source = root.appendingPathComponent("alpha.png")
+        try Data("fixture".utf8).write(to: source)
+        let image = Self.makeImage()
+        let bitmap = try #require(image.representations.first as? NSBitmapImageRep)
+        memset(try #require(bitmap.bitmapData), 0, 4)
+        #expect(bitmap.colorAt(x: 0, y: 0)?.alphaComponent == 0)
+        cache.store(image, for: source, maxPixelSize: ThumbnailPixelTiers.medium)
+        let loaded = try #require(cache.image(for: source, maxPixelSize: ThumbnailPixelTiers.medium))
+        let pixels = try #require(loaded.representations.first as? NSBitmapImageRep)
+        #expect(pixels.pixelsWide == 32 && pixels.pixelsHigh == 24)
+        #expect(pixels.colorAt(x: 0, y: 0)?.alphaComponent == 0)
+        #expect(pixels.colorAt(x: 1, y: 1)?.alphaComponent == 1)
+    }
+
+    @Test func delayedCoverNeverWinsOverAtomicReplacement() throws {
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: root) }
+        try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
+        let cache = DiskThumbnailCache(rootDirectory: root.appendingPathComponent("cache"))
+        for ext in ["mp4", "pdf", "md"] {
+            let file = root.appendingPathComponent("sample." + ext)
+            try Data([1]).write(to: file)
+            let revision = try #require(LocalFileRevision(file))
+            let tier = ThumbnailPixelTiers.medium
+            cache.store(Self.makeImage(), for: file, maxPixelSize: tier, expected: revision)
+            #expect(cache.image(for: file, maxPixelSize: tier) != nil)
+            try Data([2]).write(to: file, options: .atomic)
+            try FileManager.default.setAttributes([.modificationDate: revision.modified], ofItemAtPath: file.path)
+            #expect(cache.image(for: file, maxPixelSize: tier) == nil)
+            cache.store(Self.makeImage(), for: file, maxPixelSize: tier, expected: revision)
+            #expect(cache.image(for: file, maxPixelSize: tier) == nil)
+        }
+        #expect(cache.metrics.writes == 3)
+    }
+
+    @MainActor
+    @Test func diskVideoHitRestoresDurationAndRespectsTheRequestedTier() async throws {
+        let file = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString + ".mp4")
+        try FileManager.default.copyItem(at: #require(TestPaths.viewerRecording), to: file)
+        defer {
+            ThumbnailCache.shared.invalidate(url: file)
+            try? FileManager.default.removeItem(at: file)
+        }
+        let tier = ThumbnailPixelTiers.medium
+        let image = Self.makeImage()
+        let bitmap = try #require(image.cgImage(forProposedRect: nil, context: nil, hints: nil))
+        let disk = DiskThumbnailCache.shared
+        disk.storeCover(bitmap, for: file, tier: tier, revision: LocalFileRevision(file))
+        for _ in 0..<100 {
+            if disk.image(for: file, maxPixelSize: tier) != nil { break }
+            try await Task.sleep(for: .milliseconds(20))
+        }
+        let result = await VideoThumbnailGenerator.image(at: file, maxPixelSize: tier)
+        let restored = try #require(result)
+        #expect(restored.size.width == 32)
+        #expect((VideoThumbnailGenerator.duration(of: restored) ?? 0) > 0)
+        #expect(disk.image(for: file, maxPixelSize: ThumbnailPixelTiers.large) == nil)
+    }
+
     private static func makeImage() -> NSImage {
         let representation = NSBitmapImageRep(
             bitmapDataPlanes: nil,

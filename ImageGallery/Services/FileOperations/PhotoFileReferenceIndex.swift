@@ -21,3 +21,16 @@ enum PhotoFileReferenceIndex {
             .appendingPathComponent(resolved.lastPathComponent).path
     }
 }
+
+/// Serialize full-library background reads so startup maintenance and file
+/// monitoring don't materialize separate SwiftData scans at the same time.
+/// Only value snapshots leave the actor. No staging or save runs here.
+actor LibraryFileScan {
+    static let shared = LibraryFileScan()
+
+    func read<Value: Sendable>(
+        _ work: @Sendable () throws -> Value
+    ) rethrows -> Value {
+        try autoreleasepool(invoking: work)
+    }
+}

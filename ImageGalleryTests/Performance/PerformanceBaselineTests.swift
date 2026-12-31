@@ -72,12 +72,13 @@ final class PerformanceBaselineTests: XCTestCase {
     }
 
     func testThumbnailMemoryCacheLookupBaseline() {
-        let cache = ThumbnailCache.shared
-        cache.clearAll()
         let image = NSImage(size: NSSize(width: 32, height: 32))
         let urls = (0..<2_000).map { index in
             URL(fileURLWithPath: "/tmp/performance-thumbnail-\(index).jpg")
         }
+        // Measure 2,000 resident lookups in isolation. The production cache
+        // evicts at 1,500 entries and must not be cleared by this benchmark.
+        let cache = ThumbnailCache(countLimit: urls.count, observesMemoryPressure: false)
         for url in urls {
             cache.set(image, url: url, maxPixelSize: 256, cost: 4_096)
         }

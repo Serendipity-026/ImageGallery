@@ -10,12 +10,11 @@ extension PhotosMainContentView {
     func restoreBrowsingAnchor(for selection: SidebarSelection?) {
         let key = (selection ?? .all).browsingRestorationKey
         let anchors = decodedScrollAnchors
-        let visiblePhotoIDs = Set(model.grid.visiblePhotos.map { $0.id.uuidString })
         if let anchor = BrowsingAnchorRestorationPolicy.restoredAnchor(
             storedAnchor: anchors[key],
             legacyAnchor: model.grid.scrollAnchorPhotoID,
             hasStoredContexts: !anchors.isEmpty,
-            visiblePhotoIDs: visiblePhotoIDs
+            isVisible: { id in model.grid.visiblePhotos.contains { $0.id == id } }
         ) {
             model.grid.scrollAnchorPhotoID = anchor
         } else {

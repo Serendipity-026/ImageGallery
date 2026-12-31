@@ -190,5 +190,6 @@ enum PerformanceSignposts {
     nonisolated static func mainWindowPresented() {
         os_signpost(.event, log: log, name: "MainWindowPresented")
         PerformanceMetricsRecorder.shared.recordEvent("MainWindowPresented")
+        PerformanceMetricsRecorder.shared.startupMilestone("StartupToWindowAppear")
     }
 }

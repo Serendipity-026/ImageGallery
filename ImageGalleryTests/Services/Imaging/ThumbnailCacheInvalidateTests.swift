@@ -51,8 +51,9 @@ struct ThumbnailCacheInvalidateTests {
             1024, 2000, 2048, 4000, 4096       // cell hover + immersive 大图
         ]
 
+        // 1×1 测试图按 4 字节计费，确保测试覆盖所有尺寸的失效，不提前触发容量淘汰。
         for size in dynamicSizes {
-            cache.set(makeStubImage(), url: url, maxPixelSize: size)
+            cache.set(makeStubImage(), url: url, maxPixelSize: size, cost: 4)
         }
         // 先确认全部命中
         for size in dynamicSizes {

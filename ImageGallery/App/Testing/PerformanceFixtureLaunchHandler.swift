@@ -14,7 +14,9 @@ enum PerformanceFixtureLaunchHandler {
         do {
             let configuration = try LargeLibraryFixtureConfiguration(
                 photoCount: request.count,
-                seed: request.seed
+                seed: request.seed,
+                includesExpiredTrash: !ProcessInfo.processInfo.arguments.contains("-performance-active-only"),
+                mixedMedia: ProcessInfo.processInfo.arguments.contains("-performance-mixed-media")
             )
             let manifest: LargeLibraryFixtureManifest
             if request.action == "prepare" {

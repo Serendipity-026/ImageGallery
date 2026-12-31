@@ -15,10 +15,12 @@ extension GridViewModel {
 
     /// Filtered and sorted photos cached by every input that can affect visibility.
     var visiblePhotos: [Photo] {
+        if case .diskFolder = dependencies.state.browsing.sidebarSelection() { return [] }
         let key = visiblePhotosCacheKey()
         if visibleCacheValid && key == cachedVisibleKey {
             return cachedVisiblePhotos
         }
+        PerformanceMetricsRecorder.shared.sampleGridMemory("filterStart")
         let signpost = PerformanceSignposts.beginVisiblePhotoDerivation()
         defer { PerformanceSignposts.endVisiblePhotoDerivation(signpost) }
         let filter = dependencies.state.browsing.filterState()
@@ -68,6 +70,8 @@ extension GridViewModel {
             albumIDsByPhotoID: albumIDsByPhotoID,
             albumNamesByPhotoID: albumNamesByPhotoID
         )
+        PerformanceMetricsRecorder.shared.sampleGridMemory("filterDone")
+        photoCache.viewerSequence = nil
         cachedVisiblePhotos = computed
         cachedVisibleKey = key
         visibleCacheValid = true
@@ -140,14 +144,33 @@ extension GridViewModel {
         scrollAnchorPhotoID = visible.first?.id.uuidString
     }
 
+    private func installMetadata(_ metadata: [PhotoMetadataSnapshot]) {
+        metadataByPhotoID = Dictionary(uniqueKeysWithValues: metadata.lazy.map { ($0.photoID, $0) })
+        metadataSearchTextByPhotoID = autoreleasepool {
+            Dictionary(uniqueKeysWithValues: metadata.lazy.map { ($0.photoID, $0.searchableText) })
+        }
+    }
+
+    private func installMemberships(_ memberships: [PhotoAlbumMembershipSnapshot]) {
+        // Build the two indexes directly, without grouping full snapshots into
+        // temporary arrays for each photo and album.
+        var byPhoto = [UUID: Set<UUID>]()
+        var byAlbum = [UUID: Set<UUID>]()
+        for link in memberships {
+            byPhoto[link.photoID, default: []].insert(link.albumID)
+            byAlbum[link.albumID, default: []].insert(link.photoID)
+        }
+        albumMemberships = memberships
+        albumIDsByPhotoID = byPhoto
+        photoIDsByAlbumID = byAlbum
+        rebuildAlbumNames()
+    }
+
     func replaceAllMetadata(_ metadata: [PhotoMetadataSnapshot]) {
         let signpost = PerformanceSignposts.beginPhotoMetadataSnapshotBuild()
         defer { PerformanceSignposts.endPhotoMetadataSnapshotBuild(signpost) }
         let metadata = removalTombstones.filterMetadata(metadata)
-        metadataByPhotoID = Dictionary(uniqueKeysWithValues: metadata.map { ($0.photoID, $0) })
-        metadataSearchTextByPhotoID = Dictionary(
-            uniqueKeysWithValues: metadata.map { ($0.photoID, $0.searchableText) }
-        )
+        installMetadata(metadata)
         invalidatePhotoData()
     }
 
@@ -159,12 +182,7 @@ extension GridViewModel {
 
     func replaceAlbumMemberships(_ memberships: [PhotoAlbumMembershipSnapshot]) {
         let memberships = removalTombstones.filterMemberships(memberships)
-        albumMemberships = memberships
-        albumIDsByPhotoID = Dictionary(grouping: memberships, by: \.photoID)
-            .mapValues { Set($0.map(\.albumID)) }
-        photoIDsByAlbumID = Dictionary(grouping: memberships, by: \.albumID)
-            .mapValues { Set($0.map(\.photoID)) }
-        rebuildAlbumNames()
+        installMemberships(memberships)
         invalidatePhotoData()
     }
 
@@ -177,16 +195,8 @@ extension GridViewModel {
     ) {
         let metadata = removalTombstones.filterMetadata(metadata)
         let memberships = removalTombstones.filterMemberships(memberships)
-        metadataByPhotoID = Dictionary(uniqueKeysWithValues: metadata.map { ($0.photoID, $0) })
-        metadataSearchTextByPhotoID = Dictionary(
-            uniqueKeysWithValues: metadata.map { ($0.photoID, $0.searchableText) }
-        )
-        albumMemberships = memberships
-        albumIDsByPhotoID = Dictionary(grouping: memberships, by: \.photoID)
-            .mapValues { Set($0.map(\.albumID)) }
-        photoIDsByAlbumID = Dictionary(grouping: memberships, by: \.albumID)
-            .mapValues { Set($0.map(\.photoID)) }
-        rebuildAlbumNames()
+        installMetadata(metadata)
+        installMemberships(memberships)
         invalidatePhotoData()
     }
 
@@ -258,6 +268,7 @@ extension GridViewModel {
     /// relationships, because those changes retain the same model identity.
     func invalidatePhotoData() {
         photoDataRevision &+= 1
+        photoCache.viewerSequence = nil
         visibleCacheValid = false
         selectedInVisibleCacheValid = false
         resolvedSingleCacheValid = false
@@ -284,9 +295,10 @@ extension GridViewModel {
         var activePhotoCountByTagID: [UUID: Int] = [:]
 
         for photo in allPhotos {
-            photosByID[photo.id] = photo
+            let id = photo.id
+            photosByID[id] = photo
             guard !photo.isInTrash else { continue }
-            for albumID in albumIDsByPhotoID[photo.id] ?? [] {
+            for albumID in albumIDsByPhotoID[id] ?? [] {
                 activePhotoCountByAlbumID[albumID, default: 0] += 1
             }
             for tag in photo.tags {
@@ -305,7 +317,8 @@ extension GridViewModel {
     /// active result; if a filter removes every edited photo, clear the stale
     /// selection instead of letting it reappear when the user changes views.
     func reconcileSelectionToVisiblePhotos() {
-        let visibleIDs = Set(visiblePhotos.map(\.id))
+        guard !selection.isEmpty || selection.lastSelectedID != nil else { return }
+        let visibleIDs = Set(visiblePhotos.lazy.map(\.id))
         let reconciledSelection = selection.retainingVisiblePhotoIDs(visibleIDs)
         guard reconciledSelection != selection else { return }
         selection = reconciledSelection
