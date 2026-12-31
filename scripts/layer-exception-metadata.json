@@ -1,0 +1,72 @@
+{
+  "Core -> App": {
+    "owner": "app-runtime",
+    "reviewBy": "2027-06-30",
+    "reason": "Shared runtime environment lookups (defaults, paths) used by low-level helpers."
+  },
+  "Core -> Features": {
+    "owner": "rendering",
+    "reviewBy": "2027-06-30",
+    "reason": "Markdown page thumbnail renderer needs the feature's document view stack; candidate to move into Features."
+  },
+  "Core -> UI": {
+    "owner": "design-system",
+    "reviewBy": "2027-06-30",
+    "reason": "Copy and icon names are reached from formatters and utilities; moving Copy would touch every layer."
+  },
+  "Data -> UI": {
+    "owner": "design-system",
+    "reviewBy": "2027-06-30",
+    "reason": "Persistence bootstrap reports user-facing Copy strings."
+  },
+  "Domain -> Services": {
+    "owner": "file-safety",
+    "reviewBy": "2027-06-30",
+    "reason": "Rotation participates in LibraryBackupActivity's read-only window; PhotoStorageError lives in Services."
+  },
+  "Domain -> UI": {
+    "owner": "design-system",
+    "reviewBy": "2027-06-30",
+    "reason": "Domain enums expose localized Copy strings and symbol names directly."
+  },
+  "Presentation -> App": {
+    "owner": "app-shell",
+    "reviewBy": "2027-06-30",
+    "reason": "View models read shared AppRuntimeEnvironment paths and defaults."
+  },
+  "Presentation -> Features": {
+    "owner": "import",
+    "reviewBy": "2027-06-30",
+    "reason": "Import view model drives validators, importer and web download services; candidate to move request models to Domain."
+  },
+  "Presentation -> Scenes": {
+    "owner": "workspace",
+    "reviewBy": "2027-06-30",
+    "reason": "Grid layout state and settings categories cross between presentation state and scene composition."
+  },
+  "Presentation -> UI": {
+    "owner": "design-system",
+    "reviewBy": "2027-06-30",
+    "reason": "View models expose UI-facing models (Copy, toast, errors, presentation enums); planned to sink pure models to Domain."
+  },
+  "Services -> App": {
+    "owner": "app-shell",
+    "reviewBy": "2027-06-30",
+    "reason": "Services resolve defaults and pending requests through AppRuntimeEnvironment."
+  },
+  "Services -> Features": {
+    "owner": "import",
+    "reviewBy": "2027-06-30",
+    "reason": "Relinking and validation reuse import validators and request models."
+  },
+  "Services -> UI": {
+    "owner": "design-system",
+    "reviewBy": "2027-06-30",
+    "reason": "Services emit user-facing Copy/date formatting and app version display."
+  },
+  "UI -> Services": {
+    "owner": "design-system",
+    "reviewBy": "2027-06-30",
+    "reason": "Design components read duplicate/health enums owned by services."
+  }
+}

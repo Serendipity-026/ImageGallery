@@ -107,6 +107,28 @@ scope: Swift
         with self.assertRaises(ValueError):
             changes({}, {"Core -> Presentation": ["Model"]})
 
+    def test_layer_exception_metadata_requires_owner_reason_and_deadline(self):
+        check = health["check_exception_metadata"]
+        import datetime
+        today = datetime.date(2026, 12, 31)
+        allowed = {"Domain -> Services": ["LibraryBackupActivity"]}
+        good = {"Domain -> Services": {
+            "owner": "file-safety", "reason": "rotation joins the backup window", "reviewBy": "2027-06-30",
+        }}
+        self.assertEqual(check(allowed, good, today), [])
+        self.assertEqual(check(allowed, {}, today), ["missing exception metadata: Domain -> Services"])
+        self.assertEqual(check(allowed, {**good, "Core -> UI": good["Domain -> Services"]}, today),
+                         ["stale exception metadata: Core -> UI"])
+        missing_owner = {"Domain -> Services": {**good["Domain -> Services"], "owner": " "}}
+        self.assertEqual(check(allowed, missing_owner, today),
+                         ["exception metadata missing owner: Domain -> Services"])
+        overdue = {"Domain -> Services": {**good["Domain -> Services"], "reviewBy": "2026-01-01"}}
+        self.assertEqual(check(allowed, overdue, today),
+                         ["exception review overdue (2026-01-01): Domain -> Services"])
+        invalid = {"Domain -> Services": {**good["Domain -> Services"], "reviewBy": "soon"}}
+        self.assertEqual(check(allowed, invalid, today),
+                         ["exception metadata has invalid reviewBy: Domain -> Services"])
+
     def test_health_delta_distinguishes_line_shifts_from_new_or_removed_blocks(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)

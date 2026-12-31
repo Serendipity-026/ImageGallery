@@ -12,13 +12,6 @@
   "Data -> UI": [
     "Copy"
   ],
-  "Domain -> Presentation": [
-    "FilterState",
-    "ImportViewModel",
-    "MaterialSizeRange",
-    "SelectionState",
-    "TagMatchMode"
-  ],
   "Domain -> Services": [
     "LibraryBackupActivity"
   ],
@@ -27,8 +20,7 @@
     "IconNames"
   ],
   "Presentation -> App": [
-    "AppRuntimeEnvironment",
-    "PendingPhotoOpenRequestStore"
+    "AppRuntimeEnvironment"
   ],
   "Presentation -> Features": [
     "ImageContentValidator",
@@ -70,8 +62,7 @@
     "ViewMode"
   ],
   "Services -> App": [
-    "AppRuntimeEnvironment",
-    "PendingPhotoOpenRequestStore"
+    "AppRuntimeEnvironment"
   ],
   "Services -> Features": [
     "ImageContentValidator",

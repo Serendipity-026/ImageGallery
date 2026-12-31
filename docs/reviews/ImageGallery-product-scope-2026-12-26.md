@@ -11,7 +11,7 @@
 | 已有的好设计 | 为什么保留 |
 |---|---|
 | 图片、视频、音频、PDF、Markdown 共用查看器 | 九步前后切换中，位置、详情和当前文件一起走。需要操作媒体时才出现播放控件。无需按格式拆成多个工作区 |
-| 项目、标签、筛选、智能项目各有职责 | 归属、跨项目描述、临时缩小范围、保存条件分别对应不同需要。[智能项目](../../ImageGallery/Domain/Models/SmartFolder.swift)复用[筛选条件](../../ImageGallery/Presentation/State/FilterState.swift)，无需再造一套分类系统 |
+| 项目、标签、筛选、智能项目各有职责 | 归属、跨项目描述、临时缩小范围、保存条件分别对应不同需要。[智能项目](../../ImageGallery/Domain/Models/SmartFolder.swift)复用[筛选条件](../../ImageGallery/Domain/Models/FilterState.swift)，无需再造一套分类系统 |
 | 搜索和筛选可以分别撤掉 | 窄窗零结果时保留当前范围，用户可只解除一层约束。比只给一个全部重置更利于继续工作 |
 | 删除、恢复和撤销分开处理 | 本轮确认 Return 不误删、Esc 可取消，恢复后可从消息撤销。保留这些安全步骤 |
 

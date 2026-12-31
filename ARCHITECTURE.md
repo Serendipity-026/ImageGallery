@@ -49,7 +49,7 @@ ImageGallery 是单主窗口的 macOS 照片管理应用：
 | `Domain/` | 模型与统计规则：Photo、Folder、Tag、SmartFolder，过滤、分组、形状 | 无（Foundation / SwiftData） |
 | `Data/` | SwiftData `VersionedSchema`、迁移计划与持久化边界类型（`Persistence/`） | Domain、Core（SwiftData） |
 
-下表描述目标边界，不是对当前每个文件的背书。发现越界时优先调整归属或抽离边界类型，而不是放宽规则；`MarkupService` 的 `ModelContext` 使用已抽到 `Data/Persistence/MarkupPersistence.swift`。
+下表描述目标边界，不是对当前每个文件的背书。发现越界时优先调整归属或抽离边界类型，而不是放宽规则；`MarkupService` 的 `ModelContext` 使用已抽到 `Data/Persistence/MarkupPersistence.swift`。尚无法下沉的存量反向依赖逐条登记在 [layer-exceptions.json](scripts/layer-exceptions.json)，并在 [layer-exception-metadata.json](scripts/layer-exception-metadata.json) 附 owner、理由与复核日期；新代码零新增例外，依赖消除后同批删除对应条目。
 
 ### 1.2 依赖方向与目录规则
 

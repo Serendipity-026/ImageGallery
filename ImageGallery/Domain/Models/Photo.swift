@@ -112,7 +112,7 @@ final class Photo {
     // MARK: - 格式检测
     /// 不支持的格式检测。Computed property 不存 DB, 永远从 fileURL 实时推断。
     var isUnsupportedFormat: Bool {
-        !ImportViewModel.supportedImageExtensions.contains(fileURL.pathExtension.lowercased())
+        !SupportedFileExtensions.images.contains(fileURL.pathExtension.lowercased())
     }
 
     // MARK: - Schema compatibility

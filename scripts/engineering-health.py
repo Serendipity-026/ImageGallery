@@ -2,6 +2,7 @@
 import argparse
 import hashlib
 from collections import Counter, defaultdict
+from datetime import date
 from pathlib import Path
 import re
 import json
@@ -25,6 +26,7 @@ GUARDED = {
 }
 STRICT = {"Core -> Presentation", "Services -> Presentation", "UI -> Presentation"}
 EXCEPTIONS = Path(__file__).with_name("layer-exceptions.json")
+EXCEPTION_METADATA = Path(__file__).with_name("layer-exception-metadata.json")
 
 
 def boundary_changes(edges, allowed):
@@ -34,6 +36,31 @@ def boundary_changes(edges, allowed):
     current = {(edge, name) for edge in guarded for name in edges.get(edge, [])}
     known = {(edge, name) for edge, names in allowed.items() for name in names}
     return sorted(current - known), sorted(known - current)
+
+
+def check_exception_metadata(allowed, metadata, today=None):
+    """Every exception edge must name an owner, a reason and a future review date."""
+    today = today or date.today()
+    failures = []
+    for edge in sorted(allowed):
+        entry = metadata.get(edge)
+        if not isinstance(entry, dict):
+            failures.append(f"missing exception metadata: {edge}")
+            continue
+        for field in ("owner", "reason"):
+            if not isinstance(entry.get(field), str) or not entry[field].strip():
+                failures.append(f"exception metadata missing {field}: {edge}")
+        review_by = entry.get("reviewBy")
+        try:
+            review_date = date.fromisoformat(review_by)
+        except (TypeError, ValueError):
+            failures.append(f"exception metadata has invalid reviewBy: {edge}")
+            continue
+        if review_date < today:
+            failures.append(f"exception review overdue ({review_by}): {edge}")
+    for edge in sorted(set(metadata) - set(allowed)):
+        failures.append(f"stale exception metadata: {edge}")
+    return failures
 
 
 def measure(root):
@@ -141,13 +168,20 @@ if __name__ == '__main__':
             parser.error("comparison requires two nonempty application source trees")
         print(json.dumps(compare(baseline, data), ensure_ascii=False, indent=2))
     elif args.check:
-        added, retired = boundary_changes(data["edges"], json.loads(EXCEPTIONS.read_text()))
+        allowed = json.loads(EXCEPTIONS.read_text())
+        added, retired = boundary_changes(data["edges"], allowed)
         for edge, symbol in added:
             print(f"new dependency: {edge}: {symbol}", file=sys.stderr)
         for edge, symbol in retired:
             print(f"remove stale exception: {edge}: {symbol}", file=sys.stderr)
-        if not data["files"] or added or retired:
+        metadata_failures = check_exception_metadata(allowed, json.loads(EXCEPTION_METADATA.read_text()))
+        for message in metadata_failures:
+            print(message, file=sys.stderr)
+        if not data["files"] or added or retired or metadata_failures:
             sys.exit(1)
-        print(f"Layer boundary check passed for {data['files']} files")
+        symbols = sum(len(names) for names in allowed.values())
+        next_review = min(entry["reviewBy"] for entry in json.loads(EXCEPTION_METADATA.read_text()).values())
+        print(f"Layer boundary check passed for {data['files']} files "
+              f"(exceptions: {len(allowed)} edges / {symbols} symbols, next review {next_review})")
     else:
         print(json.dumps(data, ensure_ascii=False, indent=2))
