@@ -25,7 +25,7 @@ extension PhotosMainContentView {
                     thumbnailCacheQuality: ThumbnailCacheQuality(rawValue: model.settings.thumbnailCacheQuality) ?? .defaultValue,
                     thumbnailRefreshTokens: model.grid.thumbnailRefreshTokens,
                     thumbnailRefreshRevision: model.grid.thumbnailRefreshRevision,
-                    visiblePhotosRevision: model.grid.visiblePhotosRevision,
+                    visiblePhotosRevision: model.grid.photoCache.visibleRevision,
                     unavailablePhotoIDs: model.unavailablePhotoIDs,
                     keyboardFocusedPhotoID: model.grid.keyboardFocusedPhotoID,
                     onDeleteCommand: { model.grid.handleDelete() },
@@ -65,7 +65,7 @@ extension PhotosMainContentView {
         return NativePhotoContextMenuActions(
             albums: PhotoSelectionContextPresentation.albums(
                 folders: model.grid.folders,
-                albumIDsByPhotoID: model.grid.albumIDsByPhotoID,
+                albumIDsByPhotoID: model.grid.albumIndex.albumIDsByPhotoID,
                 selected: selected
             ),
             tags: PhotoSelectionContextPresentation.tags(
@@ -82,7 +82,7 @@ extension PhotosMainContentView {
             },
             selectionContainsPhoto: { model.grid.selection.selectedIDs.contains($0.id) },
             photoIsInAlbum: { photo, albumID in
-                model.grid.albumIDsByPhotoID[photo.id]?.contains(albumID) == true
+                model.grid.albumIndex.albumIDsByPhotoID[photo.id]?.contains(albumID) == true
             },
             photoHasTag: { photo, tagID in
                 photo.tags.contains(where: { $0.id == tagID })
@@ -95,7 +95,7 @@ extension PhotosMainContentView {
                 PhotoSelectionColorLabel.from(model.grid.selectedPhotosInVisible.map(\.colorLabel))
             },
             setSelectionRating: toolbarActions.setSelectionRating,
-            setSelectionColorLabel: { model.grid.batchSetColorLabel($0) },
+            setSelectionColorLabel: { model.grid.metadataEditor.batchSetColorLabel($0) },
             rotateSelectionLeft: toolbarActions.rotateSelectionLeft,
             rotateSelectionRight: toolbarActions.rotateSelectionRight,
             shareSelection: toolbarActions.shareSelection,
@@ -109,9 +109,9 @@ extension PhotosMainContentView {
             },
             setSelectionTagMembership: { tagID, shouldContain in
                 guard let tag = model.grid.allTags.first(where: { $0.id == tagID }) else { return }
-                _ = model.grid.batchSetTagMembership(tag, shouldContain: shouldContain)
+                _ = model.grid.metadataEditor.batchSetTagMembership(tag, shouldContain: shouldContain)
             },
-            adjustCaptureDate: { model.grid.presentCaptureDateEditor() },
+            adjustCaptureDate: { model.grid.metadataEditor.presentCaptureDateEditor() },
             canSetSelectionAsAlbumCover: {
                 model.grid.currentFolder != nil && model.grid.selectedPhotosInVisible.count == 1
             },

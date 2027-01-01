@@ -1,15 +1,18 @@
 #!/usr/bin/env python3
-"""Check target boundaries and keep large Swift files from growing.
+"""Check target boundaries and keep large Swift units from growing.
 
 Size is reported as an advisory review note, but growth is not: every file
-over 400 lines and every directory holding more than 15 Swift files has a
+over 400 lines, every directory holding more than 15 Swift files and every
+locally declared type whose fragments add up to more than 800 lines has a
 recorded budget in ``size-budgets.json``. A budget may only move down; adding
-a file that crosses a threshold or growing an existing one fails the gate until
-the code is split or the budget is explicitly ratcheted down in the same change.
+a unit that crosses a threshold or growing an existing one fails the gate until
+the code is split (or its collaborator extracted) or the budget is explicitly
+ratcheted down in the same change.
 """
 
 from collections import Counter
 import argparse
+import importlib.util
 import json
 from pathlib import Path
 
@@ -17,6 +20,21 @@ ROOT = Path(__file__).resolve().parents[1]
 BUDGETS = Path(__file__).with_name("size-budgets.json")
 LINE_LIMIT = 400
 DIRECTORY_FILE_LIMIT = 15
+TYPE_LINE_LIMIT = 800
+_HEALTH = None
+
+
+def _health():
+    """Load the type inventory from engineering-health.py on first use."""
+    global _HEALTH
+    if _HEALTH is None:
+        spec = importlib.util.spec_from_file_location(
+            "engineering_health", Path(__file__).with_name("engineering-health.py")
+        )
+        module = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(module)
+        _HEALTH = module
+    return _HEALTH
 
 
 def inspect(root: Path) -> tuple[list[str], list[str]]:
@@ -43,6 +61,24 @@ def inspect(root: Path) -> tuple[list[str], list[str]]:
     return failures, notes
 
 
+def measure_type_sizes(root: Path) -> dict[str, int]:
+    """Types that aggregate more than TYPE_LINE_LIMIT lines across fragments.
+
+    Extension-only targets of external types (for example `extension View`)
+    are skipped: they are helper surfaces, not project-owned state. Only types
+    declared in this module's sources take part in the budget.
+    """
+    if not (root / "ImageGallery").is_dir():
+        return {}
+    data = _health().measure(root, top_types=None)
+    over = {
+        name: info["lines"]
+        for name, info in data["types"].items()
+        if info.get("declared") and info["lines"] > TYPE_LINE_LIMIT
+    }
+    return dict(sorted(over.items()))
+
+
 def measure_sizes(root: Path) -> dict[str, dict[str, int]]:
     files = sorted((root / "ImageGallery").rglob("*.swift"))
     over_lines: dict[str, int] = {}
@@ -58,6 +94,7 @@ def measure_sizes(root: Path) -> dict[str, dict[str, int]]:
     return {
         "files": dict(sorted(over_lines.items())),
         "directories": dict(sorted(over_files.items())),
+        "types": measure_type_sizes(root),
     }
 
 
@@ -67,9 +104,10 @@ def check_budgets(root: Path, budgets: dict[str, dict[str, int]]) -> list[str]:
     for kind, label, threshold in (
         ("files", "file", f"{LINE_LIMIT} lines"),
         ("directories", "directory", f"{DIRECTORY_FILE_LIMIT} Swift files"),
+        ("types", "type", f"{TYPE_LINE_LIMIT} lines across fragments"),
     ):
         recorded = budgets.get(kind, {})
-        for path, count in current[kind].items():
+        for path, count in current.get(kind, {}).items():
             allowed = recorded.get(path)
             if allowed is None:
                 failures.append(f"new over-budget {label} {path}: {count} (limit {threshold}); split it")
@@ -82,7 +120,7 @@ def check_budgets(root: Path, budgets: dict[str, dict[str, int]]) -> list[str]:
                     f"stale budget for {label} {path}: {count} < recorded {allowed}; run --update-budgets"
                 )
         for path in recorded:
-            if path not in current[kind]:
+            if path not in current.get(kind, {}):
                 failures.append(
                     f"stale budget entry for {label} {path}: no longer above {threshold}; run --update-budgets"
                 )
@@ -102,7 +140,8 @@ def main(argv: list[str] | None = None) -> int:
         BUDGETS.write_text(json.dumps(budgets, indent=2, sort_keys=True) + "\n", encoding="utf-8")
         print(
             f"updated {BUDGETS.relative_to(ROOT)}: "
-            f"{len(budgets['files'])} files, {len(budgets['directories'])} directories"
+            f"{len(budgets['files'])} files, {len(budgets['directories'])} directories, "
+            f"{len(budgets['types'])} types"
         )
         return 0
 

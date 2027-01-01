@@ -5,17 +5,17 @@ extension GridViewModel {
     /// Never call exitImmersive here: it would select the deleted Viewer ID.
     func reconcilePermanentRemoval(_ purge: LibraryMutationPublication.Purge) {
         removalTombstones.record(purge)
-        let previousOrder = visibleCacheValid
-            ? removalTombstones.orderedIDs(in: cachedVisiblePhotos) : nil
+        let previousOrder = photoCache.isVisibleValid
+            ? removalTombstones.orderedIDs(in: photoCache.visiblePhotos) : nil
         let previousSelection = selection
         let previousAnchor = scrollAnchorPhotoID
         allPhotos = removalTombstones.filter(allPhotos)
-        cachedVisiblePhotos = removalTombstones.filter(cachedVisiblePhotos)
-        cachedSelectedInVisible = removalTombstones.filter(cachedSelectedInVisible)
-        cachedResolvedSingle = nil
+        photoCache.visiblePhotos = removalTombstones.filter(photoCache.visiblePhotos)
+        selectionCache.selectedInVisible = removalTombstones.filter(selectionCache.selectedInVisible)
+        selectionCache.resolvedSingle = nil
         for id in purge.photoIDs { collectionOverviewIndex.photosByID[id] = nil }
         replaceRelationSnapshots(
-            metadata: Array(metadataByPhotoID.values), memberships: albumMemberships
+            metadata: Array(metadataByPhotoID.values), memberships: albumIndex.memberships
         )
         let state = PhotoRemovalReconciliation(
             orderedPhotoIDs: previousOrder ?? visiblePhotos.map(\.id),

@@ -63,7 +63,7 @@ def check_exception_metadata(allowed, metadata, today=None):
     return failures
 
 
-def measure(root):
+def measure(root, top_types=25):
     app = root / 'ImageGallery'
     sources = {}
     declarations = defaultdict(set)
@@ -85,7 +85,8 @@ def measure(root):
             part = code[match.start():matches[i+1].start() if i+1 < len(matches) else len(code)]
             types[symbol].update(lines=len(part.splitlines()), parts=1,
                                  functions=len(FUNC.findall(part)),
-                                 variables=len(re.findall(r'^    (?=\S)(?:[^\n{]*? )?(?:var|let) \w+', part, re.M)))
+                                 variables=len(re.findall(r'^    (?=\S)(?:[^\n{]*? )?(?:var|let) \w+', part, re.M)),
+                                 declared=not re.search(r'\bextension\s', match[0]))
         normalized = [(i+1, line.strip()) for i, line in enumerate(lines) if len(line.strip()) > 2]
         for i in range(len(normalized)-7):
             block = tuple(t for _, t in normalized[i:i+8])
@@ -124,7 +125,8 @@ def measure(root):
     return dict(files=len(sources), lines=sum(n for _,n in sources.values()),
                 layers=Counter(p.split('/')[0] for p in sources),
                 over400={p:n for p,(_,n) in sources.items() if n>400},
-                types=dict(sorted(types.items(),key=lambda x:-x[1]['lines'])[:25]),
+                types=dict(sorted(types.items(), key=lambda x: -x[1]['lines'])[
+                    :top_types if top_types is not None else None]),
                 edges={k:sorted(v) for k,v in sorted(edges.items())},
                 functions=sorted([f for f in functions if f['lines']>60 or f['depth']>4 or f['branches']>10 or f['parameters']>6],
                                  key=lambda f:-f['branches']),

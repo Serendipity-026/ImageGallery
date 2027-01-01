@@ -59,8 +59,8 @@ extension MainWindowFocusedActions {
             previousPhoto: { model.grid.goPrev() },
             nextPhoto: { model.grid.goNext() },
             toggleInspector: { photoDetailCommands.wrappedValue.toggleInspector += 1 },
-            rotateLeft: { model.grid.rotateSelected(clockwise: false) },
-            rotateRight: { model.grid.rotateSelected(clockwise: true) },
+            rotateLeft: { model.grid.assetEditor.rotateSelected(clockwise: false) },
+            rotateRight: { model.grid.assetEditor.rotateSelected(clockwise: true) },
             revealInFinder: {
                 if let photo = model.grid.immersivePhoto {
                     PhotosFinderRevealAction.reveal(photo.fileURL)
@@ -148,7 +148,7 @@ extension MainWindowFocusedActions {
             currentRating: BatchRatingScope.commonRating(selected),
             albumMenuItems: folders.map { album in
                 let memberCount = selected.lazy.filter {
-                    model.grid.albumIDsByPhotoID[$0.id]?.contains(album.id) == true
+                    model.grid.albumIndex.albumIDsByPhotoID[$0.id]?.contains(album.id) == true
                 }.count
                 let state: MainWindowAlbumCommandItem.MembershipState =
                     memberCount == 0 ? .none : (memberCount == selected.count ? .all : .some)

@@ -35,7 +35,7 @@ struct PhotoNoteEditingTests {
         let (model, container, photo) = try makeModel()
         let context = container.mainContext
 
-        #expect(model.grid.updateNote(for: photo, to: "杭州 西湖\n夏日下午"))
+        #expect(model.grid.metadataEditor.updateNote(for: photo, to: "杭州 西湖\n夏日下午"))
         #expect(photo.note == "杭州 西湖\n夏日下午")
         #expect(PhotoSearch.matches(photo, query: "西湖"))
 
@@ -49,7 +49,7 @@ struct PhotoNoteEditingTests {
         photo.note = "原备注"
         try context.save()
 
-        #expect(model.grid.updateNote(for: photo, to: "新备注"))
+        #expect(model.grid.metadataEditor.updateNote(for: photo, to: "新备注"))
         #expect(model.undoManager.canUndo)
 
         model.undoManager.undo()
@@ -88,7 +88,7 @@ struct PhotoNoteEditingTests {
         )
         photo.note = "原值"
 
-        #expect(!model.grid.updateNote(for: photo, to: "新值"))
+        #expect(!model.grid.metadataEditor.updateNote(for: photo, to: "新值"))
         #expect(photo.note == "原值")
         #expect(!model.undoManager.canUndo)
     }

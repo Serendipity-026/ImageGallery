@@ -44,7 +44,7 @@ extension View {
                 photos: model.grid.selectedPhotosInVisible,
                 initialDate: model.grid.captureDateDraft,
                 onApply: { photos, date in
-                    model.grid.updateCaptureDate(
+                    model.grid.metadataEditor.updateCaptureDate(
                         for: photos,
                         to: date
                     )
@@ -68,7 +68,7 @@ extension View {
                 BatchRenameSheet(
                     photos: selectedPhotos,
                     onApply: { photos, template in
-                        model.grid.batchRename(photos: photos, template: template)
+                        model.grid.assetEditor.batchRename(photos: photos, template: template)
                     }
                 )
             }

@@ -63,7 +63,7 @@ struct ContentViewModelRecycleBinTests {
         model.grid.allPhotos = [photo]
         model.grid.selection = model.grid.selection.selectingSingle(photo.id)
 
-        model.grid.deleteSinglePhoto()
+        model.grid.removalCoordinator.deleteSinglePhoto()
 
         #expect(photo.trashedAt != nil, "recycle 后 trashedAt 应非 nil")
         #expect(photo.isInTrash == true)
@@ -88,7 +88,7 @@ struct ContentViewModelRecycleBinTests {
         model.grid.allPhotos = [photo]
         model.grid.selection = .empty  // 没选
 
-        model.grid.deleteSinglePhoto()
+        model.grid.removalCoordinator.deleteSinglePhoto()
         // 没 selection 时 no-op
         #expect(photo.trashedAt == nil, "无 selection 时不应被删")
     }
@@ -118,7 +118,7 @@ struct ContentViewModelRecycleBinTests {
         #expect(model.grid.selectedPhotosInVisible.map(\.id) == [p1.id])
         model.grid.setSearchTextImmediately("")
         #expect(model.grid.batchDeleteTitle == Copy.Library.alertDeleteNPhotos(3))
-        model.grid.batchDelete()
+        model.grid.removalCoordinator.batchDelete()
 
         #expect(p1.trashedAt != nil)
         #expect(p2.trashedAt != nil)
@@ -146,7 +146,7 @@ struct ContentViewModelRecycleBinTests {
         try context.save()
         model.grid.allPhotos = [photo]
         model.grid.selection = .empty.settingAll(in: [photo])
-        model.grid.batchDelete()
+        model.grid.removalCoordinator.batchDelete()
         let toastUndo = model.toastQueue.first?.undoAction
         #expect(photo.isInTrash, "批量删除应先移入回收站")
         #expect(model.undoManager.canUndo, "批量删除应注册可撤销操作")
@@ -197,7 +197,7 @@ struct ContentViewModelRecycleBinTests {
         try context.save()
         model.grid.allPhotos = [trashPhoto, normalPhoto]
 
-        await model.grid.emptyTrash()
+        await model.grid.removalCoordinator.emptyTrash()
 
         // trashPhoto 应被 hard delete，normalPhoto 保留
         let remaining = try context.fetch(FetchDescriptor<Photo>())
@@ -224,7 +224,7 @@ struct ContentViewModelRecycleBinTests {
 
         // 单张 unique photo, 不是 duplicate group
         let trashedBefore = photo.trashedAt
-        model.grid.keepNewestPerDuplicateGroup()
+        model.grid.removalCoordinator.keepNewestPerDuplicateGroup()
         #expect(photo.trashedAt == trashedBefore, "无 duplicate 时不应被 recycle")
     }
 
@@ -247,12 +247,12 @@ struct ContentViewModelRecycleBinTests {
 
         // recycle + 切 sidebar 到 trash 视图
         model.grid.selection = model.grid.selection.selectingSingle(photo.id)
-        model.grid.deleteSinglePhoto()
+        model.grid.removalCoordinator.deleteSinglePhoto()
         #expect(photo.trashedAt != nil)
         model.sidebarSelection = .recentlyDeleted
         model.grid.selection = model.grid.selection.selectingSingle(photo.id)
 
-        model.grid.restoreSelectedFromTrash()
+        model.grid.removalCoordinator.restoreSelectedFromTrash()
         #expect(photo.trashedAt == nil, "restore 后 trashedAt 应清空")
         let toastUndo = model.toastQueue.first?.undoAction
         #expect(model.undoManager.canUndo, "从最近删除恢复后应提供撤销")
@@ -295,12 +295,12 @@ struct ContentViewModelRecycleBinTests {
 
         // recycle + 切到 trash + 选
         model.grid.selection = model.grid.selection.selectingSingle(photo.id)
-        model.grid.deleteSinglePhoto()
+        model.grid.removalCoordinator.deleteSinglePhoto()
         model.sidebarSelection = .recentlyDeleted
         model.grid.selection = model.grid.selection.selectingSingle(photo.id)
 
         let oldUndo = try #require(model.toastQueue.first?.undoAction)
-        await model.grid.permanentDeleteSelected()
+        await model.grid.removalCoordinator.permanentDeleteSelected()
         #expect(model.toastQueue.first?.undoAction == nil)
         #expect(!model.undoManager.canUndo)
         var unrelatedEditUndone = false

@@ -102,27 +102,6 @@ final class GridViewModel {
     @ObservationIgnored let albumIndex = GridAlbumIndex()
     @ObservationIgnored let collectionOverviewIndex = GridCollectionOverviewIndex()
 
-    var albumMemberships: [PhotoAlbumMembershipSnapshot] {
-        get { albumIndex.memberships }
-        set { albumIndex.memberships = newValue }
-    }
-    var albumIDsByPhotoID: [UUID: Set<UUID>] {
-        get { albumIndex.albumIDsByPhotoID }
-        set { albumIndex.albumIDsByPhotoID = newValue }
-    }
-    var photoIDsByAlbumID: [UUID: Set<UUID>] {
-        get { albumIndex.photoIDsByAlbumID }
-        set { albumIndex.photoIDsByAlbumID = newValue }
-    }
-    var albumNamesByPhotoID: [UUID: [String]] {
-        get { albumIndex.albumNamesByPhotoID }
-        set { albumIndex.albumNamesByPhotoID = newValue }
-    }
-    var smartFoldersCache: [SmartFolder] {
-        get { sidebarEntityCache.smartFolders }
-        set { sidebarEntityCache.smartFolders = newValue }
-    }
-
     // MARK: - Sidebar 派生 flag
 
 
@@ -223,112 +202,12 @@ final class GridViewModel {
 
     /// 搜索自动建议用的最近搜索词。
     var recentSearches: [String] = []
-    /// selectedPhotosInVisible cache。
-    var cachedSelectedInVisible: [Photo] {
-        get { selectionCache.selectedInVisible }
-        set { selectionCache.selectedInVisible = newValue }
-    }
-    var cachedSelectedInVisibleKey: Int {
-        get { selectionCache.selectedInVisibleKey }
-        set { selectionCache.selectedInVisibleKey = newValue }
-    }
-    var selectedInVisibleCacheValid: Bool {
-        get { selectionCache.isSelectedInVisibleValid }
-        set { selectionCache.isSelectedInVisibleValid = newValue }
-    }
-    /// libraryStats cache，避免 SidebarView body 重渲时重复计算。
-    var cachedLibraryStats: PhotoStatsSnapshot? {
-        get { photoCache.libraryStats }
-        set { photoCache.libraryStats = newValue }
-    }
-    var libraryStatsCacheKey: Int {
-        get { photoCache.libraryStatsKey }
-        set { photoCache.libraryStatsKey = newValue }
-    }
-    /// Duplicate-review cache. Its lifetime follows `photoDataRevision`, so
-    /// file changes, imports, restores, and metadata updates all refresh it
-    /// through the existing invalidation path.
-    var cachedDuplicateGroups: [[Photo]] {
-        get { photoCache.duplicateGroups }
-        set { photoCache.duplicateGroups = newValue }
-    }
-    var duplicateGroupsCacheKey: Int {
-        get { photoCache.duplicateGroupsKey }
-        set { photoCache.duplicateGroupsKey = newValue }
-    }
-    var duplicateGroupsCacheValid: Bool {
-        get { photoCache.isDuplicateGroupsValid }
-        set { photoCache.isDuplicateGroupsValid = newValue }
-    }
-    /// visiblePhotos cache。
-    var cachedVisiblePhotos: [Photo] {
-        get { photoCache.visiblePhotos }
-        set { photoCache.visiblePhotos = newValue }
-    }
-    var cachedVisibleKey: Int {
-        get { photoCache.visibleKey }
-        set { photoCache.visibleKey = newValue }
-    }
-    var visibleCacheValid: Bool {
-        get { photoCache.isVisibleValid }
-        set { photoCache.isVisibleValid = newValue }
-    }
-    /// Changes only when the filtered/sorted grid snapshot is recomputed.
-    /// The grid uses it to refresh its non-observable prefetch configuration.
-    var visiblePhotosRevision: UInt {
-        get { photoCache.visibleRevision }
-        set { photoCache.visibleRevision = newValue }
-    }
-
     /// Monotonically increases whenever photo metadata that affects filtering,
     /// sorting, selection, or sidebar statistics changes.  SwiftData model
     /// instances have reference identity, so an array equality check alone
     /// cannot reliably detect an in-place metadata edit.
     var photoDataRevision: UInt = 0
 
-
-    /// resolvedSingle cache；singleSelectedPhoto/currentIndex/canPrev/canNext 使用。
-    var cachedResolvedSingle: (photo: Photo, visibleIndex: Int)? {
-        get { selectionCache.resolvedSingle }
-        set { selectionCache.resolvedSingle = newValue }
-    }
-    var cachedResolvedSingleKey: Int {
-        get { selectionCache.resolvedSingleKey }
-        set { selectionCache.resolvedSingleKey = newValue }
-    }
-    var resolvedSingleCacheValid: Bool {
-        get { selectionCache.isResolvedSingleValid }
-        set { selectionCache.isResolvedSingleValid = newValue }
-    }
-
-    /// currentFolder cache，避免每次 SwiftData fetch。
-    var cachedCurrentFolder: Folder? {
-        get { sidebarEntityCache.currentFolder }
-        set { sidebarEntityCache.currentFolder = newValue }
-    }
-    var cachedFolderSelection: SidebarSelection? {
-        get { sidebarEntityCache.folderSelection }
-        set { sidebarEntityCache.folderSelection = newValue }
-    }
-
-    /// currentTag cache，同 currentFolder 模式。
-    var cachedCurrentTag: Tag? {
-        get { sidebarEntityCache.currentTag }
-        set { sidebarEntityCache.currentTag = newValue }
-    }
-    var cachedTagSelection: SidebarSelection? {
-        get { sidebarEntityCache.tagSelection }
-        set { sidebarEntityCache.tagSelection = newValue }
-    }
-    /// currentSmartFolder cache，同 currentFolder 模式。
-    var cachedCurrentSmartFolder: SmartFolder? {
-        get { sidebarEntityCache.currentSmartFolder }
-        set { sidebarEntityCache.currentSmartFolder = newValue }
-    }
-    var cachedSmartFolderSelection: SidebarSelection? {
-        get { sidebarEntityCache.smartFolderSelection }
-        set { sidebarEntityCache.smartFolderSelection = newValue }
-    }
 
     // MARK: - 选中派生
 

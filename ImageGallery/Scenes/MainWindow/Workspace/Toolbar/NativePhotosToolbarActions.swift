@@ -24,7 +24,7 @@ extension NativePhotosToolbarActions {
         Self(
             createProject: model.sidebarSelection == .recentlyDeleted ? nil : { model.grid.beginProjectCreation() },
             mergeDuplicates: { model.sidebarSelection = .duplicates },
-            setSelectionRating: { model.grid.batchSetRating($0) },
+            setSelectionRating: { model.grid.metadataEditor.batchSetRating($0) },
             setSelectionAlbumMembership: { folderID, shouldBelong in
                 guard let folder = model.grid.folders.first(where: { $0.id == folderID }) else { return }
                 if shouldBelong {
@@ -35,7 +35,7 @@ extension NativePhotosToolbarActions {
             },
             setSelectionTagMembership: { tagID, shouldContain in
                 guard let tag = model.grid.allTags.first(where: { $0.id == tagID }) else { return }
-                _ = model.grid.batchSetTagMembership(tag, shouldContain: shouldContain)
+                _ = model.grid.metadataEditor.batchSetTagMembership(tag, shouldContain: shouldContain)
             },
             shareSelection: {
                 guard !model.grid.shouldThrottleShareRequest() else { return }
@@ -48,8 +48,8 @@ extension NativePhotosToolbarActions {
                 let urls = model.grid.selection.selectedPhotos(in: model.grid.visiblePhotos).map(\.fileURL)
                 PhotosFinderRevealAction.reveal(urls)
             },
-            rotateSelectionLeft: { model.grid.rotateSelected(clockwise: false) },
-            rotateSelectionRight: { model.grid.rotateSelected(clockwise: true) },
+            rotateSelectionLeft: { model.grid.assetEditor.rotateSelected(clockwise: false) },
+            rotateSelectionRight: { model.grid.assetEditor.rotateSelected(clockwise: true) },
             markupSelection: { model.grid.showingMarkupSheet = true },
             showSelectionInfo: showSelectionInfo
         )

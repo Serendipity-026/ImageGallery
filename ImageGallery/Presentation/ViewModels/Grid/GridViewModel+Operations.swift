@@ -118,7 +118,7 @@ extension GridViewModel {
         if !selection.selectedIDs.isEmpty {
             showingBatchDeleteConfirm = true
         } else if singleSelectedPhoto != nil {
-            deleteSinglePhoto()
+            removalCoordinator.deleteSinglePhoto()
         }
     }
 

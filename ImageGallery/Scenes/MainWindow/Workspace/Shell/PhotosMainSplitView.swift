@@ -266,13 +266,13 @@ private struct LibrarySidebar: View, @MainActor Equatable {
                 model.grid.addDroppedPhotos(urls, to: album)
             },
             onDropToTag: { urls, tag in
-                model.grid.addDroppedPhotos(urls, tag: tag)
+                model.grid.metadataEditor.addDroppedPhotos(urls, tag: tag)
             },
             albumDropPreviewCount: { album in
                 model.grid.actionableSelectedPhotoCount(forAddingTo: album)
             },
             tagDropPreviewCount: { tag in
-                model.grid.actionableSelectedPhotoCount(forAdding: tag)
+                model.grid.metadataEditor.actionableSelectedPhotoCount(forAdding: tag)
             }
         )
     }

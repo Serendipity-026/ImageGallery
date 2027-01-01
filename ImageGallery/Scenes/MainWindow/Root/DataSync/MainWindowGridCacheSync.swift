@@ -34,7 +34,7 @@ extension View {
             model.grid.allTags = allTags
         }
         if let smartFolders {
-            model.grid.smartFoldersCache = smartFolders
+            model.grid.sidebarEntityCache.smartFolders = smartFolders
         }
         if let photoMetadata, let albumMemberships {
             model.grid.replaceRelationSnapshots(

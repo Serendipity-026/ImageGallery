@@ -17,8 +17,8 @@ extension GridViewModel {
         // can change between confirmation and execution without a grid render.
         let currentPhotos = visiblePhotos
         let key = selectedInVisibleCacheKey()
-        if selectedInVisibleCacheValid && key == cachedSelectedInVisibleKey {
-            return cachedSelectedInVisible
+        if selectionCache.isSelectedInVisibleValid && key == selectionCache.selectedInVisibleKey {
+            return selectionCache.selectedInVisible
         }
         let computed: [Photo]
         if selection.singleSelectedID != nil {
@@ -26,9 +26,9 @@ extension GridViewModel {
         } else {
             computed = selection.selectedPhotos(in: currentPhotos)
         }
-        cachedSelectedInVisible = computed
-        cachedSelectedInVisibleKey = key
-        selectedInVisibleCacheValid = true
+        selectionCache.selectedInVisible = computed
+        selectionCache.selectedInVisibleKey = key
+        selectionCache.isSelectedInVisibleValid = true
         return computed
     }
 
@@ -36,8 +36,8 @@ extension GridViewModel {
     private func selectedInVisibleCacheKey() -> Int {
         var hasher = Hasher()
         hasher.combine(selection.selectedIDs)
-        hasher.combine(cachedVisibleKey)
-        hasher.combine(visibleCacheValid)
+        hasher.combine(photoCache.visibleKey)
+        hasher.combine(photoCache.isVisibleValid)
         return hasher.finalize()
     }
 
@@ -52,7 +52,7 @@ extension GridViewModel {
     }
     var libraryStats: PhotoStatsSnapshot {
         let key = libraryStatsCurrentKey
-        if let cached = cachedLibraryStats, libraryStatsCacheKey == key {
+        if let cached = photoCache.libraryStats, photoCache.libraryStatsKey == key {
             return cached
         }
         let recorder = PerformanceMetricsRecorder.shared
@@ -63,10 +63,10 @@ extension GridViewModel {
         let snapshot = PhotoStatsSnapshot.compute(
             allPhotos,
             metadataByPhotoID: metadataByPhotoID,
-            albumIDsByPhotoID: albumIDsByPhotoID
+            albumIDsByPhotoID: albumIndex.albumIDsByPhotoID
         )
-        cachedLibraryStats = snapshot
-        libraryStatsCacheKey = key
+        photoCache.libraryStats = snapshot
+        photoCache.libraryStatsKey = key
         return snapshot
     }
 
@@ -79,15 +79,15 @@ extension GridViewModel {
     /// stable snapshot instead of each scanning and sorting the whole library.
     var duplicateGroups: [[Photo]] {
         let key = duplicateGroupsCurrentKey
-        if duplicateGroupsCacheValid && key == duplicateGroupsCacheKey {
-            return cachedDuplicateGroups
+        if photoCache.isDuplicateGroupsValid && key == photoCache.duplicateGroupsKey {
+            return photoCache.duplicateGroups
         }
         let signpost = PerformanceSignposts.beginDuplicateGroupDerivation()
         defer { PerformanceSignposts.endDuplicateGroupDerivation(signpost) }
         let groups = PhotoStats.duplicateGroups(in: allPhotos)
-        cachedDuplicateGroups = groups
-        duplicateGroupsCacheKey = key
-        duplicateGroupsCacheValid = true
+        photoCache.duplicateGroups = groups
+        photoCache.duplicateGroupsKey = key
+        photoCache.isDuplicateGroupsValid = true
         return groups
     }
 

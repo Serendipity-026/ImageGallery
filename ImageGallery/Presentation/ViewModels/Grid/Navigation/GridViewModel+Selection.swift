@@ -12,20 +12,20 @@ extension GridViewModel {
     /// Single selected photo and visible index, cached for repeated view reads.
     var resolvedSingle: (photo: Photo, visibleIndex: Int)? {
         let key = resolvedSingleCacheKey()
-        if resolvedSingleCacheValid && key == cachedResolvedSingleKey {
-            return cachedResolvedSingle
+        if selectionCache.isResolvedSingleValid && key == selectionCache.resolvedSingleKey {
+            return selectionCache.resolvedSingle
         }
         guard let id = selection.singleSelectedID,
               let idx = visiblePhotos.firstIndex(where: { $0.id == id }) else {
-            cachedResolvedSingle = nil
-            cachedResolvedSingleKey = key
-            resolvedSingleCacheValid = true
+            selectionCache.resolvedSingle = nil
+            selectionCache.resolvedSingleKey = key
+            selectionCache.isResolvedSingleValid = true
             return nil
         }
         let result = (visiblePhotos[idx], idx)
-        cachedResolvedSingle = result
-        cachedResolvedSingleKey = key
-        resolvedSingleCacheValid = true
+        selectionCache.resolvedSingle = result
+        selectionCache.resolvedSingleKey = key
+        selectionCache.isResolvedSingleValid = true
         return result
     }
 
@@ -33,8 +33,8 @@ extension GridViewModel {
     private func resolvedSingleCacheKey() -> Int {
         var hasher = Hasher()
         hasher.combine(selection.singleSelectedID)
-        hasher.combine(cachedVisibleKey)
-        hasher.combine(visibleCacheValid)
+        hasher.combine(photoCache.visibleKey)
+        hasher.combine(photoCache.isVisibleValid)
         return hasher.finalize()
     }
 

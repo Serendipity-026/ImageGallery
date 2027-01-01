@@ -33,7 +33,7 @@
 
 辅助功能树给出的动作名为「清除 import-fixture-1.png 的评级」，实际改变两项。这里缺少范围信息。仅查验了辅助功能属性，没有听测 VoiceOver。
 
-[网格](../../ImageGallery/Scenes/MainWindow/Workspace/Grid/Cell/NativePhotoCollectionItem+Metadata.swift)和[列表](../../ImageGallery/Scenes/MainWindow/Workspace/Shell/ListTimeline/PhotoListView.swift)按单项值判断是否清除。[选择桥接](../../ImageGallery/Scenes/MainWindow/Workspace/Shell/PhotosMainContent/Content/PhotosMainContentView+Grid.swift)保留已选集合，[写入层](../../ImageGallery/Presentation/ViewModels/Grid/Editing/GridViewModel+Rating.swift)更新整组。[批量详情](../../ImageGallery/Features/PhotoViewer/Views/Inspector/BatchPhotoInfoInspectorView.swift)则先求共同值。列表色标有相似判断，尚未实点验证。
+[网格](../../ImageGallery/Scenes/MainWindow/Workspace/Grid/Cell/NativePhotoCollectionItem+Metadata.swift)和[列表](../../ImageGallery/Scenes/MainWindow/Workspace/Shell/ListTimeline/PhotoListView.swift)按单项值判断是否清除。[选择桥接](../../ImageGallery/Scenes/MainWindow/Workspace/Shell/PhotosMainContent/Content/PhotosMainContentView+Grid.swift)保留已选集合，[写入层](../../ImageGallery/Presentation/ViewModels/Grid/Editing/GridMetadataEditor.swift)更新整组。[批量详情](../../ImageGallery/Features/PhotoViewer/Views/Inspector/BatchPhotoInfoInspectorView.swift)则先求共同值。列表色标有相似判断，尚未实点验证。
 
 **建议作为页面 06 首个修正。** 保持每项显示自己的值，执行动作时先确定目标集合，再用共同值判断。混合值统一赋值，只有整组已相同且再次选择该值才清空。点击未选项仍只操作该项。多选提示和辅助功能名称说明项数。复测同值、混合、未评、点选范围外项目、筛选后选项消失、撤销重做与重启持久化。网格、列表、紧凑菜单、右键和详情都要覆盖。
 
@@ -47,7 +47,7 @@
 
 - 批量详情建议用「所选素材」或直接省去重复标题。文件操作用「重命名 5 个文件」。图片专属工具继续用「图片」。同步复核[操作提示](../../ImageGallery/Domain/Localization/Copy/Copy+Batch.swift)、[标题](../../ImageGallery/Domain/Localization/Copy/Navigation/Copy+ContextMenu.swift)、[批量分组](../../ImageGallery/Domain/Localization/Copy/Library/Copy+ExperiencePhase12.swift)与辅助功能名称，避免机械替换内部 Photo 类型。
 - 混选时尺寸一栏显示「混合」，音频和文档没有同义的像素尺寸。建议在不适用时省略，或说明统计覆盖范围。保留总大小与文件数。
-- [预览](../../ImageGallery/Features/Sheets/BatchRenameSheet.swift)只计算前三项中的重名，[执行计划](../../ImageGallery/Presentation/ViewModels/Grid/Editing/GridViewModel+Rename.swift)遍历全部并检查磁盘。建议把示例和整批冲突数明确区分。补测前 3 项扩展名不同、第 4 项起重名的情况。本轮未验证实际改名和磁盘冲突，不据此推断有覆盖风险。
+- [预览](../../ImageGallery/Features/Sheets/BatchRenameSheet.swift)只计算前三项中的重名，[执行计划](../../ImageGallery/Presentation/ViewModels/Grid/Editing/GridAssetEditor.swift)遍历全部并检查磁盘。建议把示例和整批冲突数明确区分。补测前 3 项扩展名不同、第 4 项起重名的情况。本轮未验证实际改名和磁盘冲突，不据此推断有覆盖风险。
 
 ### 3 · 托管副本需要更早说明　中优先级，设计判断
 

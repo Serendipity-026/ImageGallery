@@ -1,4 +1,12 @@
 {
   "directories": {},
-  "files": {}
+  "files": {},
+  "types": {
+    "ContentViewModel": 1193,
+    "GridViewModel": 1549,
+    "ImportViewModel": 916,
+    "NativePhotoCollectionItem": 1140,
+    "PhotosMainContentView": 1685,
+    "PhotosMainWindowView": 1150
+  }
 }

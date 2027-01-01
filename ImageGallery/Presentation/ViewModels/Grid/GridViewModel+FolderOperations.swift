@@ -174,7 +174,7 @@ extension GridViewModel {
         shouldBelong: Bool
     ) -> [Photo] {
         photos.filter { photo in
-            albumIDsByPhotoID[photo.id, default: []].contains(album.id) != shouldBelong
+            albumIndex.albumIDsByPhotoID[photo.id, default: []].contains(album.id) != shouldBelong
         }
     }
 }

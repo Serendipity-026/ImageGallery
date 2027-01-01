@@ -86,7 +86,7 @@ extension MainWindowDialogConfiguration {
                 Copy.Library.confirmPermanentDeletion(model.grid.selectedPhotosInVisible.count { $0.isInTrash })
             },
             confirmPermanentDelete: {
-                Task { @MainActor in await model.grid.permanentDeleteSelected() }
+                Task { @MainActor in await model.grid.removalCoordinator.permanentDeleteSelected() }
             },
             showingDuplicateCheck: Binding(
                 get: { model.importVM.importDuplicateCheck != nil },

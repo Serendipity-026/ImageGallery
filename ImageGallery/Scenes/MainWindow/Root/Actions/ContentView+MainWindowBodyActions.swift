@@ -30,7 +30,7 @@ extension ContentView {
                 showSidebar.toggle()
                 model.settings.showSidebar = showSidebar
             },
-            onSetRating: { model.grid.batchSetRating($0) },
+            onSetRating: { model.grid.metadataEditor.batchSetRating($0) },
             onDelete: { model.grid.handleDelete() },
             onSelectAll: { model.grid.selection = model.grid.selection.settingAll(in: model.grid.visiblePhotos) },
             onZoomIn: { model.grid.zoomIn() },
@@ -38,14 +38,14 @@ extension ContentView {
             onResetZoom: { model.grid.resetThumbnailSize() },
             onExport: { model.grid.batchExport() },
             onReturn: { model.grid.enterImmersiveFromSelection() },
-            onBatchDelete: { model.grid.batchDelete() },
+            onBatchDelete: { model.grid.removalCoordinator.batchDelete() },
             onEmptyTrash: {
-                Task { @MainActor in await model.grid.emptyTrash() }
+                Task { @MainActor in await model.grid.removalCoordinator.emptyTrash() }
             },
             onSelectionEscape: { model.grid.selection = .empty },
             onRestoreSelection: { model.restoreSelection(model.settings.sidebarSelection) },
             onSerializeSidebarSelection: { model.persistSelection($0) },
-            onClearSelectionOnFilterChange: { model.grid.clearSelectionOnFilterChange() },
+            onClearSelectionOnFilterChange: { model.grid.removalCoordinator.clearSelectionOnFilterChange() },
             onPurgeExpiredTrashOnStartup: { model.purgeExpiredTrashOnStartup() },
             onCheckStorage: { model.checkStorage() },
             onConsumePendingPhotoId: { model.consumePendingPhotoId() },

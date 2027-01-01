@@ -1,11 +1,21 @@
+//
+//  GridMetadataEditor+CaptureDate.swift
+//  ImageGallery
+//
+//  Capture-date editing on the grid selection: lazy metadata records, a
+//  transactional save with rollback, and undo entries that re-apply them.
+//
+
 import Foundation
 import SwiftData
 
-extension GridViewModel {
+extension GridMetadataEditor {
+    // MARK: - Capture date
+
     func presentCaptureDateEditor() {
-        guard let first = selectedPhotosInVisible.first else { return }
-        captureDateDraft = captureDate(for: first)
-        showingCaptureDateEditor = true
+        guard let first = grid.selectedPhotosInVisible.first else { return }
+        grid.captureDateDraft = grid.captureDate(for: first)
+        grid.showingCaptureDateEditor = true
     }
 
     @discardableResult
@@ -15,7 +25,7 @@ extension GridViewModel {
 
     @discardableResult
     func updateCaptureDate(for photos: [Photo], to newDate: Date) -> Bool {
-        guard !photos.isEmpty, let context = dependencies.state.library.modelContext(),
+        guard !photos.isEmpty, let context = grid.dependencies.state.library.modelContext(),
               photos.allSatisfy({ $0.modelContext === context }) else { return false }
         guard let records = metadataRecords(for: photos, in: context),
               records.count == photos.count
@@ -45,18 +55,18 @@ extension GridViewModel {
                 updatedAt: .now
             )
         }
-        guard persistCaptureDateStates(edited, in: context) else { return false }
+        guard Self.persistCaptureDateStates(edited, in: context, on: grid) else { return false }
 
-        undoManager.registerUndoOnlyResult(
+        grid.undoManager.registerUndoOnlyResult(
             description: Copy.Detail.undoEditCaptureDate(changedRecords.count),
             affectedPhotoIDs: Set(changedRecords.map(\.photoID)),
-            undo: { [weak self] in
-                guard let self, let context = self.dependencies.state.library.modelContext() else { return false }
-                return self.persistCaptureDateStates(previous, in: context)
+            undo: { [weak grid] in
+                guard let grid, let context = grid.dependencies.state.library.modelContext() else { return false }
+                return Self.persistCaptureDateStates(previous, in: context, on: grid)
             },
-            redo: { [weak self] in
-                guard let self, let context = self.dependencies.state.library.modelContext() else { return false }
-                return self.persistCaptureDateStates(edited, in: context)
+            redo: { [weak grid] in
+                guard let grid, let context = grid.dependencies.state.library.modelContext() else { return false }
+                return Self.persistCaptureDateStates(edited, in: context, on: grid)
             }
         )
         return true
@@ -76,7 +86,7 @@ extension GridViewModel {
             // A failed read is not evidence that no metadata exists. Creating
             // replacement records here could duplicate a real record and
             // leave the visible inspector out of sync with persisted data.
-            dependencies.actions.presentError(
+            grid.dependencies.actions.presentError(
                 GalleryError.photoMetadataUpdateFailed(
                     operation: .setCaptureDate,
                     underlying: error
@@ -100,9 +110,10 @@ extension GridViewModel {
     }
 
     @discardableResult
-    private func persistCaptureDateStates(
+    private static func persistCaptureDateStates(
         _ states: [CaptureDateState],
-        in context: ModelContext
+        in context: ModelContext,
+        on grid: GridViewModel
     ) -> Bool {
         let rollback = states.map {
             CaptureDateState(
@@ -113,8 +124,8 @@ extension GridViewModel {
             )
         }
         applyCaptureDateStates(states)
-        guard context.saveWithLog(onError: { [weak self] error in
-            self?.dependencies.actions.presentError(
+        guard context.saveWithLog(onError: { [weak grid] error in
+            grid?.dependencies.actions.presentError(
                 GalleryError.photoMetadataUpdateFailed(
                     operation: .setCaptureDate,
                     underlying: error
@@ -125,13 +136,13 @@ extension GridViewModel {
             return false
         }
         for state in states {
-            metadataByPhotoID[state.record.photoID] = PhotoMetadataSnapshot(metadata: state.record)
+            grid.metadataByPhotoID[state.record.photoID] = PhotoMetadataSnapshot(metadata: state.record)
         }
-        invalidatePhotoData()
+        grid.invalidatePhotoData()
         return true
     }
 
-    private func applyCaptureDateStates(_ states: [CaptureDateState]) {
+    private static func applyCaptureDateStates(_ states: [CaptureDateState]) {
         for state in states {
             state.record.capturedAt = state.date
             state.record.captureDateSource = state.source

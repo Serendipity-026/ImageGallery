@@ -39,11 +39,11 @@ extension ContentViewModel {
             }
 
         case .addTag(let name):
-            let count = grid.batchAddTag(name)
+            let count = grid.metadataEditor.batchAddTag(name)
             Logger.app.info("External add-tag request updated \(count, privacy: .public) photos")
 
         case .setRating(let rating):
-            grid.batchSetRating(rating)
+            grid.metadataEditor.batchSetRating(rating)
         }
     }
 }

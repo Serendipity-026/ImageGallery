@@ -72,7 +72,7 @@ struct DuplicateReviewView: View {
                     workspaceToolbarState.duplicateCleanupToken = nil
                 }
             }
-            guard await model.grid.cleanDuplicateGroups(keeping: request) != nil else { return }
+            guard await model.grid.removalCoordinator.cleanDuplicateGroups(keeping: request) != nil else { return }
             guard workspaceToolbarState.duplicateCleanupToken == token else { return }
             workspaceToolbarState.duplicateKeepers = [:]
             workspaceToolbarState.duplicateRecommendations = [:]
@@ -106,7 +106,7 @@ struct DuplicateReviewView: View {
                         DuplicateCandidateCard(
                             photo: photo,
                             metadata: model.grid.metadataByPhotoID[photo.id],
-                            albumCount: model.grid.albumIDsByPhotoID[photo.id]?.count ?? 0,
+                            albumCount: model.grid.albumIndex.albumIDsByPhotoID[photo.id]?.count ?? 0,
                             isKeeper: workspaceToolbarState.duplicateKeepers[hash] == photo.id,
                             isRecommended: recommendation?.photoID == photo.id,
                             onChoose: { workspaceToolbarState.duplicateKeepers[hash] = photo.id }
@@ -145,7 +145,7 @@ struct DuplicateReviewView: View {
                   let recommendation = DuplicateCleanupPolicy.recommendation(
                     for: group,
                     metadataByPhotoID: model.grid.metadataByPhotoID,
-                    albumIDsByPhotoID: model.grid.albumIDsByPhotoID
+                    albumIDsByPhotoID: model.grid.albumIndex.albumIDsByPhotoID
                   ) else { continue }
             keepers[hash] = workspaceToolbarState.duplicateKeepers[hash] ?? recommendation.photoID
             recommendations[hash] = recommendation

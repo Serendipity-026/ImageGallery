@@ -1,34 +1,38 @@
 ---
 id: STANDARD-FILE-SIZE-BUDGET
-title: 文件与目录体量预算
+title: 文件、目录与类型体量预算
 type: standard
 status: active
 version: 1.0
 created: 2026-12-31
-updated: 2026-12-31
+updated: 2027-01-01
 scope: Swift 生产代码
 ---
 
-# 文件与目录体量预算
+# 文件、目录与类型体量预算
 
-`scripts/check-project-layout.py` 对生产 Swift 代码执行两道体量阈值：
+`scripts/check-project-layout.py` 对生产 Swift 代码执行三道体量阈值：
 
 - 单个文件超过 **400 行**；
-- 单个目录直接包含超过 **15 个 Swift 文件**。
+- 单个目录直接包含超过 **15 个 Swift 文件**；
+- 单个类型按片段累加超过 **800 行**（只在 `ImageGallery/` 内声明的类型计入；对
+  `View` 等外部类型的扩展只是辅助面，不计入）。
 
 超过阈值不是立即失败，但会记入 `scripts/size-budgets.json` 形成预算。预算只允许下降：
 
-- 新文件越过阈值、已有文件行数增长、目录文件数增长 → 门禁 FAIL，要求拆分；
-- 文件或目录已缩小 → 同一提交内运行 `python3 scripts/check-project-layout.py --update-budgets`
+- 新文件越过阈值、已有文件行数增长、目录文件数增长、类型跨片段累加增长 → 门禁 FAIL，要求拆分或抽出协作对象；
+- 文件、目录或类型已缩小 → 同一提交内运行 `python3 scripts/check-project-layout.py --update-budgets`
   下调预算，否则按 stale budget 报错。
 
 ## 为什么是预算而不是上限
 
 `GridViewModel`、`Copy`、`PhotosMainContentView` 等历史巨型类型已按职责分布在多个文件中，
-单文件均在阈值内；`Presentation/ViewModels/Settings/Settings.swift` 的持久化加载与 legacy
-迁移也已抽到 `SettingsLoader.swift`，单文件预算当前无超限条目。
-预算把"不再变胖"变成可执行门禁，并在每次缩小时锁住收益；拆分按
-[架构文档](../../ARCHITECTURE.md) 的职责边界渐进推进。
+`Presentation/ViewModels/Settings/Settings.swift` 的持久化加载与 legacy 迁移已抽到
+`SettingsLoader.swift`，单文件预算当前无超限条目。类型维度仍有 6 个千行级记录：
+`PhotosMainContentView`、`GridViewModel`、`ContentViewModel`、`PhotosMainWindowView`、
+`NativePhotoCollectionItem`、`ImportViewModel`。它们按类型只减不增地记录，每次抽出协作对象
+或减少片段后必须同步收紧预算。预算把"不再变胖"变成可执行门禁，并在每次缩小时锁住收益；
+拆分按[架构文档](../../ARCHITECTURE.md) 的职责边界渐进推进。
 
 ## 操作
 

@@ -133,8 +133,8 @@ extension PhotosMainWindowView {
                         guard !urls.isEmpty else { return }
                         model.grid.sharingURLs = urls
                     },
-                    rotateLeft: { model.grid.rotateSelected(clockwise: false) },
-                    rotateRight: { model.grid.rotateSelected(clockwise: true) },
+                    rotateLeft: { model.grid.assetEditor.rotateSelected(clockwise: false) },
+                    rotateRight: { model.grid.assetEditor.rotateSelected(clockwise: true) },
                     addToAlbum: addCurrentTriagePhoto(to:)
                 ),
                 context: ViewerToolbarContext(
@@ -156,8 +156,8 @@ extension PhotosMainWindowView {
             RecycleBinViewerToolbar(
                 actions: RecycleBinViewerToolbarActions(
                     dismiss: { photoDetailCommands.dismiss += 1 },
-                    restore: { model.grid.restoreSelectedFromTrash() },
-                    requestPermanentDelete: { model.grid.requestPermanentDeleteSelected() }
+                    restore: { model.grid.removalCoordinator.restoreSelectedFromTrash() },
+                    requestPermanentDelete: { model.grid.removalCoordinator.requestPermanentDeleteSelected() }
                 ),
                 isEnabled: model.grid.immersivePhoto?.isInTrash == true
             )
@@ -166,8 +166,8 @@ extension PhotosMainWindowView {
                 selectedCount: model.grid.selectedPhotosInVisible.filter(\.isInTrash).count,
                 trashedCount: model.grid.trashedCount,
                 actions: RecycleBinToolbarActions(
-                    restoreSelected: { model.grid.restoreSelectedFromTrash() },
-                    requestPermanentDeleteSelected: { model.grid.requestPermanentDeleteSelected() },
+                    restoreSelected: { model.grid.removalCoordinator.restoreSelectedFromTrash() },
+                    requestPermanentDeleteSelected: { model.grid.removalCoordinator.requestPermanentDeleteSelected() },
                     requestEmptyTrash: { model.grid.showingEmptyTrashConfirm = true }
                 )
             )
@@ -246,7 +246,7 @@ extension PhotosMainWindowView {
                 isInDuplicatesMode: model.sidebarSelection == .duplicates,
                 albums: PhotoSelectionContextPresentation.albums(
                     folders: model.grid.folders,
-                    albumIDsByPhotoID: model.grid.albumIDsByPhotoID,
+                    albumIDsByPhotoID: model.grid.albumIndex.albumIDsByPhotoID,
                     selected: selected
                 ),
                 tags: PhotoSelectionContextPresentation.tags(

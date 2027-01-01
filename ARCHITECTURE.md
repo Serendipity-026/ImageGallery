@@ -58,7 +58,7 @@ ImageGallery 是单主窗口的 macOS 照片管理应用：
 目录规则：
 
 1. **一个目录只放一类东西。** `Root/` 只做组合与 modifier 管线，不写业务；`UI/` 不放 `ModelContext`、文件操作或恢复逻辑。
-2. **规模复核。** 目录直接包含超过 15 个 Swift 文件或源文件超过 400 行时按职责评估；这些阈值由 [size-budgets.json](scripts/size-budgets.json) 锁定为只减不增预算，拆分后需同步收紧。优先拆分互相独立的业务，保持事务和状态所有权完整。详见[目录地图与检查](docs/architecture/directory-structure.md)与[文件与目录体量预算](docs/quality/file-size-budget.md)。
+2. **规模复核。** 目录直接包含超过 15 个 Swift 文件、源文件超过 400 行或单个类型按片段累加超过 800 行时按职责评估；这些阈值由 [size-budgets.json](scripts/size-budgets.json) 锁定为只减不增预算，拆分后需同步收紧。优先拆分互相独立的业务，保持事务和状态所有权完整。详见[目录地图与检查](docs/architecture/directory-structure.md)与[文件、目录与类型体量预算](docs/quality/file-size-budget.md)。
 3. **命名。** 同一类型的分区扩展用 `Xxx+Area.swift`；一个文件一个主要类型；Feature 内 View 与 ViewModel 成对出现，不把 ViewModel 放进 `Views/`。
 4. **修改边界。** 新业务先找已有 action/ViewModel/service 边界，不在 View 内建第二份逻辑；与第 11 节一致。
 5. **测试布局。** `ImageGalleryTests/` 按层与功能分组：`Support/`（测试基座与路径）、`Domain/`、`Persistence/`、`Services/`（含 `Library/`、`Imaging/`）、`Import/`、`BrowserExtension/`、`Presentation/`（含 `Content/`、`Grid/`、`Settings/`、`Viewer/`）、`UI/`（含 `Grid/`、`Chrome/`）、`Performance/`；跨层资源通过 `Support/TestPaths.swift` 解析，不按固定父目录层级拼路径。
@@ -147,7 +147,7 @@ ImageGalleryApp
 
 `ContentViewModel` 是主窗口业务门面，按职责拆分 extension，并组合：
 
-- `GridViewModel`：可见照片、选择、排序、筛选、网格操作；导出会话、滚动锚点发布、搜索呈现、缩略图刷新令牌、语音播报与窗口级网格布局状态（`NativePhotoGridLayoutState`）由 `Grid/Collaboration/` 下的协作对象持有，ViewModel 只做转发；布局状态通过 `NativePhotoGridViewportHost` 协议调用 AppKit 网格，不反向引用 Scenes。
+- `GridViewModel`：可见照片、选择、排序、筛选与网格导航；导出会话、滚动锚点发布、搜索呈现、缩略图刷新令牌、语音播报与窗口级网格布局状态（`NativePhotoGridLayoutState`）由 `Grid/Collaboration/` 下的协作对象持有。元数据编辑（评分、色标、标签、备注、拍摄日期）、文件编辑（重命名、批量重命名、旋转）与删除流程（回收站、永久删除、重复清理）分别由 `GridMetadataEditor`、`GridAssetEditor`、`GridRemovalCoordinator` 承担，通过 `grid.metadataEditor` / `assetEditor` / `removalCoordinator` 访问且不持有自身状态。布局状态通过 `NativePhotoGridViewportHost` 协议调用 AppKit 网格，不反向引用 Scenes。
 - `ImportViewModel`：导入进度与导入结果。
 - `UserSettings`：用户偏好、外观、视图模式和缩略图档位。
 

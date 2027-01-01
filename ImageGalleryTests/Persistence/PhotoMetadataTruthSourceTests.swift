@@ -74,7 +74,7 @@ struct PhotoMetadataTruthSourceTests {
         let editedDate = Date(timeIntervalSince1970: 9_999)
         let originalDates = metadata.map(\.capturedAt)
 
-        #expect(model.grid.updateCaptureDate(for: photos, to: editedDate))
+        #expect(model.grid.metadataEditor.updateCaptureDate(for: photos, to: editedDate))
         #expect(metadata.allSatisfy { $0.capturedAt == editedDate })
         #expect(metadata.allSatisfy { $0.captureDateSource == .userEdited })
         #expect(model.undoManager.canUndo)
@@ -93,7 +93,7 @@ struct PhotoMetadataTruthSourceTests {
         let (model, container, photos, metadata) = try makeModel(photoCount: 1)
         let originalUpdateTime = metadata[0].updatedAt
 
-        #expect(model.grid.updateCaptureDate(for: photos, to: metadata[0].capturedAt))
+        #expect(model.grid.metadataEditor.updateCaptureDate(for: photos, to: metadata[0].capturedAt))
         #expect(metadata[0].captureDateSource == .exifOriginal)
         #expect(metadata[0].updatedAt == originalUpdateTime)
         #expect(!model.undoManager.canUndo)
@@ -105,7 +105,7 @@ struct PhotoMetadataTruthSourceTests {
         let firstDate = metadata[0].capturedAt
         let secondDate = metadata[1].capturedAt
 
-        #expect(model.grid.updateCaptureDate(for: photos, to: firstDate))
+        #expect(model.grid.metadataEditor.updateCaptureDate(for: photos, to: firstDate))
         #expect(metadata[0].captureDateSource == .exifOriginal)
         #expect(metadata[1].capturedAt == firstDate)
         #expect(metadata[1].captureDateSource == .userEdited)
@@ -125,7 +125,7 @@ struct PhotoMetadataTruthSourceTests {
         container.mainContext.delete(metadata[0])
         try container.mainContext.save()
 
-        #expect(model.grid.updateCaptureDate(for: photos, to: photos[0].importedAt))
+        #expect(model.grid.metadataEditor.updateCaptureDate(for: photos, to: photos[0].importedAt))
         #expect(try container.mainContext.fetchCount(FetchDescriptor<PhotoMetadata>()) == 0)
         #expect(!container.mainContext.hasChanges)
         #expect(!model.undoManager.canUndo)
@@ -137,7 +137,7 @@ struct PhotoMetadataTruthSourceTests {
         try container.mainContext.save()
         let newDate = Date(timeIntervalSince1970: 12345)
 
-        #expect(model.grid.updateCaptureDate(for: photos, to: newDate))
+        #expect(model.grid.metadataEditor.updateCaptureDate(for: photos, to: newDate))
         let created = try #require(container.mainContext.fetch(FetchDescriptor<PhotoMetadata>()).first)
         #expect(created.capturedAt == newDate)
         #expect(created.captureDateSource == .userEdited)

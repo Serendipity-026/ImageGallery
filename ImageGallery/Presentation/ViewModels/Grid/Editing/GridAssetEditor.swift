@@ -1,21 +1,30 @@
 //
-//  GridViewModel+Rename.swift
+//  GridAssetEditor.swift
 //  ImageGallery
 //
-//  Batch rename planning, execution, undo, and collision handling.
+//  File-level edits on selected photos: single rename, batch rename planning
+//  and execution, and rotation dispatch. Transaction and recovery semantics
+//  live here so the grid model stays a coordinator. Reach it via
+//  `grid.assetEditor`.
 //
 
 import Foundation
-import SwiftUI
-import SwiftData
 import os
+import SwiftData
+import SwiftUI
 
-extension GridViewModel {
+@MainActor
+struct GridAssetEditor {
+    let grid: GridViewModel
+
+    // MARK: - Single rename
+
     @discardableResult
     func renamePhoto(_ photo: Photo, baseName: String) -> Bool {
         let name = baseName.trimmingCharacters(in: .whitespacesAndNewlines)
         guard BatchRenameTemplate.isSafeFilenameComponent(name),
-              let context = dependencies.state.library.modelContext(), photo.modelContext === context else { return false }
+              let context = grid.dependencies.state.library.modelContext(),
+              photo.modelContext === context else { return false }
         let oldURL = photo.fileURL
         if name == oldURL.deletingPathExtension().lastPathComponent { return true }
         let destination = oldURL.deletingLastPathComponent().appendingPathComponent(name)
@@ -26,34 +35,35 @@ extension GridViewModel {
         return executeRenamePlans(plans: [plan], collisionCount: 0, modelContext: context)
     }
 
-    // MARK: - 批量重命名
-    /// 模板: {n} {n:N} {originalName} (见 BatchRenameTemplate)
-    /// - 规划步骤: prepareRenamePlans 渲染 + 去重 (within-batch + on-disk 双层)
-    /// - 执行步骤: 成功持久化后才注册 undo，单步撤销整批
-    /// - 错误处理: 文件移动与 SwiftData 保存作为一个可补偿操作
+    // MARK: - Batch rename
+
+    /// Template: {n} {n:N} {originalName} (see BatchRenameTemplate)
+    /// - Planning: render in prepareRenamePlans and deduplicate (within-batch + on-disk)
+    /// - Execution: register a single-step batch undo only after persistence succeeds
+    /// - Errors: file moves and the SwiftData save form one compensable operation
     @discardableResult
     func batchRename(template: String) -> Bool {
-        batchRename(photos: selectedPhotosInVisible, template: template)
+        batchRename(photos: grid.selectedPhotosInVisible, template: template)
     }
 
     /// Explicit targets for an already-open editor; selection can change in
     /// another surface without changing this transaction's subject.
     @discardableResult
     func batchRename(photos: [Photo], template: String) -> Bool {
-        guard !photos.isEmpty, let modelContext = dependencies.state.library.modelContext(),
+        guard !photos.isEmpty, let modelContext = grid.dependencies.state.library.modelContext(),
               photos.allSatisfy({ $0.modelContext === modelContext }) else { return false }
         let trimmed = template.trimmingCharacters(in: .whitespaces)
         guard !trimmed.isEmpty else { return false }
-        // 规划步骤: 渲染 + 去重 + 收集 Plan
+        // Planning step: render, deduplicate, and collect plans.
         guard let result = prepareRenamePlans(template: trimmed, photos: photos) else { return false }
-        // 执行步骤: 先完成可补偿操作，成功后再注册 undo。
+        // Execution step: run the compensable operation first, then register undo on success.
         return executeRenamePlans(plans: result.plans, collisionCount: result.collisionCount, modelContext: modelContext)
     }
 
-    /// 批量重命名规划步骤。
-    /// - 渲染 template + within-batch uniquify + on-disk collision check
-    /// - 撞名 _1.._9999 耗尽 → collisionCount++, 跳过这条 (其他 photo 仍 rename)
-    /// - 返回 nil 表示没有可执行 plan (空 selection 或 template 全 fail)
+    /// Batch rename planning step.
+    /// - Renders the template, uniquifies within the batch, and checks collisions on disk
+    /// - Exhausting _1.._9999 increments collisionCount and skips that photo (others still rename)
+    /// - Returns nil when no executable plan remains (empty selection or every template failed)
     private func prepareRenamePlans(template: String, photos: [Photo]) -> (plans: [RenamePlan], collisionCount: Int)? {
         var collisionCount = 0
         var plans: [RenamePlan] = []
@@ -93,7 +103,7 @@ extension GridViewModel {
                 collisionCount += 1
                 continue
             } catch {
-                // 其他 BatchRenameError (例如 unexpected 内部错误) — 跳过这条
+                // Other BatchRenameError cases (unexpected internal errors) skip this photo too.
                 collisionCount += 1
                 continue
             }
@@ -108,41 +118,50 @@ extension GridViewModel {
         return (plans, collisionCount)
     }
 
-    /// 批量重命名执行步骤。
-    /// - 成功后走 undoManager.registerUndoOnlyResult，coalesceId="rename" 合并连续操作
-    /// - 任一文件移动或 SwiftData 保存失败时，撤回已移动文件和内存修改
+    /// Batch rename execution step.
+    /// - On success registers undo via undoManager.registerUndoOnlyResult, coalesceId="rename"
+    /// - Any file move or SwiftData save failure rolls back moved files and in-memory edits
     private func executeRenamePlans(plans: [RenamePlan], collisionCount: Int, modelContext: ModelContext) -> Bool {
         let count = plans.count
-        guard performRenameTransaction(plans: plans, modelContext: modelContext, direction: .forward) else {
+        guard Self.performRenameTransaction(
+            plans: plans, modelContext: modelContext, direction: .forward, on: grid
+        ) else {
             return false
         }
 
         // Register only a completed, persisted operation. A failed save must
         // not add an undo item that refers to files which were rolled back.
-        undoManager.registerUndoOnlyResult(
+        grid.undoManager.registerUndoOnlyResult(
             description: Copy.Batch.undoBatchRename(count),
             affectedPhotoIDs: Set(plans.map { $0.photo.id }),
-            undo: { [weak self] in
-                self?.performRenameTransaction(plans: plans, modelContext: modelContext, direction: .undo) ?? false
+            undo: { [weak grid] in
+                guard let grid else { return false }
+                return Self.performRenameTransaction(
+                    plans: plans, modelContext: modelContext, direction: .undo, on: grid
+                )
             },
-            redo: { [weak self] in
-                self?.performRenameTransaction(plans: plans, modelContext: modelContext, direction: .forward) ?? false
+            redo: { [weak grid] in
+                guard let grid else { return false }
+                return Self.performRenameTransaction(
+                    plans: plans, modelContext: modelContext, direction: .forward, on: grid
+                )
             },
             coalesceId: "rename"
         )
 
         if collisionCount > 0 {
-            dependencies.actions.enqueueToast(Copy.Batch.toastBatchRenameCollisions(collisionCount), .warning, .long, nil)
+            grid.dependencies.actions.enqueueToast(Copy.Batch.toastBatchRenameCollisions(collisionCount), .warning, .long, nil)
         } else {
-            dependencies.actions.enqueueToast(Copy.Batch.toastBatchRenameSuccess(count), .success, .long, nil)
+            grid.dependencies.actions.enqueueToast(Copy.Batch.toastBatchRenameSuccess(count), .success, .long, nil)
         }
         return true
     }
 
-    private func performRenameTransaction(
+    private static func performRenameTransaction(
         plans: [RenamePlan],
         modelContext: ModelContext,
-        direction: RenameTransactionDirection
+        direction: RenameTransactionDirection,
+        on grid: GridViewModel
     ) -> Bool {
         let entries: [RenameFileTransaction.Entry]
         let recoveryEntries: [FileOperationRecoveryJournal.RenameEntry]
@@ -211,7 +230,7 @@ extension GridViewModel {
             recoveryJournal = try FileOperationRecoveryJournal.rename(entries: recoveryEntries)
         } catch {
             Logger.imageIO.error("无法创建重命名恢复日志: \(error.localizedDescription, privacy: .private)")
-            dependencies.actions.presentError(GalleryError.batchRenameFailed(underlying: error))
+            grid.dependencies.actions.presentError(GalleryError.batchRenameFailed(underlying: error))
             return false
         }
 
@@ -232,7 +251,7 @@ extension GridViewModel {
                 }
             }
         )
-        invalidatePhotoData()
+        grid.invalidatePhotoData()
 
         switch result {
         case .success:
@@ -250,7 +269,7 @@ extension GridViewModel {
             }
 
             if failure.phase == .save {
-                dependencies.actions.presentError(
+                grid.dependencies.actions.presentError(
                     GalleryError.photoMetadataUpdateFailed(
                         operation: operation,
                         underlying: failure.underlyingError
@@ -258,7 +277,7 @@ extension GridViewModel {
                 )
             }
             if failure.phase == .fileMove || !failure.rollbackErrors.isEmpty {
-                dependencies.actions.presentError(
+                grid.dependencies.actions.presentError(
                     GalleryError.batchRenameFailed(
                         underlying: failure.rollbackErrors.first ?? failure.underlyingError
                     )
@@ -271,7 +290,7 @@ extension GridViewModel {
         }
     }
 
-    private func completeRecoveryJournal(_ journal: FileOperationRecoveryJournal) {
+    private static func completeRecoveryJournal(_ journal: FileOperationRecoveryJournal) {
         do {
             try journal.complete()
         } catch {
@@ -279,6 +298,50 @@ extension GridViewModel {
                 "重命名恢复日志清理失败: \(error.localizedDescription, privacy: .private)"
             )
         }
+    }
+
+    // MARK: - Rotation
+
+    /// Freeze this command's targets; file work and result-aware history are
+    /// owned by the window's coordinator, shared by every rotation entry point.
+    func rotateSelected(clockwise: Bool) {
+        // Video, audio, and documents have no pixels; selecting only those is
+        // not a rotation request, and a mixed selection rotates the images.
+        let ids = grid.selectedPhotosInVisible
+            .filter { LibraryMediaKind.candidate(for: $0.fileURL) == .image }
+            .map(\.id)
+        guard !ids.isEmpty else {
+            grid.dependencies.actions.enqueueToast(Copy.Library.toastSelectRotateFirst, .info, .normal, nil)
+            return
+        }
+        guard let context = grid.dependencies.state.library.modelContext(),
+              let storage = grid.dependencies.services.photoStorage else { return }
+        if ids.count >= 10 {
+            grid.dependencies.actions.enqueueToast(Copy.Library.toastRotatingProgress(ids.count), .info, .short, nil)
+        }
+        grid.rotationCoordinator.enqueue(
+            photoIDs: ids, clockwise: clockwise, context: context, undoManager: grid.undoManager,
+            storage: storage,
+            didCommit: { [weak grid] ids in
+                grid?.refreshThumbnails(for: ids)
+                grid?.invalidatePhotoData()
+            },
+            didFinish: { [weak grid] outcome in
+                guard let grid else { return }
+                let succeeded = outcome.rotatedCount
+                let failed = outcome.requestedCount - succeeded
+                let undo = succeeded > 0 ? grid.undoManager.undoActionForCurrentEntry() : nil
+                grid.dependencies.actions.enqueueToast(
+                    failed == 0 ? Copy.Library.toastRotated(succeeded) : Copy.Library.toastRotationIncomplete(succeeded, failed: failed),
+                    failed == 0 ? .success : .warning,
+                    failed == 0 ? .normal : .long,
+                    undo
+                )
+            },
+            didFailVersionSwitch: { [weak grid] in
+                grid?.dependencies.actions.enqueueToast(Copy.Library.toastRotationHistoryFailed, .warning, .long, nil)
+            }
+        )
     }
 
     private enum RenameTransactionDirection {
@@ -294,4 +357,9 @@ extension GridViewModel {
         let newBase: String
         let newExt: String
     }
+}
+
+extension GridViewModel {
+    /// File edits bound to this grid model (rename, batch rename, rotation).
+    var assetEditor: GridAssetEditor { GridAssetEditor(grid: self) }
 }

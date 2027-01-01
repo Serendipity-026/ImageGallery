@@ -36,7 +36,7 @@ struct ContentViewModelBatchTests {
         try container.mainContext.save()
         model.grid.allPhotos = [first, second]
         model.grid.selection = .empty.settingAll(in: [first, second])
-        model.grid.batchSetColorLabel("blue")
+        model.grid.metadataEditor.batchSetColorLabel("blue")
         #expect(model.undoManager.undoStack.last?.affectedPhotoIDs == [second.id])
         #expect(model.toastQueue.first?.message == Copy.Batch.toastColorLabel(1, colorName: PhotoColorLabelPresentation.name(for: "blue")))
         model.undoManager.undo()
@@ -45,13 +45,13 @@ struct ContentViewModelBatchTests {
         #expect(model.toastQueue.isEmpty)
         model.undoManager.undo()
         first.rating = 3
-        model.grid.batchSetRating(3)
+        model.grid.metadataEditor.batchSetRating(3)
         #expect(model.undoManager.undoStack.last?.affectedPhotoIDs == [second.id])
         #expect(model.toastQueue.first?.message == Copy.Batch.toastRated(1, rating: 3))
         model.toastQueue.first?.undoAction?()
         #expect(first.rating == 3 && second.rating == 0)
         #expect(model.toastQueue.isEmpty)
-        model.grid.batchSetColorLabel("red")
+        model.grid.metadataEditor.batchSetColorLabel("red")
         #expect(first.colorLabel == "red" && second.colorLabel == "red")
         #expect(model.toastQueue.first?.message == Copy.Batch.toastColorLabel(2, colorName: PhotoColorLabelPresentation.name(for: "red")))
         #expect(model.toastQueue.first?.coalescingKey == "batch.colorLabel")
@@ -60,12 +60,12 @@ struct ContentViewModelBatchTests {
         #expect(first.colorLabel == "blue" && second.colorLabel == nil)
         model.undoManager.redo()
         #expect(first.colorLabel == "red" && second.colorLabel == "red")
-        model.grid.batchSetColorLabel(nil)
+        model.grid.metadataEditor.batchSetColorLabel(nil)
         #expect(first.colorLabel == nil && second.colorLabel == nil)
         #expect(model.toastQueue.first?.message == Copy.Batch.toastColorLabel(2, colorName: nil))
         model.toastQueue = []
         model.grid.selection = model.grid.selection.selectingSingle(first.id)
-        model.grid.batchSetColorLabel("green")
+        model.grid.metadataEditor.batchSetColorLabel("green")
         #expect(first.colorLabel == "green")
         #expect(model.toastQueue.isEmpty)
     }
@@ -171,7 +171,7 @@ struct ContentViewModelBatchTests {
         model.grid.allPhotos = [p1]
         model.grid.selection = model.grid.selection.selectingSingle(p1.id)
 
-        model.grid.batchAddTag(tag)
+        model.grid.metadataEditor.batchAddTag(tag)
 
         #expect(p1.tags.contains(where: { $0.id == tag.id }), "p1 应含 tag")
     }
@@ -194,7 +194,7 @@ struct ContentViewModelBatchTests {
         model.grid.allPhotos = [p1]
         model.grid.selection = model.grid.selection.selectingSingle(p1.id)
 
-        model.grid.batchAddTag(tag)
+        model.grid.metadataEditor.batchAddTag(tag)
 
         let count = p1.tags.filter { $0.id == tag.id }.count
         #expect(count == 1, "不应重复加 tag")
@@ -217,13 +217,13 @@ struct ContentViewModelBatchTests {
         model.grid.allPhotos = [p1, p2]
         model.grid.selection = .empty.settingAll(in: [p1, p2])
 
-        model.grid.batchSetRating(4)
+        model.grid.metadataEditor.batchSetRating(4)
 
         #expect(p1.rating == 4)
         #expect(p2.rating == 4)
         #expect(model.toastQueue.first?.coalescingKey == "batch.rating")
         #expect(model.toastQueue.first?.undoAction != nil)
-        model.grid.batchSetRating(0)
+        model.grid.metadataEditor.batchSetRating(0)
         #expect(p1.rating == 0 && p2.rating == 0)
         #expect(model.toastQueue.first?.message == Copy.Batch.toastRated(2, rating: 0))
         #expect(Copy.Batch.undoRate(0) != Copy.Batch.undoRate(1))
@@ -247,7 +247,7 @@ struct ContentViewModelBatchTests {
         model.grid.allPhotos = [p1]
         model.grid.selection = model.grid.selection.selectingSingle(p1.id)
 
-        model.grid.batchSetRating(0)
+        model.grid.metadataEditor.batchSetRating(0)
 
         #expect(p1.rating == 0, "rating=0 应清除")
         #expect(model.toastQueue.isEmpty, "单张评分的状态变化已在界面可见，不应再显示成功提示")
@@ -306,10 +306,10 @@ struct ContentViewModelBatchTests {
         context.insert(photo)
         try context.save()
         model.grid.allPhotos = [photo]
-        #expect(!model.grid.renamePhoto(photo, baseName: "occupied"))
-        #expect(!model.grid.renamePhoto(photo, baseName: "../bad"))
+        #expect(!model.grid.assetEditor.renamePhoto(photo, baseName: "occupied"))
+        #expect(!model.grid.assetEditor.renamePhoto(photo, baseName: "../bad"))
         #expect(photo.fileURL == original)
-        #expect(model.grid.renamePhoto(photo, baseName: "new-name"))
+        #expect(model.grid.assetEditor.renamePhoto(photo, baseName: "new-name"))
         #expect(photo.filename == "new-name.jpg")
         #expect(FileManager.default.fileExists(atPath: photo.fileURL.path))
         model.undoManager.undo()
@@ -343,7 +343,7 @@ struct ContentViewModelBatchTests {
         model.grid.allPhotos = [p1, p2, p3]
         model.grid.selection = .empty.settingAll(in: [p1, p2, p3])
 
-        model.grid.batchRename(template: "photo_{n}")
+        model.grid.assetEditor.batchRename(template: "photo_{n}")
 
         // 新文件名: photo_1.jpg, photo_2.jpg, photo_3.jpg (subdir 内, 跟 /tmp 其他无关)
         #expect(p1.filename == "photo_1.jpg", "p1 应改名 photo_1.jpg, 实际: \(p1.filename)")
@@ -381,7 +381,7 @@ struct ContentViewModelBatchTests {
         model.grid.allPhotos = [p1, p2, p3]
         model.grid.selection = .empty.settingAll(in: [p1, p2, p3])
 
-        model.grid.batchRename(template: "photo_{n:3}")
+        model.grid.assetEditor.batchRename(template: "photo_{n:3}")
 
         #expect(p1.filename == "photo_001.jpg", "actual: \(p1.filename)")
         #expect(p2.filename == "photo_002.jpg", "actual: \(p2.filename)")
@@ -411,7 +411,7 @@ struct ContentViewModelBatchTests {
         model.grid.allPhotos = [p1, p2]
         model.grid.selection = .empty.settingAll(in: [p1, p2])
 
-        model.grid.batchRename(template: "img_{n}")
+        model.grid.assetEditor.batchRename(template: "img_{n}")
 
         #expect(p1.filename == "img_1.png", "应保留 .png, 实际: \(p1.filename)")
         #expect(p2.filename == "img_2.PNG", "应保留 .PNG, 实际: \(p2.filename)")
@@ -444,7 +444,7 @@ struct ContentViewModelBatchTests {
         model.grid.selection = .empty.settingAll(in: [p1])
 
         // Template 渲染后 basename = collisionBase, ext = "jpg" → 跟 collisionURL 同名 → on-disk check = true → 应加 _1
-        model.grid.batchRename(template: collisionBase)
+        model.grid.assetEditor.batchRename(template: collisionBase)
 
         #expect(p1.filename.hasSuffix(".jpg"))
         #expect(p1.filename != collisionURL.lastPathComponent, "应避开 on-disk 冲突, 实际: \(p1.filename)")
@@ -473,7 +473,7 @@ struct ContentViewModelBatchTests {
         model.grid.allPhotos = [p1]
         model.grid.selection = .empty  // 没选
 
-        model.grid.batchRename(template: "renamed_{n}")
+        model.grid.assetEditor.batchRename(template: "renamed_{n}")
 
         #expect(p1.filename == u1.lastPathComponent, "无 selection 不应被改")
     }
@@ -498,7 +498,7 @@ struct ContentViewModelBatchTests {
         model.grid.allPhotos = [p1]
         model.grid.selection = .empty.settingAll(in: [p1])
 
-        model.grid.batchRename(template: "   ")  // 全空白 → trim 后空 → noop
+        model.grid.assetEditor.batchRename(template: "   ")  // 全空白 → trim 后空 → noop
 
         #expect(p1.filename == u1.lastPathComponent, "空白 template 不应触发 rename")
     }
@@ -528,7 +528,7 @@ struct ContentViewModelBatchTests {
         model.grid.allPhotos = [p1, p2]
         model.grid.selection = .empty.settingAll(in: [p1, p2])
 
-        model.grid.batchRename(template: "renamed_{n}")
+        model.grid.assetEditor.batchRename(template: "renamed_{n}")
         #expect(p1.filename == "renamed_1.jpg", "rename 后: \(p1.filename)")
         #expect(p2.filename == "renamed_2.jpg", "rename 后: \(p2.filename)")
 
@@ -871,7 +871,7 @@ struct ContentViewModelBatchTests {
         model.grid.allPhotos = [p1, p2]
         model.grid.selection = .empty.settingAll(in: [p1, p2])
 
-        #expect(model.grid.batchSetTagMembership(tag, shouldContain: true))
+        #expect(model.grid.metadataEditor.batchSetTagMembership(tag, shouldContain: true))
         #expect(model.undoManager.undoStack.last?.affectedPhotoIDs == [p2.id])
         #expect(model.toastQueue.first?.message == Copy.Batch.toastTagMembership(1, tagName: tag.name, isAdded: true))
         #expect(p1.tags.contains(where: { $0.id == tag.id }))

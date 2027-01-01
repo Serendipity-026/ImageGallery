@@ -17,8 +17,8 @@ extension GridViewModel {
     var visiblePhotos: [Photo] {
         if case .diskFolder = dependencies.state.browsing.sidebarSelection() { return [] }
         let key = visiblePhotosCacheKey()
-        if visibleCacheValid && key == cachedVisibleKey {
-            return cachedVisiblePhotos
+        if photoCache.isVisibleValid && key == photoCache.visibleKey {
+            return photoCache.visiblePhotos
         }
         PerformanceMetricsRecorder.shared.sampleGridMemory("filterStart")
         let signpost = PerformanceSignposts.beginVisiblePhotoDerivation()
@@ -67,15 +67,15 @@ extension GridViewModel {
             smartFolderFilter: smartFolderFilter,
             metadataByPhotoID: metadataByPhotoID,
             metadataSearchTextByPhotoID: metadataSearchTextByPhotoID,
-            albumIDsByPhotoID: albumIDsByPhotoID,
-            albumNamesByPhotoID: albumNamesByPhotoID
+            albumIDsByPhotoID: albumIndex.albumIDsByPhotoID,
+            albumNamesByPhotoID: albumIndex.albumNamesByPhotoID
         )
         PerformanceMetricsRecorder.shared.sampleGridMemory("filterDone")
         photoCache.viewerSequence = nil
-        cachedVisiblePhotos = computed
-        cachedVisibleKey = key
-        visibleCacheValid = true
-        visiblePhotosRevision &+= 1
+        photoCache.visiblePhotos = computed
+        photoCache.visibleKey = key
+        photoCache.isVisibleValid = true
+        photoCache.visibleRevision &+= 1
         if !filterDuplicates, PhotoSearch.isSingleKeywordQuery(searchQuery) {
             photoCache.progressiveSearchQuery = searchQuery
             photoCache.progressiveSearchScopeKey = searchScopeKey
@@ -160,9 +160,9 @@ extension GridViewModel {
             byPhoto[link.photoID, default: []].insert(link.albumID)
             byAlbum[link.albumID, default: []].insert(link.photoID)
         }
-        albumMemberships = memberships
-        albumIDsByPhotoID = byPhoto
-        photoIDsByAlbumID = byAlbum
+        albumIndex.memberships = memberships
+        albumIndex.albumIDsByPhotoID = byPhoto
+        albumIndex.photoIDsByAlbumID = byAlbum
         rebuildAlbumNames()
     }
 
@@ -258,7 +258,7 @@ extension GridViewModel {
 
     private func rebuildAlbumNames() {
         let namesByID = Dictionary(uniqueKeysWithValues: folders.map { ($0.id, $0.name) })
-        albumNamesByPhotoID = albumIDsByPhotoID.mapValues { albumIDs in
+        albumIndex.albumNamesByPhotoID = albumIndex.albumIDsByPhotoID.mapValues { albumIDs in
             albumIDs.compactMap { namesByID[$0] }.sorted()
         }
     }
@@ -269,14 +269,14 @@ extension GridViewModel {
     func invalidatePhotoData() {
         photoDataRevision &+= 1
         photoCache.viewerSequence = nil
-        visibleCacheValid = false
-        selectedInVisibleCacheValid = false
-        resolvedSingleCacheValid = false
-        cachedLibraryStats = nil
-        libraryStatsCacheKey = 0
-        cachedDuplicateGroups = []
-        duplicateGroupsCacheKey = 0
-        duplicateGroupsCacheValid = false
+        photoCache.isVisibleValid = false
+        selectionCache.isSelectedInVisibleValid = false
+        selectionCache.isResolvedSingleValid = false
+        photoCache.libraryStats = nil
+        photoCache.libraryStatsKey = 0
+        photoCache.duplicateGroups = []
+        photoCache.duplicateGroupsKey = 0
+        photoCache.isDuplicateGroupsValid = false
         resetProgressiveSearchCache()
     }
 
@@ -298,7 +298,7 @@ extension GridViewModel {
             let id = photo.id
             photosByID[id] = photo
             guard !photo.isInTrash else { continue }
-            for albumID in albumIDsByPhotoID[id] ?? [] {
+            for albumID in albumIndex.albumIDsByPhotoID[id] ?? [] {
                 activePhotoCountByAlbumID[albumID, default: 0] += 1
             }
             for tag in photo.tags {

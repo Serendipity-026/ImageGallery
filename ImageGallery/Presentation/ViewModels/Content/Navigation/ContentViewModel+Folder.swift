@@ -61,7 +61,7 @@ extension ContentViewModel {
     func createSmartFolder(name: String, iconName: String, filterState: FilterState) -> Bool {
         let trimmed = name.trimmingCharacters(in: .whitespaces)
         guard !trimmed.isEmpty, let modelContext else { return false }
-        let nextOrder = (grid.smartFoldersCache.map(\.order).max() ?? -1) + 1
+        let nextOrder = (grid.sidebarEntityCache.smartFolders.map(\.order).max() ?? -1) + 1
         let sf = SmartFolder(
             name: trimmed,
             iconName: iconName,
@@ -129,7 +129,7 @@ extension ContentViewModel {
         })
         guard saved else { return }
 
-        grid.smartFoldersCache.removeAll { $0.id == deletedID }
+        grid.sidebarEntityCache.smartFolders.removeAll { $0.id == deletedID }
         if sidebarSelection == .smartFolder(deletedID) {
             sidebarSelection = .all
         }
@@ -146,7 +146,7 @@ extension ContentViewModel {
     func confirmRenameSmartFolder() {
         let trimmed = grid.renameSmartFolderName.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty, let id = grid.renameSmartFolderID else { return }
-        guard let smartFolder = grid.smartFoldersCache.first(where: { $0.id == id }) else { return }
+        guard let smartFolder = grid.sidebarEntityCache.smartFolders.first(where: { $0.id == id }) else { return }
         guard smartFolder.name != trimmed else { return }
 
         smartFolder.name = trimmed
@@ -190,7 +190,7 @@ extension ContentViewModel {
 
         grid.folders.removeAll { $0.id == deletedID }
         grid.replaceAlbumMemberships(
-            grid.albumMemberships.filter { $0.albumID != deletedID }
+            grid.albumIndex.memberships.filter { $0.albumID != deletedID }
         )
         if sidebarSelection == .folder(deletedID) {
             sidebarSelection = .all

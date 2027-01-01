@@ -180,15 +180,15 @@ extension PhotosMainWindowView {
             photos: model.grid.selectedPhotosInVisible,
             metadataByPhotoID: model.grid.metadataByPhotoID,
             albums: model.grid.folders,
-            albumIDsByPhotoID: model.grid.albumIDsByPhotoID,
+            albumIDsByPhotoID: model.grid.albumIndex.albumIDsByPhotoID,
             tags: model.grid.allTags,
-            onSetRating: { model.grid.batchSetRating($0) },
-            onSetColorLabel: { model.grid.batchSetColorLabel($0) },
+            onSetRating: { model.grid.metadataEditor.batchSetRating($0) },
+            onSetColorLabel: { model.grid.metadataEditor.batchSetColorLabel($0) },
             onSetCaptureDate: { date in
-                _ = model.grid.updateCaptureDate(for: model.grid.selectedPhotosInVisible, to: date)
+                _ = model.grid.metadataEditor.updateCaptureDate(for: model.grid.selectedPhotosInVisible, to: date)
             },
             onSetTagMembership: { tag, shouldContain in
-                _ = model.grid.batchSetTagMembership(tag, shouldContain: shouldContain)
+                _ = model.grid.metadataEditor.batchSetTagMembership(tag, shouldContain: shouldContain)
             },
             onSetAlbumMembership: { album, shouldContain in
                 model.grid.batchSetAlbumMembership(album, shouldBelong: shouldContain)

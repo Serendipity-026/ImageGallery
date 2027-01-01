@@ -82,7 +82,7 @@ struct PhotosMainContentView: View {
                 text: $renameDraft,
                 actionTitle: Copy.Navigation.rename
             ) {
-                if let photo = renameTarget, !model.grid.renamePhoto(photo, baseName: renameDraft) {
+                if let photo = renameTarget, !model.grid.assetEditor.renamePhoto(photo, baseName: renameDraft) {
                     model.showToast(String(localized: "photoRenameInvalidOrExists", defaultValue: "名称无效、文件已存在或重命名失败"), type: .error)
                 }
                 renameTarget = nil
@@ -260,9 +260,9 @@ struct PhotosMainContentView: View {
             snapshot: model.grid.immersivePhotos,
             configuration: PhotoDetailConfiguration(
                 metadataByPhotoID: model.grid.metadataByPhotoID,
-                albumNamesByPhotoID: model.grid.albumNamesByPhotoID,
+                albumNamesByPhotoID: model.grid.albumIndex.albumNamesByPhotoID,
                 albums: model.grid.folders,
-                albumIDsByPhotoID: model.grid.albumIDsByPhotoID,
+                albumIDsByPhotoID: model.grid.albumIndex.albumIDsByPhotoID,
                 tags: model.grid.allTags,
                 presentationContext: model.sidebarSelection == .recentlyDeleted ? .recentlyDeleted : .library,
                 onDismiss: { exitViewer() },
@@ -271,7 +271,7 @@ struct PhotosMainContentView: View {
                 onDelete: { photo in
                     if model.sidebarSelection == .recentlyDeleted {
                         model.grid.selection = model.grid.selection.selectingSingle(photo.id)
-                        model.grid.requestPermanentDeleteSelected()
+                        model.grid.removalCoordinator.requestPermanentDeleteSelected()
                     } else {
                         // 照片被删掉了，没有可以飞回去的格子。
                         sharedTransitionTask?.cancel()
@@ -283,27 +283,27 @@ struct PhotosMainContentView: View {
                 },
                 onRestore: { photo in
                     model.grid.selection = model.grid.selection.selectingSingle(photo.id)
-                    model.grid.restoreSelectedFromTrash()
+                    model.grid.removalCoordinator.restoreSelectedFromTrash()
                 },
                 onError: { message in model.showToast(message, type: .error) },
                 onRename: { requestRename($0) },
                 onRating: { photo, rating in
                     model.grid.selection = model.grid.selection.selectingSingle(photo.id)
-                    model.grid.batchSetRating(rating)
+                    model.grid.metadataEditor.batchSetRating(rating)
                 },
                 onSetColorLabel: { photo, color in
                     model.grid.selection = model.grid.selection.selectingSingle(photo.id)
-                    model.grid.batchSetColorLabel(color)
+                    model.grid.metadataEditor.batchSetColorLabel(color)
                 },
                 onUpdateNote: { photo, note in
-                    model.grid.updateNote(for: photo, to: note)
+                    model.grid.metadataEditor.updateNote(for: photo, to: note)
                 },
                 onUpdateCaptureDate: { photo, date in
-                    model.grid.updateCaptureDate(for: photo, to: date)
+                    model.grid.metadataEditor.updateCaptureDate(for: photo, to: date)
                 },
                 onSetTagMembership: { photo, tag, shouldContain in
                     model.grid.selection = model.grid.selection.selectingSingle(photo.id)
-                    _ = model.grid.batchSetTagMembership(tag, shouldContain: shouldContain)
+                    _ = model.grid.metadataEditor.batchSetTagMembership(tag, shouldContain: shouldContain)
                 },
                 onSetAlbumMembership: { photo, album, shouldContain in
                     model.grid.setAlbumMembership(for: [photo], album: album, shouldBelong: shouldContain)
@@ -322,7 +322,7 @@ struct PhotosMainContentView: View {
             AlbumOverviewView(
                 albums: model.grid.folders,
                 photosByID: model.grid.overviewPhotosByID,
-                photoIDsByAlbumID: model.grid.photoIDsByAlbumID,
+                photoIDsByAlbumID: model.grid.albumIndex.photoIDsByAlbumID,
                 settings: model.settings,
                 searchText: model.grid.searchText,
                 onClearSearch: { model.grid.setSearchTextImmediately("") },

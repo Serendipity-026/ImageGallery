@@ -191,10 +191,10 @@ struct SmartFolderCreateTests {
         // 用 cache 模拟 sidebar @Query 推送 (跟 ContentView .onChange 路径一致)
         model.createSmartFolder(name: "A", iconName: "star.fill", filterState: .empty)
         let sfA = try container.mainContext.fetch(FetchDescriptor<SmartFolder>()).first
-        model.grid.smartFoldersCache = [sfA!].compactMap { $0 }
+        model.grid.sidebarEntityCache.smartFolders = [sfA!].compactMap { $0 }
         model.createSmartFolder(name: "B", iconName: "heart.fill", filterState: .empty)
         let sfs2 = try container.mainContext.fetch(FetchDescriptor<SmartFolder>(sortBy: [SortDescriptor(\.order)]))
-        model.grid.smartFoldersCache = sfs2
+        model.grid.sidebarEntityCache.smartFolders = sfs2
         model.createSmartFolder(name: "C", iconName: "flame.fill", filterState: .empty)
 
         let sfs = try container.mainContext.fetch(FetchDescriptor<SmartFolder>(sortBy: [SortDescriptor(\.order)]))
@@ -224,7 +224,7 @@ struct SmartFolderCreateTests {
         let sf = SmartFolder(name: "Old", iconName: "star.fill", filterState: .empty)
         container.mainContext.insert(sf)
         try container.mainContext.save()
-        model.grid.smartFoldersCache = [sf]
+        model.grid.sidebarEntityCache.smartFolders = [sf]
 
         model.prepareRenameSmartFolder(sf)
         #expect(model.grid.showingRenameSmartFolderAlert)
@@ -245,13 +245,13 @@ struct SmartFolderCreateTests {
 
         model.createSmartFolder(name: "Temp", iconName: "star.fill", filterState: .empty)
         let sf = try #require(try container.mainContext.fetch(FetchDescriptor<SmartFolder>()).first)
-        model.grid.smartFoldersCache = [sf]
+        model.grid.sidebarEntityCache.smartFolders = [sf]
 
         model.deleteSmartFolder(sf)
 
         let remaining = try container.mainContext.fetch(FetchDescriptor<SmartFolder>())
         #expect(remaining.isEmpty)
-        #expect(model.grid.smartFoldersCache.isEmpty)
+        #expect(model.grid.sidebarEntityCache.smartFolders.isEmpty)
         #expect(model.sidebarSelection == .all, "删除当前选中项后回到全部照片")
     }
 
@@ -269,7 +269,7 @@ struct SmartFolderCreateTests {
         let sf = SmartFolder(name: "Everything", iconName: "star.fill", filterState: .empty)
         container.mainContext.insert(sf)
         try container.mainContext.save()
-        model.grid.smartFoldersCache = [sf]
+        model.grid.sidebarEntityCache.smartFolders = [sf]
 
         model.deleteSmartFolder(sf)
 
