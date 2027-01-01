@@ -39,8 +39,6 @@ struct PhotosMainContentView: View {
     @State private var renameTarget: Photo?
     @State private var renameDraft = ""
     @State private var showingRename = false
-    @State var isSearchComposing = false
-    @State var selectedSuggestionID: String?
     @State private var playbackSound = PlaybackSoundSettings()
     @State var readingSession = DocumentReadingSession()
     @State var sharedTransition = PhotoViewerTransitionState()
@@ -65,10 +63,18 @@ struct PhotosMainContentView: View {
             browsingLayer(isViewerPresented: isViewerPresented)
                 .overlay { sharedTransitionOverlay }
                 .overlay {
-                    centeredWorkspacePanel
-                        .transition(.opacity)
-                        .animation(Animations.resolved(Animations.chromeVisibility, reduceMotion: reduceMotion),
-                                   value: showingSearch || model.grid.showingNewFolderAlert || model.grid.showingNewTagAlert)
+                    PhotosWorkspacePanel(
+                        model: model,
+                        newProjectMembers: $newProjectMembers,
+                        isSearchFocused: $isSearchFocused,
+                        isViewerPresented: isViewerPresented,
+                        showingSearch: showingSearch,
+                        onDismiss: dismissWorkspacePanel,
+                        isCreationFocused: $isCreationFocused
+                    )
+                    .transition(.opacity)
+                    .animation(Animations.resolved(Animations.chromeVisibility, reduceMotion: reduceMotion),
+                               value: showingSearch || model.grid.showingNewFolderAlert || model.grid.showingNewTagAlert)
                 }
                 .environment(sharedTransition)
                 .environment(readingSession)
@@ -149,16 +155,23 @@ struct PhotosMainContentView: View {
             sharedTransition.invalidate(ifNot: photoID)
         }
         .onAppear {
-            restoreBrowsingAnchorIfNeeded()
+            PhotoBrowsingAnchors.restore(for: model.sidebarSelection, stored: storedScrollAnchors, model: model)
             if PerformanceMetricsRecorder.shared.beginMemorySession() {
-                Task { await runMemorySession() }
+                Task {
+                    await PhotosMemorySession(
+                        model: model,
+                        sharedTransition: sharedTransition,
+                        openPhoto: openPhoto,
+                        exitViewer: exitViewer
+                    ).run()
+                }
             }
         }
         .onChange(of: model.sidebarSelection) { oldSelection, newSelection in
             if let pending = model.grid.pendingGridAnchor {
-                storeBrowsingAnchor(pending, for: oldSelection)
+                storedScrollAnchors = PhotoBrowsingAnchors.storing(pending, for: oldSelection, in: storedScrollAnchors)
             }
-            restoreBrowsingAnchor(for: newSelection)
+            PhotoBrowsingAnchors.restore(for: newSelection, stored: storedScrollAnchors, model: model)
             // 反向飞行途中换了侧栏：那一格已经被别的照片占据，继续飞过去
             // 会落在别人身上。
             if sharedTransition.isReversing {
@@ -180,7 +193,7 @@ struct PhotosMainContentView: View {
         .onDisappear { model.grid.publishGridScroll() }
         .onChange(of: model.grid.publishedScrollAnchor) { _, newValue in
             guard let newValue else { return }
-            storeBrowsingAnchor(newValue, for: model.sidebarSelection)
+            storedScrollAnchors = PhotoBrowsingAnchors.storing(newValue, for: model.sidebarSelection, in: storedScrollAnchors)
         }
     }
 
@@ -212,7 +225,7 @@ struct PhotosMainContentView: View {
 
             ZStack {
                 if isLibraryEmptyStatePresented {
-                    libraryEmptyState.transition(.opacity)
+                    PhotosLibraryEmptyStateView(model: model, mode: mode).transition(.opacity)
                 }
             }
             .animation(Animations.resolved(Animations.emptyStateReveal, reduceMotion: reduceMotion),
@@ -227,12 +240,24 @@ struct PhotosMainContentView: View {
 
                 // 飞行期间为 0：此刻屏幕上只能有覆盖层那一份像素。否则看到的
                 // 是「大图已经画好，另有一张小图叠在上面飞」——两个东西。
-                immersivePhotoStack
-                    .frame(maxWidth: .infinity, maxHeight: .infinity)
-                    .background(Surface.contentCanvas)
-                    .opacity(viewerOpacity)
-                    .allowsHitTesting(!sharedTransition.isFlying)
-                    .zIndex(2)
+                PhotosViewerLayer(
+                    model: model,
+                    photoDetailCommands: photoDetailCommands,
+                    isViewerInspectorPresented: $isViewerInspectorPresented,
+                    sharedTransition: sharedTransition,
+                    viewerOpacity: viewerOpacity,
+                    onDismiss: exitViewer,
+                    onDeletePhoto: { photo in
+                        // 照片被删掉了，没有可以飞回去的格子。
+                        sharedTransitionTask?.cancel()
+                        sharedTransition.reset()
+                        resetTransitionAnimation()
+                        model.immersiveDelete(photo: photo)
+                        model.grid.exitImmersive()
+                    },
+                    onRename: requestRename
+                )
+                .zIndex(2)
             }
         }
     }
@@ -254,66 +279,6 @@ struct PhotosMainContentView: View {
         )
     }
 
-    private var immersivePhotoStack: some View {
-        ImmersivePhotoStackWrapper(
-            immersiveBinding: Binding(get: { model.grid.immersivePhotoID }, set: { model.grid.immersivePhotoID = $0 }),
-            snapshot: model.grid.immersivePhotos,
-            configuration: PhotoDetailConfiguration(
-                metadataByPhotoID: model.grid.metadataByPhotoID,
-                albumNamesByPhotoID: model.grid.albumIndex.albumNamesByPhotoID,
-                albums: model.grid.folders,
-                albumIDsByPhotoID: model.grid.albumIndex.albumIDsByPhotoID,
-                tags: model.grid.allTags,
-                presentationContext: model.sidebarSelection == .recentlyDeleted ? .recentlyDeleted : .library,
-                onDismiss: { exitViewer() },
-                onPrevious: { model.grid.goPrev() },
-                onNext: { model.grid.goNext() },
-                onDelete: { photo in
-                    if model.sidebarSelection == .recentlyDeleted {
-                        model.grid.selection = model.grid.selection.selectingSingle(photo.id)
-                        model.grid.removalCoordinator.requestPermanentDeleteSelected()
-                    } else {
-                        // 照片被删掉了，没有可以飞回去的格子。
-                        sharedTransitionTask?.cancel()
-                        sharedTransition.reset()
-                        resetTransitionAnimation()
-                        model.immersiveDelete(photo: photo)
-                        model.grid.exitImmersive()
-                    }
-                },
-                onRestore: { photo in
-                    model.grid.selection = model.grid.selection.selectingSingle(photo.id)
-                    model.grid.removalCoordinator.restoreSelectedFromTrash()
-                },
-                onError: { message in model.showToast(message, type: .error) },
-                onRename: { requestRename($0) },
-                onRating: { photo, rating in
-                    model.grid.selection = model.grid.selection.selectingSingle(photo.id)
-                    model.grid.metadataEditor.batchSetRating(rating)
-                },
-                onSetColorLabel: { photo, color in
-                    model.grid.selection = model.grid.selection.selectingSingle(photo.id)
-                    model.grid.metadataEditor.batchSetColorLabel(color)
-                },
-                onUpdateNote: { photo, note in
-                    model.grid.metadataEditor.updateNote(for: photo, to: note)
-                },
-                onUpdateCaptureDate: { photo, date in
-                    model.grid.metadataEditor.updateCaptureDate(for: photo, to: date)
-                },
-                onSetTagMembership: { photo, tag, shouldContain in
-                    model.grid.selection = model.grid.selection.selectingSingle(photo.id)
-                    _ = model.grid.metadataEditor.batchSetTagMembership(tag, shouldContain: shouldContain)
-                },
-                onSetAlbumMembership: { photo, album, shouldContain in
-                    model.grid.setAlbumMembership(for: [photo], album: album, shouldBelong: shouldContain)
-                }
-            ),
-            commandTokens: photoDetailCommands,
-            isInspectorPresented: $isViewerInspectorPresented
-        )
-    }
-
     @ViewBuilder
     private var contentModeView: some View {
         if model.grid.filterDuplicates {
@@ -330,7 +295,7 @@ struct PhotosMainContentView: View {
                 onCreateAlbum: {
                     model.grid.beginProjectCreation()
                 },
-                onRenameAlbum: { model.prepareRenameFolder($0) }
+                onRenameAlbum: { model.sidebarEditor.prepareRenameFolder($0) }
             )
         } else if model.sidebarSelection == .tags {
             TagOverviewView(
@@ -341,9 +306,9 @@ struct PhotosMainContentView: View {
                     model.grid.newTagName = ""
                     model.grid.showingNewTagAlert = true
                 },
-                onRenameTag: { model.prepareRenameTag($0) },
-                onDeleteTag: { model.deleteTag($0) },
-                onMergeTag: { model.mergeTag($0, into: $1) },
+                onRenameTag: { model.sidebarEditor.prepareRenameTag($0) },
+                onDeleteTag: { model.sidebarEditor.deleteTag($0) },
+                onMergeTag: { model.sidebarEditor.mergeTag($0, into: $1) },
                 searchText: model.grid.searchText,
                 onClearSearch: { model.grid.setSearchTextImmediately("") }
             )

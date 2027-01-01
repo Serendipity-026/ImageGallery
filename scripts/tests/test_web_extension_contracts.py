@@ -17,7 +17,8 @@ IMPORT_VM = (
     / "Presentation"
     / "ViewModels"
     / "Import"
-    / "ImportViewModel+WebImport.swift"
+    / "Web"
+    / "ImportWebCoordinator.swift"
 )
 
 
@@ -217,7 +218,7 @@ class WebImportStateMachineTests(unittest.TestCase):
         )
         # The batch entry forwards to the batch runner, which delegates each
         # download to a guarded per-item helper.
-        self.assertIn("await self.runWebImageBatch(requests, operationID: operationID)", entry)
+        self.assertIn("await ImportWebCoordinator(model: model).runWebImageBatch(requests, operationID: operationID)", entry)
         batch = swift_method_body(source, "private func runWebImageBatch(")
         download = swift_method_body(source, "private func downloadWebBatchItem(")
         # A stale operation must never clear shared UI state or report failure
@@ -225,17 +226,17 @@ class WebImportStateMachineTests(unittest.TestCase):
         for token in (
             "catch is CancellationError",
             "finishCancelledImport(operationID: operationID)",
-            "guard isCurrentImportOperation(operationID) else {",
+            "guard model.isCurrentImportOperation(operationID) else {",
             "(error as? URLError)?.code == .cancelled",
         ):
             with self.subTest(token=token):
                 self.assertIn(token, download)
         # The ownership guard must precede any shared-state mutation in the
         # generic catch branch and before the batch clears its session.
-        guard = download.index("guard isCurrentImportOperation(operationID) else {")
+        guard = download.index("guard model.isCurrentImportOperation(operationID) else {")
         failure = download.index("return .failed(reason:")
         self.assertLess(guard, failure)
-        batch_guard = batch.index("guard isCurrentImportOperation(operationID) else {")
+        batch_guard = batch.index("guard model.isCurrentImportOperation(operationID) else {")
         clear = batch.index("clearImportSessionContext()")
         self.assertLess(batch_guard, clear)
 

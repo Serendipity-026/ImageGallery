@@ -34,7 +34,7 @@ struct SmartFolderCreateTests {
         model.setFilterState(original)
         folder.name = "尚未保存的编辑"
         let previous = project.filterData
-        #expect(!model.removeUnavailableConditionsFromCurrentSmartFolder(save: { _ in throw InjectedFailure.failed }))
+        #expect(!model.sidebarEditor.removeUnavailableConditionsFromCurrentSmartFolder(save: { _ in throw InjectedFailure.failed }))
         #expect(project.filterData == previous)
         #expect(project.decodedFilter == original)
         #expect(model.filterState == original)
@@ -68,7 +68,7 @@ struct SmartFolderCreateTests {
         // live persisted entities rather than incorrectly removing both.
         model.grid.folders = []
         model.grid.allTags = []
-        #expect(model.removeUnavailableConditionsFromCurrentSmartFolder())
+        #expect(model.sidebarEditor.removeUnavailableConditionsFromCurrentSmartFolder())
         var expected = original
         expected.folders = [folder.id]; expected.tags = [tag.id]
         #expect(project.decodedFilter == expected)
@@ -79,7 +79,7 @@ struct SmartFolderCreateTests {
         model.setFilterState(.empty)
         #expect(model.grid.visiblePhotos.map(\.id) == [photo.id])
         #expect(try container.mainContext.fetch(FetchDescriptor<SmartFolder>()).first?.decodedFilter == expected)
-        #expect(!model.removeUnavailableConditionsFromCurrentSmartFolder())
+        #expect(!model.sidebarEditor.removeUnavailableConditionsFromCurrentSmartFolder())
     }
 
     // 共享 suite + cleanup (跟 ContentViewModelBatchTests / StateTests 同源)
@@ -161,7 +161,7 @@ struct SmartFolderCreateTests {
         let model = Self.isolatedModel()
         model.modelContext = container.mainContext
 
-        model.createSmartFolder(name: "Best 2024", iconName: "star.fill", filterState: .empty)
+        model.sidebarEditor.createSmartFolder(name: "Best 2024", iconName: "star.fill", filterState: .empty)
 
         let smartFolders = try container.mainContext.fetch(FetchDescriptor<SmartFolder>())
         #expect(smartFolders.count == 1)
@@ -178,7 +178,7 @@ struct SmartFolderCreateTests {
         let model = Self.isolatedModel()
         model.modelContext = container.mainContext
 
-        model.createSmartFolder(name: "  ", iconName: "star.fill", filterState: .empty)
+        model.sidebarEditor.createSmartFolder(name: "  ", iconName: "star.fill", filterState: .empty)
         let smartFolders = try container.mainContext.fetch(FetchDescriptor<SmartFolder>())
         #expect(smartFolders.isEmpty, "空白 name 不应 insert")
     }
@@ -189,13 +189,13 @@ struct SmartFolderCreateTests {
         model.modelContext = container.mainContext
 
         // 用 cache 模拟 sidebar @Query 推送 (跟 ContentView .onChange 路径一致)
-        model.createSmartFolder(name: "A", iconName: "star.fill", filterState: .empty)
+        model.sidebarEditor.createSmartFolder(name: "A", iconName: "star.fill", filterState: .empty)
         let sfA = try container.mainContext.fetch(FetchDescriptor<SmartFolder>()).first
         model.grid.sidebarEntityCache.smartFolders = [sfA!].compactMap { $0 }
-        model.createSmartFolder(name: "B", iconName: "heart.fill", filterState: .empty)
+        model.sidebarEditor.createSmartFolder(name: "B", iconName: "heart.fill", filterState: .empty)
         let sfs2 = try container.mainContext.fetch(FetchDescriptor<SmartFolder>(sortBy: [SortDescriptor(\.order)]))
         model.grid.sidebarEntityCache.smartFolders = sfs2
-        model.createSmartFolder(name: "C", iconName: "flame.fill", filterState: .empty)
+        model.sidebarEditor.createSmartFolder(name: "C", iconName: "flame.fill", filterState: .empty)
 
         let sfs = try container.mainContext.fetch(FetchDescriptor<SmartFolder>(sortBy: [SortDescriptor(\.order)]))
         #expect(sfs.map(\.name) == ["A", "B", "C"])
@@ -208,7 +208,7 @@ struct SmartFolderCreateTests {
         model.modelContext = container.mainContext
 
         let filter = FilterState(minRating: 3)
-        model.createSmartFolder(name: "Landscape 3+", iconName: "photo.stack.fill", filterState: filter)
+        model.sidebarEditor.createSmartFolder(name: "Landscape 3+", iconName: "photo.stack.fill", filterState: filter)
 
         let sf = try container.mainContext.fetch(FetchDescriptor<SmartFolder>()).first
         #expect(sf?.decodedFilter == filter, "filter 应通过 JSON 持久化")
@@ -226,11 +226,11 @@ struct SmartFolderCreateTests {
         try container.mainContext.save()
         model.grid.sidebarEntityCache.smartFolders = [sf]
 
-        model.prepareRenameSmartFolder(sf)
+        model.sidebarEditor.prepareRenameSmartFolder(sf)
         #expect(model.grid.showingRenameSmartFolderAlert)
         #expect(model.grid.renameSmartFolderName == "Old")
         model.grid.renameSmartFolderName = "  New Name  "
-        model.confirmRenameSmartFolder()
+        model.sidebarEditor.confirmRenameSmartFolder()
 
         let fetched = try container.mainContext.fetch(FetchDescriptor<SmartFolder>()).first
         #expect(fetched?.name == "New Name")
@@ -243,11 +243,11 @@ struct SmartFolderCreateTests {
         let model = Self.isolatedModel()
         model.modelContext = container.mainContext
 
-        model.createSmartFolder(name: "Temp", iconName: "star.fill", filterState: .empty)
+        model.sidebarEditor.createSmartFolder(name: "Temp", iconName: "star.fill", filterState: .empty)
         let sf = try #require(try container.mainContext.fetch(FetchDescriptor<SmartFolder>()).first)
         model.grid.sidebarEntityCache.smartFolders = [sf]
 
-        model.deleteSmartFolder(sf)
+        model.sidebarEditor.deleteSmartFolder(sf)
 
         let remaining = try container.mainContext.fetch(FetchDescriptor<SmartFolder>())
         #expect(remaining.isEmpty)
@@ -271,7 +271,7 @@ struct SmartFolderCreateTests {
         try container.mainContext.save()
         model.grid.sidebarEntityCache.smartFolders = [sf]
 
-        model.deleteSmartFolder(sf)
+        model.sidebarEditor.deleteSmartFolder(sf)
 
         let photos = try container.mainContext.fetch(FetchDescriptor<Photo>())
         #expect(photos.count == 1, "智能文件夹只存筛选条件，删除不得触碰照片")

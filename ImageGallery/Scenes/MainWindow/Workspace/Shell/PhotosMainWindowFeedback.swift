@@ -1,13 +1,41 @@
 //
-//  PhotosMainWindowView+Feedback.swift
+//  PhotosMainWindowFeedback.swift
 //  ImageGallery
+//
+//  Status banners, the message center popover, and the import report summary
+//  displayed by the main window toolbar and popover.
 //
 
 import SwiftUI
 
-extension PhotosMainWindowView {
+/// One-line summary of an import report shared by the message center and toolbar.
+func importMessageSummary(_ report: ImportReport) -> String {
+    var parts: [String] = []
+    if report.importedCount > 0 {
+        parts.append(String.localizedStringWithFormat(String(localized: "messageImportedMaterials", defaultValue: "已导入 %lld 项"), report.importedCount))
+    }
+    if report.failedCount > 0 {
+        parts.append(String.localizedStringWithFormat(String(localized: "messageFailedMaterials", defaultValue: "%lld 项失败"), report.failedCount))
+    }
+    if report.skippedCount > 0 {
+        parts.append(String.localizedStringWithFormat(String(localized: "messageSkippedMaterials", defaultValue: "跳过 %lld 项"), report.skippedCount))
+    }
+    if report.cancelledCount > 0 {
+        parts.append(String.localizedStringWithFormat(String(localized: "messageCancelledMaterials", defaultValue: "取消 %lld 项"), report.cancelledCount))
+    }
+    return parts.isEmpty ? String(localized: "messageEmptyImportResult", defaultValue: "没有素材需要导入") : parts.joined(separator: " · ")
+}
+
+/// Persistent storage failure or the current transient toast for the status slot.
+struct PhotosStatusFeedbackView: View {
+    let model: ContentViewModel
+    let reduceMotion: Bool
+    let onToastDismiss: (UUID) -> Void
+    let onRetryStorage: () -> Void
+    let onDismissStorageError: () -> Void
+
     @ViewBuilder
-    var statusFeedback: some View {
+    var body: some View {
         VStack(alignment: .leading, spacing: Spacing.xxs) {
             // Persistent storage failures take precedence over transient toasts.
             if let storageError = model.storageErrorMessage {
@@ -59,9 +87,15 @@ extension PhotosMainWindowView {
             value: model.storageErrorMessage != nil || !model.toastQueue.isEmpty
         )
     }
+}
+
+/// Import progress banner mounted above the page while an import runs.
+struct PhotosImportSessionFeedbackView: View {
+    let model: ContentViewModel
+    let reduceMotion: Bool
 
     @ViewBuilder
-    var importSessionFeedback: some View {
+    var body: some View {
         Group {
             if let progress = model.importVM.importProgress {
                 ImportProgressBanner(
@@ -78,9 +112,15 @@ extension PhotosMainWindowView {
             value: model.importVM.importProgress != nil
         )
     }
+}
+
+/// Export progress banner mounted above the page while an export runs.
+struct PhotosExportFeedbackView: View {
+    let model: ContentViewModel
+    let reduceMotion: Bool
 
     @ViewBuilder
-    var exportFeedback: some View {
+    var body: some View {
         Group {
             if let progress = model.grid.exportProgress {
                 ExportProgressBanner(
@@ -95,8 +135,21 @@ extension PhotosMainWindowView {
             value: model.grid.exportProgress != nil
         )
     }
+}
 
-    var importMessages: some View {
+/// Popover listing current status and recent import history.
+struct PhotosMessagesCenter: View {
+    let model: ContentViewModel
+    @Binding var showingMessages: Bool
+    let reduceMotion: Bool
+    let overlayPreferences: OverlayPreferences
+    let onToastDismiss: (UUID) -> Void
+    let onRetryStorage: () -> Void
+    let onDismissStorageError: () -> Void
+
+    @FocusState private var isMessagesFocused: Bool
+
+    var body: some View {
         let state = model.importVM.sessionState
         let hasCurrentStatus = model.storageErrorMessage != nil || !model.toastQueue.isEmpty
             || state.progress != nil || model.grid.exportProgress != nil
@@ -112,9 +165,15 @@ extension PhotosMainWindowView {
             MessageScroll {
                 VStack(alignment: .leading, spacing: Spacing.xsPlus) {
                     if hasCurrentStatus {
-                        importSessionFeedback
-                        exportFeedback
-                        statusFeedback
+                        PhotosImportSessionFeedbackView(model: model, reduceMotion: reduceMotion)
+                        PhotosExportFeedbackView(model: model, reduceMotion: reduceMotion)
+                        PhotosStatusFeedbackView(
+                            model: model,
+                            reduceMotion: reduceMotion,
+                            onToastDismiss: onToastDismiss,
+                            onRetryStorage: onRetryStorage,
+                            onDismissStorageError: onDismissStorageError
+                        )
                     }
                     if !state.reports.isEmpty {
                         if hasCurrentStatus { Divider().padding(.top, Spacing.xsPlus) }
@@ -280,22 +339,4 @@ extension PhotosMainWindowView {
         }
         .padding(.top, Spacing.xsPlus)
     }
-
-    func importMessageSummary(_ report: ImportReport) -> String {
-        var parts: [String] = []
-        if report.importedCount > 0 {
-            parts.append(String.localizedStringWithFormat(String(localized: "messageImportedMaterials", defaultValue: "已导入 %lld 项"), report.importedCount))
-        }
-        if report.failedCount > 0 {
-            parts.append(String.localizedStringWithFormat(String(localized: "messageFailedMaterials", defaultValue: "%lld 项失败"), report.failedCount))
-        }
-        if report.skippedCount > 0 {
-            parts.append(String.localizedStringWithFormat(String(localized: "messageSkippedMaterials", defaultValue: "跳过 %lld 项"), report.skippedCount))
-        }
-        if report.cancelledCount > 0 {
-            parts.append(String.localizedStringWithFormat(String(localized: "messageCancelledMaterials", defaultValue: "取消 %lld 项"), report.cancelledCount))
-        }
-        return parts.isEmpty ? String(localized: "messageEmptyImportResult", defaultValue: "没有素材需要导入") : parts.joined(separator: " · ")
-    }
-
 }

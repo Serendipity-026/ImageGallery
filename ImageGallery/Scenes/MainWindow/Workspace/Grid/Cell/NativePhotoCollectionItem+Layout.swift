@@ -43,7 +43,7 @@ extension NativePhotoCollectionItem {
                 .focusContrastColor(isDarkAppearance: isDarkAppearance).cgColor
         }
         CATransaction.commit()
-        updateHoverLift(animated: true)
+        hoverAnimator.updateLift(animated: true)
     }
 
     func updateAccessibilityMetadata() {
@@ -164,80 +164,5 @@ extension NativePhotoCollectionItem {
             width: badgeSize.width,
             height: badgeSize.height
         )
-    }
-
-    /// Hover is a light "pick the photo up" affordance: the whole thumbnail
-    /// canvas moves 2pt, and a filename caption fades up from its bottom edge
-    /// only when the permanent filename is off. Selection suppresses the lift
-    /// so the selected cell never shifts under the pointer.
-    func updateHoverPresentation(animated: Bool) {
-        updateHoverLift(animated: animated)
-        updateHoverCaption(animated: animated)
-    }
-
-    private func updateHoverLift(animated: Bool) {
-        guard let layer = thumbnailCanvasView.layer else { return }
-        let shouldLift = isHovered && !isSelected && !reduceMotionOverride
-        let target = shouldLift
-            ? CATransform3DMakeTranslation(0, -2, 0)
-            : CATransform3DIdentity
-
-        let duration: TimeInterval = animated ? Animations.hoverFeedbackDuration : 0
-        guard duration > 0 else {
-            layer.removeAnimation(forKey: "hoverLift")
-            layer.transform = target
-            return
-        }
-        guard !CATransform3DEqualToTransform(layer.transform, target) else { return }
-        let animation = CABasicAnimation(keyPath: "transform")
-        animation.fromValue = NSValue(caTransform3D: layer.presentation()?.transform ?? layer.transform)
-        animation.toValue = NSValue(caTransform3D: target)
-        animation.duration = duration
-        animation.timingFunction = CAMediaTimingFunction(name: .easeOut)
-        layer.transform = target
-        layer.add(animation, forKey: "hoverLift")
-    }
-
-    private func updateHoverCaption(animated: Bool) {
-        guard let configuration, photo != nil, let layer = hoverCaptionContainer.layer else { return }
-        let shouldShow = isHovered
-            && !configuration.showFilename
-            && mediaPreviewTime == nil
-            && !hoverCaptionLabel.isHidden
-        if shouldShow { hoverCaptionContainer.isHidden = false }
-
-        let targetAlpha: CGFloat = shouldShow ? 1 : 0
-        let targetTransform = shouldShow
-            ? CATransform3DIdentity
-            : CATransform3DMakeTranslation(0, -6, 0)
-        let duration: TimeInterval = animated ? Animations.hoverFeedbackDuration : 0
-
-        guard duration > 0 else {
-            layer.removeAnimation(forKey: "hoverCaptionOpacity")
-            layer.removeAnimation(forKey: "hoverCaptionTransform")
-            hoverCaptionContainer.alphaValue = targetAlpha
-            layer.transform = targetTransform
-            if !shouldShow { hoverCaptionContainer.isHidden = true }
-            return
-        }
-
-        // Repeated tracking updates must not restart an in-flight fade.
-        guard hoverCaptionContainer.alphaValue != targetAlpha ||
-              !CATransform3DEqualToTransform(layer.transform, targetTransform) else { return }
-        let opacity = CABasicAnimation(keyPath: "opacity")
-        opacity.fromValue = layer.presentation()?.opacity ?? layer.opacity
-        opacity.toValue = Float(targetAlpha)
-        opacity.duration = duration
-        opacity.timingFunction = CAMediaTimingFunction(name: .easeOut)
-        hoverCaptionContainer.alphaValue = targetAlpha
-        layer.add(opacity, forKey: "hoverCaptionOpacity")
-
-        let transform = CABasicAnimation(keyPath: "transform")
-        transform.fromValue = NSValue(caTransform3D: layer.presentation()?.transform ?? layer.transform)
-        transform.toValue = NSValue(caTransform3D: targetTransform)
-        transform.duration = duration
-        transform.timingFunction = CAMediaTimingFunction(name: .easeOut)
-        layer.transform = targetTransform
-        layer.add(transform, forKey: "hoverCaptionTransform")
     }
 }

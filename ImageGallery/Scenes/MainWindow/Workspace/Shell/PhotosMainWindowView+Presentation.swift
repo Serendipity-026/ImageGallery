@@ -35,7 +35,7 @@ extension PhotosMainWindowView {
             isSearchUpdating: model.grid.searchText != model.grid.presentedSearchText,
             isDocumentScope: model.sidebarSelection == .media(.document),
             scopedSmartFilter: model.grid.smartFolderFilter,
-            onRemoveUnavailableSmartConditions: { model.removeUnavailableConditionsFromCurrentSmartFolder() },
+            onRemoveUnavailableSmartConditions: { model.sidebarEditor.removeUnavailableConditionsFromCurrentSmartFolder() },
             isSidebar: true,
             scrollMemory: filterScrollMemory,
             showAllTags: $filterShowsAllTags,

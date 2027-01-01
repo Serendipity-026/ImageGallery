@@ -1,9 +1,20 @@
+//
+//  PhotosMemorySession.swift
+//  ImageGallery
+//
+//  Opt-in staged memory measurement session driven by the main content view.
+//
+
 import AppKit
 
-// The opt-in runner waits for termination. Avoid Accessibility snapshots while
-// measuring, and never clear disk data or manufacture system-wide pressure.
-extension PhotosMainContentView {
-    func runMemorySession() async {
+@MainActor
+struct PhotosMemorySession {
+    let model: ContentViewModel
+    let sharedTransition: PhotoViewerTransitionState
+    let openPhoto: (Photo) -> Void
+    let exitViewer: () -> Void
+
+    func run() async {
         let recorder = PerformanceMetricsRecorder.shared
         defer { NSApp.terminate(nil) }
         let cycles = Int(ProcessInfo.processInfo.environment["IG_MEMORY_CYCLES"] ?? "6") ?? 6

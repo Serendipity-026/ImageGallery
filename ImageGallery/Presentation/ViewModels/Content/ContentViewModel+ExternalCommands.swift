@@ -24,17 +24,17 @@ extension ContentViewModel {
             importVM.runImportWithDuplicateCheck(urls: urls)
 
         case .importWebImages(let requests, let id):
-            importVM.importWebImages(requests, sessionID: id)
+            importVM.webImport.importWebImages(requests, sessionID: id)
 
         case .importWebPage(let request, let id):
-            importVM.importWebPage(request, sessionID: id)
+            importVM.webImport.importWebPage(request, sessionID: id)
 
         case .search(let query):
             grid.setSearchTextImmediately(query)
             Logger.app.info("External search query applied")
 
         case .createFolder(let name):
-            if !createFolderFromName(name) {
+            if !sidebarEditor.createFolderFromName(name) {
                 Logger.app.error("External create-folder request failed")
             }
 

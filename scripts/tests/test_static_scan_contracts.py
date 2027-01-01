@@ -747,10 +747,13 @@ class NativeWindowChromeContractTests(unittest.TestCase):
         files so neither grows into a god view; contracts read them as one
         surface."""
         shell = self.workspace_root / "Shell"
-        names = ("PhotosMainWindowView.swift",
-                 "PhotosMainWindowView+Toolbar.swift")
-        return "".join((shell / name).read_text(encoding="utf-8")
-                       for name in names)
+        toolbar = self.workspace_root / "Toolbar"
+        paths = (shell / "PhotosMainWindowView.swift",
+                 shell / "PhotosMainWindowView+Toolbar.swift",
+                 toolbar / "PhotosMainWindowToolbar.swift",
+                 toolbar / "PhotosContextWorkspaceToolbar.swift",
+                 shell / "PhotosMainWindowFeedback.swift")
+        return "".join(path.read_text(encoding="utf-8") for path in paths)
 
     def test_library_toolbar_exposes_document_actions(self) -> None:
         """Import and Export stay individually addressable while sharing the

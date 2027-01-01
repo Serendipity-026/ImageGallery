@@ -172,12 +172,12 @@ final class NativePhotoCollectionItem: NSCollectionViewItem {
         rootView.addSubview(ratingCompactButton)
         rootView.addSubview(colorLabelButton)
         rootView.onHoverChanged = { [weak self] isHovered in
-            self?.setHovered(isHovered)
+            self?.hoverAnimator.setHovered(isHovered)
         }
         rootView.onMediaPointer = { [weak self] point in
-            guard let self, let point else { self?.stopMediaPreview(); return }
+            guard let self, let point else { self?.mediaPreview.stopMediaPreview(); return }
             guard isPlayableCell else { return }
-            trackMedia(at: thumbnailView.convert(point, from: nil))
+            mediaPreview.trackMedia(at: thumbnailView.convert(point, from: nil))
         }
         rootView.onEffectiveAppearanceChanged = { [weak self] in
             self?.updateSelectionAppearance()
@@ -205,7 +205,7 @@ final class NativePhotoCollectionItem: NSCollectionViewItem {
     override func prepareForReuse() {
         let work = PerformanceMetricsRecorder.shared.beginGridWork()
         defer { PerformanceMetricsRecorder.shared.endInterval(work, name: "GridCellReuse") }
-        stopMediaPreview()
+        mediaPreview.stopMediaPreview()
         super.prepareForReuse()
         imageTask?.cancel()
         hoverWarmupTask?.cancel()
@@ -255,7 +255,7 @@ final class NativePhotoCollectionItem: NSCollectionViewItem {
         )
         let imageRequestChanged = renderedState?.thumbnailRequestIdentity != newRenderedState.thumbnailRequestIdentity
         let visibleContentChanged = renderedState != newRenderedState
-        if imageRequestChanged || configuration.isUnavailable { stopMediaPreview() }
+        if imageRequestChanged || configuration.isUnavailable { mediaPreview.stopMediaPreview() }
         self.photo = photo
         self.configuration = configuration
 
@@ -286,11 +286,11 @@ final class NativePhotoCollectionItem: NSCollectionViewItem {
         }
         if changedItem || previous?.filename != filename || previous?.rating != newRenderedState.rating
             || previous?.batchScope != newRenderedState.batchScope {
-            updateRatingButtons(newRenderedState, id: id)
+            metadataPresenter.updateRatingButtons(newRenderedState, id: id)
         }
         if previous == nil || previous?.colorLabel != newRenderedState.colorLabel
             || previous?.prefersIncreasedContrast != newRenderedState.prefersIncreasedContrast {
-            updateColorLabelImage(newRenderedState.colorLabel)
+            metadataPresenter.updateColorLabelImage(newRenderedState.colorLabel)
         }
         if imageRequestChanged {
             mediaKind = LibraryMediaKind.candidate(for: newRenderedState.thumbnailRequestIdentity.fileURL)
@@ -298,9 +298,9 @@ final class NativePhotoCollectionItem: NSCollectionViewItem {
             loadThumbnail(photo: photo, configuration: configuration)
         }
         // Resolve the synchronous preview first so badges and geometry see the final image.
-        updateBadge()
+        metadataPresenter.updateBadge()
         updateSelectionAppearance()
-        if isHovered { updateHoverPresentation(animated: false) }
+        if isHovered { hoverAnimator.updatePresentation(animated: false) }
         if !isPlayableCell { updateAccessibilityMetadata() }
     }
 

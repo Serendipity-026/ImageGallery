@@ -1,7 +1,17 @@
+//
+//  PhotosSearchFilterMenus.swift
+//  ImageGallery
+//
+//  Filter menus shown inside the search panel.
+//
+
 import SwiftUI
 
-extension PhotosMainContentView {
-    var searchFilterMenus: some View {
+struct PhotosSearchFilterMenus: View {
+    @Bindable var model: ContentViewModel
+    let isDisabled: Bool
+
+    var body: some View {
         HStack(spacing: Spacing.sm) {
             Menu(String(localized: "searchFileType", defaultValue: "文件类型")) {
                 Button {
@@ -101,7 +111,7 @@ extension PhotosMainContentView {
         }
         .controlSize(.small)
         .font(Typography.panelFieldValue)
-        .disabled(isSearchComposing)
+        .disabled(isDisabled)
     }
 
     @ViewBuilder

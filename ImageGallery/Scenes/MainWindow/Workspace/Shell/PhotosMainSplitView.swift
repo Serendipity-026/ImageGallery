@@ -236,28 +236,28 @@ private struct LibrarySidebar: View, @MainActor Equatable {
             onCreateChildAlbum: { parent in
                 model.grid.beginProjectCreation(parentID: parent.id)
             },
-            onMoveAlbum: { folder, parentID in model.moveFolder(folder, to: parentID) },
+            onMoveAlbum: { folder, parentID in model.sidebarEditor.moveFolder(folder, to: parentID) },
             onCreateTag: {
                 model.grid.newTagName = ""
                 model.grid.showingNewTagAlert = true
             },
             onRenameAlbum: { folder in
-                model.prepareRenameFolder(folder)
+                model.sidebarEditor.prepareRenameFolder(folder)
             },
             onRenameTag: { tag in
-                model.prepareRenameTag(tag)
+                model.sidebarEditor.prepareRenameTag(tag)
             },
             onDeleteAlbum: { folder in
-                model.deleteFolder(folder)
+                model.sidebarEditor.deleteFolder(folder)
             },
             onDeleteTag: { tag in
-                model.deleteTag(tag)
+                model.sidebarEditor.deleteTag(tag)
             },
             onRenameSmartFolder: { smartFolder in
-                model.prepareRenameSmartFolder(smartFolder)
+                model.sidebarEditor.prepareRenameSmartFolder(smartFolder)
             },
             onDeleteSmartFolder: { smartFolder in
-                model.deleteSmartFolder(smartFolder)
+                model.sidebarEditor.deleteSmartFolder(smartFolder)
             },
             onEmptyTrash: {
                 model.grid.showingEmptyTrashConfirm = true

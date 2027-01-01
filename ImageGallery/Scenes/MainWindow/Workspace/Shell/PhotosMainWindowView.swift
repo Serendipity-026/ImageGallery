@@ -55,7 +55,6 @@ struct PhotosMainWindowView: View {
     @State var filterResizeCursorActive = false
     @State var filterOverlayPreviousResponder: NSResponder?
     @FocusState var isFilterOverlayFocused: Bool
-    @FocusState var isMessagesFocused: Bool
     @State var isViewerSidebarPresented = false
     @State private var libraryMinimumActive = true
     @State var workspaceToolbarState = WorkspaceToolbarState()
@@ -206,10 +205,19 @@ struct PhotosMainWindowView: View {
                     Color.clear
                         .frame(width: 1, height: 1)
                         .popover(isPresented: $showingMessages) {
-                            // Keep the suppression outside importMessages: applying
+                            // Keep the suppression outside the message center: applying
                             // focusEffectDisabled inside its focusable content crashes
                             // SwiftUI during popover presentation on macOS 27.
-                            importMessages.focusEffectDisabled()
+                            PhotosMessagesCenter(
+                                model: model,
+                                showingMessages: $showingMessages,
+                                reduceMotion: reduceMotion,
+                                overlayPreferences: overlayPreferences,
+                                onToastDismiss: onToastDismiss,
+                                onRetryStorage: onRetryStorage,
+                                onDismissStorageError: onDismissStorageError
+                            )
+                            .focusEffectDisabled()
                         }
                         .position(x: min(max(0, messagesAnchorX ?? geometry.size.width), geometry.size.width), y: 0)
                 }

@@ -158,7 +158,7 @@ extension View {
                 SmartFolderCreateSheet(
                     initialFilter: pendingFilter,
                     onSave: { name, iconName, filterState in
-                        model.createSmartFolder(name: name, iconName: iconName, filterState: filterState)
+                        model.sidebarEditor.createSmartFolder(name: name, iconName: iconName, filterState: filterState)
                     }
                 )
             }

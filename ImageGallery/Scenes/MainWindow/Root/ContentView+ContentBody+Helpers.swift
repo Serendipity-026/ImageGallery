@@ -19,7 +19,7 @@ extension View {
         // SwiftUI task timing still converge on the same model state.
         model.modelContext = modelContext
         guard AppRuntimeEnvironment.shouldRunMainWindowStartupEffects() else { return }
-        model.startExternalFileMonitoring()
+        model.fileAvailability.startExternalFileMonitoring()
 
         // Test-only auto import. Production launches are a no-op unless the
         // explicit XCUITest launch argument is present.

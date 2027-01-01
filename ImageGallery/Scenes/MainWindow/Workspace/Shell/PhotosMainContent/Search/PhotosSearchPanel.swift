@@ -1,14 +1,28 @@
+//
+//  PhotosSearchPanel.swift
+//  ImageGallery
+//
+//  Search workspace panel mounted by `PhotosMainContentView`: query field,
+//  active filter conditions, and suggestion list.
+//
+
 import SwiftUI
 
-extension PhotosMainContentView {
-    var searchPanelContent: some View {
+struct PhotosSearchPanel: View {
+    @Bindable var model: ContentViewModel
+    @Binding var isSearchFocused: Bool
+    let onDismiss: () -> Void
+    @State private var isSearchComposing = false
+    @State private var selectedSuggestionID: String?
+
+    var body: some View {
         VStack(alignment: .leading, spacing: Spacing.md) {
             HStack {
                 Text(Copy.Navigation.search).font(Typography.panelHeading)
                 Spacer()
                 InspectorCloseButton(
                     label: String(localized: "searchClose", defaultValue: "关闭搜索"),
-                    identifier: "searchClose", action: dismissWorkspacePanel
+                    identifier: "searchClose", action: onDismiss
                 )
             }
             searchInput
@@ -22,7 +36,7 @@ extension PhotosMainContentView {
                 }
             }.font(Typography.caption).foregroundStyle(Surface.textSecondary)
             if model.sidebarSelection != .albums && model.sidebarSelection != .tags {
-                searchFilterMenus
+                PhotosSearchFilterMenus(model: model, isDisabled: isSearchComposing)
                 if model.filterState.isActive || !PhotoSearch.removingKeywords(from: model.grid.searchText).isEmpty {
                     HStack(spacing: Spacing.sm) {
                         searchActiveConditions
@@ -95,7 +109,7 @@ extension PhotosMainContentView {
                 onSubmit: { submitSearch() },
                 prompt: String(localized: "searchMediaPlaceholder", defaultValue: "搜索素材名称、备注、项目或标签"),
                 identifier: "libraryToolbarSearch",
-                onCancelEmpty: { dismissWorkspacePanel() },
+                onCancelEmpty: { onDismiss() },
                 onMoveSuggestion: { moveSearchSuggestion($0) }
             )
             if !model.grid.searchText.isEmpty {
@@ -239,7 +253,7 @@ extension PhotosMainContentView {
     private func openSearchSuggestion(_ suggestion: SearchSuggestion) {
         model.grid.recordRecentSearch(model.grid.searchText)
         selectedSuggestionID = nil
-        dismissWorkspacePanel()
+        onDismiss()
         switch suggestion {
         case .photo(let photo): _ = model.grid.enterImmersive(photo)
         case .folder(let folder):
@@ -330,6 +344,6 @@ extension PhotosMainContentView {
     private func applySearch() {
         model.grid.setSearchTextImmediately(model.grid.searchText)
         model.grid.recordRecentSearch(model.grid.searchText)
-        dismissWorkspacePanel()
+        onDismiss()
     }
 }

@@ -1,13 +1,27 @@
+//
+//  PhotosWorkspacePanel.swift
+//  ImageGallery
+//
+//  Centered creation and search panel mounted by `PhotosMainContentView`.
+//
+
 import SwiftUI
 
-extension PhotosMainContentView {
-    @ViewBuilder
-    var centeredWorkspacePanel: some View {
+struct PhotosWorkspacePanel: View {
+    @Bindable var model: ContentViewModel
+    @Binding var newProjectMembers: Set<UUID>
+    @Binding var isSearchFocused: Bool
+    let isViewerPresented: Bool
+    let showingSearch: Bool
+    let onDismiss: () -> Void
+    @FocusState.Binding var isCreationFocused: Bool
+
+    var body: some View {
         if model.grid.showingNewFolderAlert || model.grid.showingNewTagAlert || showingSearch {
             ZStack {
                 Color.black.opacity(0.12)
                     .contentShape(Rectangle())
-                    .onTapGesture { dismissWorkspacePanel() }
+                    .onTapGesture { onDismiss() }
                 VStack(alignment: .leading, spacing: Spacing.md) {
                     if model.grid.showingNewFolderAlert {
                         Text(Copy.Navigation.newAlbum).font(Typography.panelHeading)
@@ -37,7 +51,7 @@ extension PhotosMainContentView {
                         .onSubmit { confirmWorkspaceCreation() }
                         creationButtons
                     } else {
-                        searchPanelContent
+                        PhotosSearchPanel(model: model, isSearchFocused: $isSearchFocused, onDismiss: onDismiss)
                     }
                 }
                 .padding(Spacing.xl)
@@ -57,7 +71,7 @@ extension PhotosMainContentView {
                 .onCommand(Selector(("redo:"))) {
                     (NSApp.keyWindow?.firstResponder as? NSTextView)?.undoManager?.redo()
                 }
-                .onExitCommand { dismissWorkspacePanel() }
+                .onExitCommand { onDismiss() }
             }
         }
     }
@@ -76,40 +90,13 @@ extension PhotosMainContentView {
 
     private var creationButtons: some View {
         AppDialogActions {
-            Button(Copy.Navigation.cancel) { dismissWorkspacePanel() }
+            Button(Copy.Navigation.cancel) { onDismiss() }
                 .sheetSecondaryActionStyle()
                 .keyboardShortcut(.cancelAction)
             Button(Copy.Navigation.create) { confirmWorkspaceCreation() }
                 .disabled(!canCreate)
                 .sheetPrimaryActionStyle()
                 .keyboardShortcut(.defaultAction)
-        }
-    }
-
-    func dismissWorkspacePanel() {
-        model.grid.showingNewFolderAlert = false
-        model.grid.showingNewTagAlert = false
-        model.grid.newFolderName = ""
-        model.grid.newTagName = ""
-        isSearchFocused = false
-        selectedSuggestionID = nil
-        showingSearch = false
-    }
-
-    func restoreBrowsingFocusAfterCreation() {
-        isCreationFocused = false
-        Task { @MainActor in
-            await Task.yield()
-            guard !isViewerPresented, !showingSearch, !model.grid.showingNewFolderAlert,
-                  !model.grid.showingNewTagAlert, !model.grid.selection.isEmpty,
-                  let window = NSApp.keyWindow, window.identifier == MainWindowScenePolicy.windowIdentifier,
-                  window.attachedSheet == nil, NSApp.modalWindow == nil else { return }
-            if let grid = model.grid.nativeGridLayoutState.gridView as? NativePhotoCollectionView,
-               grid.window === window {
-                window.makeFirstResponder(grid)
-            } else {
-                model.grid.keyboardFocusedPhotoID = model.grid.selection.activationTarget(in: model.grid.visiblePhotos)?.id
-            }
         }
     }
 
@@ -120,11 +107,11 @@ extension PhotosMainContentView {
                 newProjectMembers = []
                 return
             }
-            guard model.createFolderFromAlert(including: newProjectMembers) else { return }
+            guard model.sidebarEditor.createFolderFromAlert(including: newProjectMembers) else { return }
             model.grid.showingNewFolderAlert = false
             model.grid.newFolderName = ""
         } else if model.grid.showingNewTagAlert {
-            guard model.createTagFromName(model.grid.newTagName) else { return }
+            guard model.sidebarEditor.createTagFromName(model.grid.newTagName) else { return }
             model.grid.showingNewTagAlert = false
             model.grid.newTagName = ""
         }

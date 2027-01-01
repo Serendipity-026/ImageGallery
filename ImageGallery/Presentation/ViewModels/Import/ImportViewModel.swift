@@ -122,7 +122,7 @@ final class ImportViewModel {
         self.photoStorage = photoStorage
         self.dependencies = dependencies
     }
-    // MARK: - 启动导入 (在 +Core.swift / +WebImport.swift)
+    // MARK: - 启动导入 (在 +Core.swift / Web/ImportWebCoordinator.swift)
     // MARK: - 重复检测 (在 +Operations.swift / +Duplicates.swift)
     // MARK: - 实际导入 (在 +Execution.swift)
     // MARK: - 拖入导入 (在 +Drop.swift)

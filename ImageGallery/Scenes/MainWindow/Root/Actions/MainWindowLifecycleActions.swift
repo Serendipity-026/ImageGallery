@@ -38,7 +38,7 @@ extension MainWindowLifecycleActions {
                 bodyActions.onCheckLegacyMigrationFailed()
             },
             disappear: {
-                model.stopLifecycleResources()
+                model.fileAvailability.stopLifecycleResources()
             },
             sidebarSelectionChange: { newSelection in
                 _ = bodyActions.onSerializeSidebarSelection(newSelection)

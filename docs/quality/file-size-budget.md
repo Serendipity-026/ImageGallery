@@ -28,11 +28,13 @@ scope: Swift 生产代码
 
 `GridViewModel`、`Copy`、`PhotosMainContentView` 等历史巨型类型已按职责分布在多个文件中，
 `Presentation/ViewModels/Settings/Settings.swift` 的持久化加载与 legacy 迁移已抽到
-`SettingsLoader.swift`，单文件预算当前无超限条目。类型维度仍有 6 个千行级记录：
-`PhotosMainContentView`、`GridViewModel`、`ContentViewModel`、`PhotosMainWindowView`、
-`NativePhotoCollectionItem`、`ImportViewModel`。它们按类型只减不增地记录，每次抽出协作对象
-或减少片段后必须同步收紧预算。预算把"不再变胖"变成可执行门禁，并在每次缩小时锁住收益；
-拆分按[架构文档](../../ARCHITECTURE.md) 的职责边界渐进推进。
+`SettingsLoader.swift`，单文件预算当前无超限条目。2027-01-01 的类型收紧把五个千行级类型
+拆出协作对象后降到 800 行以下：`PhotosMainContentView`（1,685 → 776）、
+`ContentViewModel`（1,193 → 719）、`PhotosMainWindowView`（1,150 → 635）、
+`NativePhotoCollectionItem`（1,140 → 761）、`ImportViewModel`（916 → 620）；`GridViewModel`
+先由 2,657 降到 1,549，仍是唯一超限类型并保留在预算里。它们按类型只减不增地记录，
+每次抽出协作对象或减少片段后必须同步收紧预算。预算把"不再变胖"变成可执行门禁，
+并在每次缩小时锁住收益；拆分按[架构文档](../../ARCHITECTURE.md) 的职责边界渐进推进。
 
 ## 操作
 

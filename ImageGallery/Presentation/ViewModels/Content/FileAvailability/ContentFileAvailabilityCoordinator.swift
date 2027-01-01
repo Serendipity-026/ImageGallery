@@ -1,27 +1,36 @@
 //
-//  ContentViewModel+FileAvailability.swift
+//  ContentFileAvailabilityCoordinator.swift
 //  ImageGallery
 //
-//  Main-window coordination for external filesystem changes.
+//  Main-window coordination for external filesystem changes: directory
+//  monitoring, availability refresh, and relinking a missing original. Reach
+//  it through `content.fileAvailability`.
 //
 
 import Foundation
+import AppKit
 import SwiftData
 import os
+import UniformTypeIdentifiers
 
-extension ContentViewModel {
+@MainActor
+struct ContentFileAvailabilityCoordinator {
+    let model: ContentViewModel
+
+    // MARK: - Monitoring and availability
+
     /// Starts one monitor for the app-owned library and immediately verifies
     /// all database records. The monitor never deletes metadata or files.
     func startExternalFileMonitoring() {
-        guard lifecycle.fileMonitor == nil else { return }
+        guard model.lifecycle.fileMonitor == nil else { return }
         let monitor = PhotoLibraryFileMonitor()
         do {
-            try monitor.start(directory: photoStorage.photosDirectory) { [weak self] in
-                Task { @MainActor [weak self] in
-                    self?.scheduleExternalFileAvailabilityRefresh()
+            try monitor.start(directory: model.photoStorage.photosDirectory) { [weak model] in
+                Task { @MainActor [weak model] in
+                    model?.fileAvailability.scheduleExternalFileAvailabilityRefresh()
                 }
             }
-            lifecycle.fileMonitor = monitor
+            model.lifecycle.fileMonitor = monitor
             scheduleExternalFileAvailabilityRefresh(immediately: true)
         } catch {
             Logger.app.error("图库目录监控未启动: \(error.localizedDescription, privacy: .private)")
@@ -31,34 +40,34 @@ extension ContentViewModel {
     }
 
     func stopExternalFileMonitoring() {
-        lifecycle.stopAll()
+        model.lifecycle.stopAll()
     }
 
     func stopLifecycleResources() {
-        lifecycle.stopAll()
-        importVM.stopForWindowTeardown()
+        model.lifecycle.stopAll()
+        model.importVM.stopForWindowTeardown()
     }
 
     func isPhotoFileUnavailable(_ photo: Photo) -> Bool {
-        unavailablePhotoIDs.contains(photo.id)
+        model.unavailablePhotoIDs.contains(photo.id)
     }
 
     private func scheduleExternalFileAvailabilityRefresh(immediately: Bool = false) {
-        lifecycle.fileAvailabilityTask?.cancel()
-        lifecycle.fileAvailabilityTask = Task { @MainActor [weak self] in
+        model.lifecycle.fileAvailabilityTask?.cancel()
+        model.lifecycle.fileAvailabilityTask = Task { @MainActor [weak model] in
             if !immediately {
                 try? await Task.sleep(for: .milliseconds(250))
             }
             guard !Task.isCancelled else { return }
-            await self?.refreshExternalFileAvailability()
+            await model?.fileAvailability.refreshExternalFileAvailability()
         }
     }
 
     private func refreshExternalFileAvailability() async {
-        guard let modelContext else { return }
+        guard let modelContext = model.modelContext else { return }
         PerformanceMetricsRecorder.shared.startupMilestone("StartupToAvailabilityStart")
         let container = modelContext.container
-        let previous = unavailablePhotoIDs
+        let previous = model.unavailablePhotoIDs
         let snapshot: ExternalFileAvailabilitySnapshot
         do {
             snapshot = try await LibraryFileScan.shared.read {
@@ -73,9 +82,9 @@ extension ContentViewModel {
         guard !Task.isCancelled else { return }
         PerformanceMetricsRecorder.shared.startupMilestone("StartupToAvailabilityEnd")
         let unavailable = snapshot.unavailable
-        let newlyUnavailable = unavailable.subtracting(unavailablePhotoIDs)
-        let restored = unavailablePhotoIDs.subtracting(unavailable)
-        unavailablePhotoIDs = unavailable
+        let newlyUnavailable = unavailable.subtracting(model.unavailablePhotoIDs)
+        let restored = model.unavailablePhotoIDs.subtracting(unavailable)
+        model.unavailablePhotoIDs = unavailable
 
         for photoID in newlyUnavailable.union(restored) {
             if let url = snapshot.urlsByPhotoID[photoID] {
@@ -83,13 +92,13 @@ extension ContentViewModel {
             }
         }
         if !newlyUnavailable.isEmpty {
-            enqueueToast(
+            model.enqueueToast(
                 Copy.Action.unavailableOriginalsFound(newlyUnavailable.count),
                 type: .warning,
                 duration: .long
             )
         } else if !restored.isEmpty {
-            enqueueToast(
+            model.enqueueToast(
                 Copy.Action.availableOriginalsRestored(restored.count),
                 type: .success,
                 duration: .normal
@@ -97,6 +106,81 @@ extension ContentViewModel {
         }
     }
 
+    // MARK: - Relinking
+
+    /// Copies the replacement into app-managed storage, preserving library
+    /// ownership instead of retaining a fragile external reference.
+    func relinkUnavailablePhoto(_ photo: Photo) {
+        guard isPhotoFileUnavailable(photo) else { return }
+        let panel = NSOpenPanel()
+        panel.message = "\(Copy.Action.relinkPanelMessage) · \(photo.filename)"
+        panel.prompt = Copy.Action.relinkPanelPrompt
+        panel.canChooseFiles = true
+        panel.canChooseDirectories = false
+        panel.allowsMultipleSelection = false
+        if LibraryMediaKind.viewerKind(for: photo.fileURL) == .image {
+            panel.allowedContentTypes = [.image]
+        } else {
+            panel.allowedContentTypes = ImageImporter.supportedFileExtensions.sorted().compactMap { ext in
+                let candidate = photo.fileURL.deletingPathExtension().appendingPathExtension(ext)
+                guard PhotoRelinkingService.acceptsReplacement(for: photo.fileURL, candidate: candidate)
+                else { return nil }
+                return UTType(filenameExtension: ext)
+            }
+        }
+        guard panel.runModal() == .OK, let sourceURL = panel.url else { return }
+
+        Task { @MainActor [weak model] in
+            await model?.fileAvailability.replaceUnavailablePhoto(photo, with: sourceURL)
+        }
+    }
+
+    private func replaceUnavailablePhoto(_ photo: Photo, with sourceURL: URL) async {
+        guard let modelContext = model.modelContext else { return }
+        let previousURL = photo.fileURL
+        do {
+            let result = try await PhotoRelinkingService.replace(
+                photoID: photo.id, expectedURL: previousURL, sourceURL: sourceURL,
+                validate: { sourceURL in
+                    switch LibraryMediaKind.candidate(for: sourceURL) {
+                    case .image?, nil:
+                        return try ImageContentValidator.validate(
+                            at: sourceURL, supportedExtensions: ImageImporter.supportedImageExtensions
+                        ).preferredExtension
+                    case .video?, .audio?, .document?, .webLink?:
+                        _ = try await MediaFileValidator.validate(at: sourceURL)
+                        return sourceURL.pathExtension.lowercased()
+                    }
+                },
+                storage: model.photoStorage, container: modelContext.container,
+                preferredTimeSource: DefaultTimeSource(rawValue: model.settings.defaultTimeSource) ?? .defaultValue,
+                readsEXIF: model.settings.readEXIF,
+                didCommit: { [model] result in
+                    result.publish(to: photo)
+                    model.grid.refreshRelationSnapshots()
+                    model.unavailablePhotoIDs.remove(photo.id)
+                    ThumbnailCache.shared.invalidate(url: previousURL)
+                    ThumbnailCache.shared.invalidate(url: result.identity.url)
+                    PhotoEXIFReader.clearCache()
+                    model.grid.refreshThumbnails(for: [photo.id])
+                    model.grid.invalidatePhotoData()
+                }
+            )
+            guard photo.fileURL.standardizedFileURL.path == result.identity.url.standardizedFileURL.path else { return }
+            model.enqueueToast(Copy.Action.relinkSucceeded, type: .success)
+        } catch is CancellationError {
+            return
+        } catch {
+            model.present(GalleryError.photoMetadataUpdateFailed(operation: .relink, underlying: error))
+        }
+    }
+}
+
+extension ContentViewModel {
+    /// External-file monitoring and relinking bound to this model.
+    var fileAvailability: ContentFileAvailabilityCoordinator {
+        ContentFileAvailabilityCoordinator(model: self)
+    }
 }
 
 nonisolated struct ExternalFileAvailabilitySnapshot: Sendable {

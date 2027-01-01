@@ -112,8 +112,9 @@ ImageGalleryApp
 
 - `Sidebar/PhotosSidebar.swift`：图库、相簿和标签导航。
 - `Shell/PhotosMainWindowView.swift`：主窗口 shell。
-- `Shell/PhotosMainContent/`：Grid/List/Timeline 分流、空状态、浏览锚点与共享元素转场。主 View 只留属性、`body` 与叠放骨架；片段按职责收在 `Content/`（Grid、ListView、EmptyState）、`Search/`（Search、SearchMenus）与 `Session/`（BrowsingAnchors、MemorySession、SharedTransition、WorkspacePanel）。
+- `Shell/PhotosMainContent/`：Grid/List/Timeline 分流、空状态、浏览锚点与共享元素转场。主 View 只留属性、`body` 与叠放骨架；片段按职责收在 `Content/`（Grid、ListView、`PhotosViewerLayer`、`PhotosLibraryEmptyStateView`）、`Search/`（`PhotosSearchPanel`、`PhotosSearchFilterMenus`）与 `Session/`（`PhotoBrowsingAnchors`、`PhotosMemorySession`、`PhotosWorkspacePanel`、SharedTransition 与面板状态扩展）。主窗口的反馈与消息中心在 `Shell/PhotosMainWindowFeedback.swift`，工具栏项在 `Toolbar/PhotosMainWindowToolbar.swift` 与 `Toolbar/PhotosContextWorkspaceToolbar.swift`。
 - `Grid/NativePhotosCollectionGrid.swift`：AppKit collection view 桥接，识别 NSCollectionView 原生选择、键盘焦点、拖拽和框选事件，再通过 bridge callback 交给 SwiftUI/业务 action。
+- `Grid/Cell/NativePhotoCollectionItem.swift`：AppKit 网格单元。上下文菜单由 `NativePhotoCellContextMenu` 组装，角标与评分呈现由 `NativePhotoCellMetadataPresenter` 负责，悬停动画由 `NativePhotoCellHoverAnimator` 承担，音视频预览由 `NativePhotoCellMediaPreview` 承担；selector 动作留在 cell 上，协作对象通过 `item.contextMenuBuilder` / `metadataPresenter` / `hoverAnimator` / `mediaPreview` 访问。
 - `Grid/PhotosThumbnailCell.swift`：缩略图视觉和 AX 状态。
 - `Shell/ListTimeline/`：列表与时间线渲染器。
 
@@ -148,7 +149,8 @@ ImageGalleryApp
 `ContentViewModel` 是主窗口业务门面，按职责拆分 extension，并组合：
 
 - `GridViewModel`：可见照片、选择、排序、筛选与网格导航；导出会话、滚动锚点发布、搜索呈现、缩略图刷新令牌、语音播报与窗口级网格布局状态（`NativePhotoGridLayoutState`）由 `Grid/Collaboration/` 下的协作对象持有。元数据编辑（评分、色标、标签、备注、拍摄日期）、文件编辑（重命名、批量重命名、旋转）与删除流程（回收站、永久删除、重复清理）分别由 `GridMetadataEditor`、`GridAssetEditor`、`GridRemovalCoordinator` 承担，通过 `grid.metadataEditor` / `assetEditor` / `removalCoordinator` 访问且不持有自身状态。布局状态通过 `NativePhotoGridViewportHost` 协议调用 AppKit 网格，不反向引用 Scenes。
-- `ImportViewModel`：导入进度与导入结果。
+- `ContentViewModel` 另有两个无状态协作对象：`sidebarEditor`（`ContentSidebarEditor`）承担相簿、智能相簿与标签 CRUD，`fileAvailability`（`ContentFileAvailabilityCoordinator`）承担外部文件监控、可用性刷新与原片重链接。
+- `ImportViewModel`：导入进度与导入结果；浏览器页面、单图与批量导入由 `webImport`（`ImportWebCoordinator`）承担。
 - `UserSettings`：用户偏好、外观、视图模式和缩略图档位。
 
 状态修改必须通过已有 ViewModel/action 边界，并在必要时调用 `invalidatePhotoData()` 刷新可见数据版本。

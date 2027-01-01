@@ -6,7 +6,7 @@
 //  security-scoped bookmarks, and the UI-test fixture directory.
 //
 //  其他 extension 文件:
-//    - ImportViewModel+WebImport.swift — 浏览器图片导入
+//    - Web/ImportWebCoordinator.swift — 浏览器页面/图片/批量导入
 //    - ImportViewModel+Drop.swift — Finder 拖拽
 //    - ImportViewModel+Operations.swift — 任务替换、取消、重复检测
 //    - ImportViewModel+Duplicates.swift — 重复确认

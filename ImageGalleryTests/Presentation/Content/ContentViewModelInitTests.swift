@@ -212,8 +212,8 @@ struct ContentViewModelInitTests {
             try? await Task.sleep(for: .seconds(60))
         }
 
-        model.stopLifecycleResources()
-        model.stopLifecycleResources()
+        model.fileAvailability.stopLifecycleResources()
+        model.fileAvailability.stopLifecycleResources()
 
         #expect(model.lifecycle.fileMonitor == nil)
         #expect(model.lifecycle.toastDismissTask == nil)
@@ -262,7 +262,7 @@ struct ContentViewModelInitTests {
         #expect(second.unavailablePhotoIDs.isEmpty)
         #expect(second.importVM.pendingImportURLs.isEmpty)
 
-        first.stopLifecycleResources()
-        second.stopLifecycleResources()
+        first.fileAvailability.stopLifecycleResources()
+        second.fileAvailability.stopLifecycleResources()
     }
 }

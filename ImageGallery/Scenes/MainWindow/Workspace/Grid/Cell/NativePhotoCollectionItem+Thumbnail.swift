@@ -51,9 +51,9 @@ extension NativePhotoCollectionItem {
                     PerformanceMetricsRecorder.shared.finishThumbnail(start, assigned: true)
                     self?.thumbnailView.image = image
                     self?.isShowingPlaceholder = false
-                    self?.updateBadge()
+                    self?.metadataPresenter.updateBadge()
                     if let self, isHovered, let window = view.window {
-                        trackMedia(at: thumbnailView.convert(window.mouseLocationOutsideOfEventStream, from: nil))
+                        mediaPreview.trackMedia(at: thumbnailView.convert(window.mouseLocationOutsideOfEventStream, from: nil))
                     }
                 }
             case .document:
@@ -111,29 +111,6 @@ extension NativePhotoCollectionItem {
             self?.thumbnailView.image = image
             self?.isShowingPlaceholder = false
             self?.layoutPhotoContent()
-        }
-    }
-
-    func setHovered(_ hovered: Bool) {
-        guard isHovered != hovered else { return }
-        if !hovered { stopMediaPreview() }
-        isHovered = hovered
-        updateSelectionAppearance()
-        updateHoverPresentation(animated: true)
-        hoverWarmupTask?.cancel()
-        guard hovered, let url = photo?.fileURL,
-              LibraryMediaKind.candidate(for: url) == .image else { return }
-        let scroll = view.enclosingScrollView as? NativePhotoGridScrollView
-        let entered = ContinuousClock.now
-        hoverWarmupTask = Task { [weak scroll] in
-            try? await Task.sleep(nanoseconds: 600_000_000)
-            guard !Task.isCancelled else { return }
-            // A stationary pointer can enter many cells as the document moves.
-            // Keep hover styling, but leave viewer-sized decoding for a deliberate pause.
-            if let wheel = scroll?.lastWheelTime, wheel >= entered - .milliseconds(200) { return }
-            PerformanceMetricsRecorder.shared.recordEvent("GridHoverWarmup")
-            _ = await ImageLoader.loadImageAsync(at: url,
-                maxPixelSize: PhotoViewerImageRequest.maxPixelSize, priority: .prefetch)
         }
     }
 }

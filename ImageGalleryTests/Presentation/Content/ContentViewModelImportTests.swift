@@ -39,10 +39,10 @@ struct ContentViewModelImportTests {
             try await Task.sleep(for: .seconds(30))
             throw URLError(.timedOut)
         }
-        vm.importWebPage(page, sessionID: first)
+        vm.webImport.importWebPage(page, sessionID: first)
         let previous = try #require(vm.currentImportTask)
         _ = await iterator.next()
-        vm.importWebImages([image, image], sessionID: second)
+        vm.webImport.importWebImages([image, image], sessionID: second)
         _ = await iterator.next()
         await previous.value
         #expect(finished == [first])
@@ -67,7 +67,7 @@ struct ContentViewModelImportTests {
         let pageURL = try #require(URL(string: "https://example.com/page"))
         let coverURL = try #require(URL(string: "https://example.com/cover.png"))
         let page = try #require(WebPageImportRequest(pageURL: pageURL, title: "页面标题", coverURL: coverURL))
-        model.importVM.importWebPage(page)
+        model.importVM.webImport.importWebPage(page)
         await model.importVM.currentImportTask?.value
         let first = try #require(try container.mainContext.fetch(FetchDescriptor<Photo>()).first)
         #expect(first.filename == "页面标题.webloc")
@@ -77,7 +77,7 @@ struct ContentViewModelImportTests {
         model.importVM.webDownload = { _ in throw URLError(.notConnectedToInternet) }
         let fallbackURL = try #require(URL(string: "https://example.com/other"))
         let fallback = try #require(WebPageImportRequest(pageURL: fallbackURL, title: "无封面", coverURL: coverURL))
-        model.importVM.importWebPage(fallback)
+        model.importVM.webImport.importWebPage(fallback)
         await model.importVM.currentImportTask?.value
         let items = try container.mainContext.fetch(FetchDescriptor<Photo>())
         let second = try #require(items.first { $0.filename == "无封面.webloc" })
@@ -340,7 +340,7 @@ struct ContentViewModelImportTests {
             if request.imageURL == bad.imageURL { throw WebImageDownloadService.DownloadError.fileTooLarge }
             return source
         }
-        model.importWebImages([good, bad])
+        model.webImport.importWebImages([good, bad])
         for _ in 0..<500 {
             if model.currentImportTask == nil || model.importDuplicateCheck != nil { break }
             try await Task.sleep(for: .milliseconds(10))
@@ -357,7 +357,7 @@ struct ContentViewModelImportTests {
 
         // Collect the same bytes again: skipping the duplicate must not create
         // another photo, and the report must retain the original web filename.
-        model.importWebImage(good)
+        model.webImport.importWebImage(good)
         for _ in 0..<500 {
             if model.importDuplicateCheck != nil || model.currentImportTask == nil { break }
             try await Task.sleep(for: .milliseconds(10))
@@ -379,7 +379,7 @@ struct ContentViewModelImportTests {
             try await Task.sleep(for: .seconds(30))
             throw CancellationError()
         }
-        model.importWebImages([failed, pending])
+        model.webImport.importWebImages([failed, pending])
         for _ in 0..<500 {
             if model.importProgress?.currentFilename == pending.suggestedFilename { break }
             try await Task.sleep(for: .milliseconds(10))
@@ -416,7 +416,7 @@ struct ContentViewModelImportTests {
         }
         defer { NotificationCenter.default.removeObserver(observer); model.stopForWindowTeardown() }
         model.webDownload = { _ in throw WebImageDownloadService.DownloadError.fileTooLarge }
-        model.importWebImage(firstRequest, sessionID: sessionID)
+        model.webImport.importWebImage(firstRequest, sessionID: sessionID)
         for _ in 0..<500 {
             if model.currentImportTask == nil { break }
             try await Task.sleep(for: .milliseconds(10))
@@ -451,8 +451,8 @@ struct ContentViewModelImportTests {
             existing: [], newCount: 1, totalCount: 1
         )
 
-        model.stopLifecycleResources()
-        model.stopLifecycleResources()
+        model.fileAvailability.stopLifecycleResources()
+        model.fileAvailability.stopLifecycleResources()
 
         #expect(task.isCancelled)
         #expect(model.importVM.currentImportTask == nil)
