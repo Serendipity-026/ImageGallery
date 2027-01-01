@@ -78,6 +78,19 @@ automatically. You do **not** need to edit `project.pbxproj` by hand.
 
 ## Development workflow
 
+### Branch model
+
+- **`master` is the single long-lived mainline.** Feature work branches from
+  it and merges back; do not develop on a second long-lived branch.
+- **Keep branches short-lived.** Delete a branch once it is merged. Do not
+  keep WIP or snapshot branches around: use commits or `git stash` while work
+  is in progress. If a snapshot must be kept for audit, archive the commit as
+  an annotated tag (`archive/<topic>-<date>`) before deleting the branch.
+- **Remotes.** `origin` is the working remote and is where `master` is pushed
+  (`git push -u origin master`). `upstream` points at the original repository
+  and is kept read-only for historical reference; its diverged history is not
+  merged into or tracked by `master`.
+
 1. **Branch from `master`**:
    ```bash
    git checkout master
