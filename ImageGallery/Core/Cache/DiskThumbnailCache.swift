@@ -11,6 +11,7 @@ import os
 /// change for the same file and pixel size. v3 typesets Markdown with the
 /// viewer's block renderer; v2 entries are Quick Look sheets and would keep
 /// winning over the same-source page.
+// Sync discipline: trim stats live under OSAllocatedUnfairLock; cover writes are serialized on the utility mediaWriter queue and never touch actor-isolated state.
 nonisolated final class DiskThumbnailCache: @unchecked Sendable {
     static let shared = DiskThumbnailCache(
         rootDirectory: AppRuntimeEnvironment.storageRoot()?

@@ -957,5 +957,23 @@ class SchemaSnapshotContractTests(unittest.TestCase):
         return match.group(1)
 
 
+class BlockingWorkIsolationContractTests(unittest.TestCase):
+    def test_backup_snapshot_blocking_retry_stays_off_main_actor(self) -> None:
+        repo = REPO_ROOT
+        package_io = (
+            repo / "ImageGallery/Services/Library/Backup/LibraryBackupService+PackageIO.swift"
+        ).read_text(encoding="utf-8")
+        self.assertNotIn("@MainActor", package_io)
+        self.assertIn("Thread.sleep", package_io)
+        self.assertIn("off the main actor", package_io)
+
+        coordinator = (
+            repo / "ImageGallery/Scenes/Settings/LibraryMaintenanceCoordinator.swift"
+        ).read_text(encoding="utf-8")
+        detached = coordinator.index("Task.detached")
+        call = coordinator.index("LibraryBackupService.createBackup")
+        self.assertLess(detached, call)
+
+
 if __name__ == "__main__":
     unittest.main()

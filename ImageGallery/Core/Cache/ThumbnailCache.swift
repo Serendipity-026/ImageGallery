@@ -11,6 +11,7 @@ import Foundation
 import AppKit
 import os
 
+// Sync discipline: every mutation of `state` and its Entry links happens inside the OSAllocatedUnfairLock in this cache.
 nonisolated final class ThumbnailCache: @unchecked Sendable {
     struct Metrics: Sendable, Equatable {
         let hits: Int
@@ -43,6 +44,7 @@ nonisolated final class ThumbnailCache: @unchecked Sendable {
         }
     }
 
+    // Sync discipline: only reached through ThumbnailCache.state's OSAllocatedUnfairLock; never escapes the lock.
     private struct State: @unchecked Sendable {
         var images: [URL: [Int: Entry]] = [:]
         var oldest: Entry?

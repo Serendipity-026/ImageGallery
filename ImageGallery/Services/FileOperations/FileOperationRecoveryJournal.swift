@@ -14,6 +14,7 @@ import os
 /// Journal writes and completion are filesystem-only, so permanent-deletion
 /// staging can safely run away from the UI actor. Recovery itself remains on
 /// the main actor because it inspects SwiftData models.
+// Sync discipline: journalURL is immutable after init; each instance only performs atomic file writes/deletes, with no shared in-memory mutable state.
 nonisolated final class FileOperationRecoveryJournal: @unchecked Sendable {
     nonisolated struct RecoveryResult: Sendable, Equatable {
         let recoveredOperations: Int

@@ -24,6 +24,7 @@ enum ThumbnailRequestPriority: Int, Sendable {
     }
 }
 
+// Sync discipline: all in-flight bookkeeping lives in `state` behind one OSAllocatedUnfairLock; decode closures are immutable @Sendable values.
 nonisolated final class ThumbnailRequestPipeline: @unchecked Sendable {
     static let shared = ThumbnailRequestPipeline(
         decode: ImageLoader.decodeAndCache,

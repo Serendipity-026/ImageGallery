@@ -33,7 +33,7 @@
 
 辅助功能树给出的动作名为「清除 import-fixture-1.png 的评级」，实际改变两项。这里缺少范围信息。仅查验了辅助功能属性，没有听测 VoiceOver。
 
-[网格](../../ImageGallery/Scenes/MainWindow/Workspace/Grid/Cell/NativePhotoCollectionItem+Metadata.swift)和[列表](../../ImageGallery/Scenes/MainWindow/Workspace/Shell/ListTimeline/PhotoListView.swift)按单项值判断是否清除。[选择桥接](../../ImageGallery/Scenes/MainWindow/Workspace/Shell/PhotosMainContent/PhotosMainContentView+Grid.swift)保留已选集合，[写入层](../../ImageGallery/Presentation/ViewModels/Grid/Editing/GridViewModel+Rating.swift)更新整组。[批量详情](../../ImageGallery/Features/PhotoViewer/Views/Inspector/BatchPhotoInfoInspectorView.swift)则先求共同值。列表色标有相似判断，尚未实点验证。
+[网格](../../ImageGallery/Scenes/MainWindow/Workspace/Grid/Cell/NativePhotoCollectionItem+Metadata.swift)和[列表](../../ImageGallery/Scenes/MainWindow/Workspace/Shell/ListTimeline/PhotoListView.swift)按单项值判断是否清除。[选择桥接](../../ImageGallery/Scenes/MainWindow/Workspace/Shell/PhotosMainContent/Content/PhotosMainContentView+Grid.swift)保留已选集合，[写入层](../../ImageGallery/Presentation/ViewModels/Grid/Editing/GridViewModel+Rating.swift)更新整组。[批量详情](../../ImageGallery/Features/PhotoViewer/Views/Inspector/BatchPhotoInfoInspectorView.swift)则先求共同值。列表色标有相似判断，尚未实点验证。
 
 **建议作为页面 06 首个修正。** 保持每项显示自己的值，执行动作时先确定目标集合，再用共同值判断。混合值统一赋值，只有整组已相同且再次选择该值才清空。点击未选项仍只操作该项。多选提示和辅助功能名称说明项数。复测同值、混合、未评、点选范围外项目、筛选后选项消失、撤销重做与重启持久化。网格、列表、紧凑菜单、右键和详情都要覆盖。
 

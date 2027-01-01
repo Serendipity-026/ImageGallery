@@ -10,6 +10,7 @@ import SwiftUI
 struct EmptyStateView: View {
     // swift6-mode-scan: ignore unchecked_sendable_misuse 内部含 () -> Void callback, Swift 6 mode 不允许 closure 默认 Sendable
     /// Optional CTA action shown as a button.
+    // Sync discipline: immutable action value invoked by SwiftUI on the main actor.
     struct Action: @unchecked Sendable {
         let label: String
         var systemImage: String? = nil

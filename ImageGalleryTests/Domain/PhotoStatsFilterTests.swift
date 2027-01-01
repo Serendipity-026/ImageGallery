@@ -2,13 +2,12 @@
 //  PhotoStatsFilterTests.swift
 //  ImageGalleryTests
 //
-//  V4.36.x: 4 个纯函数 helper 的单元测试
-//  - folderFilter (OR 语义；folder=nil 排除)
-//  - tagFilter (OR 语义；无 tag 排除)
-//  - ratingFilter (≥N 星；等于也算过)
+//  Unit tests for the four pure filter helpers:
+//  - folderFilter (OR semantics; folder == nil excludes)
+//  - tagFilter (OR semantics; untagged photos are excluded)
+//  - ratingFilter (at least N stars; equal counts as passing)
 //
-//  设计：纯函数 + 直接构造 Photo，零 SwiftData 依赖
-//  测 20 个 case × 4 helper
+//  Design: pure functions with directly constructed Photo values, no SwiftData store.
 //
 
 import Testing

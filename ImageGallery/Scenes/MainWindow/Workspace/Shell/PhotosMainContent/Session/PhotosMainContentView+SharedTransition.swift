@@ -300,7 +300,11 @@ extension PhotosMainContentView {
             let progress = MotionTiming.easedProgress(elapsed: CACurrentMediaTime() - start, duration: duration)
             onFrame(progress)
             if progress >= 1 { return }
-            do { try await Task.sleep(for: .milliseconds(16)) } catch { return }
+            do { try await Task.sleep(for: .milliseconds(16)) } catch {
+                // Task.sleep only throws CancellationError; end the frame loop
+                // when the transition is cancelled.
+                return
+            }
         }
     }
 

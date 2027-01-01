@@ -174,6 +174,7 @@ extension PhotoStats {
 
 // MARK: - 日期分组
     // swift6-mode-scan: ignore unchecked_sendable_misuse 内部含 [Photo] (SwiftData @Model 非 Sendable), DateGroup 仅在主 model context 生命周期内传递
+// Sync discipline: value snapshot of main-context model objects; built and consumed on the main actor.
 struct DateGroup: Identifiable, @unchecked Sendable {
     let id: String          // 唯一 key (e.g. "today" / "2024-05")
     let label: String       // 显示标签 (e.g. "今天" / "5 月" / "2024 年")

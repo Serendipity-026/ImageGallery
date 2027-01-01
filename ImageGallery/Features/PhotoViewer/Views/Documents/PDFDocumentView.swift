@@ -158,7 +158,11 @@ struct PDFDocumentView: NSViewRepresentable {
             guard preparation == nil else { return }
             preparation = Task { @MainActor [weak self] in
                 while let deadline = self?.prepareAfter {
-                    do { try await Task.sleep(until: deadline, clock: .continuous) } catch { return }
+                    do { try await Task.sleep(until: deadline, clock: .continuous) } catch {
+                        // Task.sleep only throws CancellationError here; stop
+                        // preparing when the view goes away or scrolls again.
+                        return
+                    }
                     guard !Task.isCancelled else { return }
                     guard self?.prepareAfter == deadline else { continue }
                     self?.prepareAfter = nil

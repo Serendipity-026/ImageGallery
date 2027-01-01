@@ -28,7 +28,7 @@
 | P2 · DS-05.3 | [查看器更多](../../../../../ImageGallery/Scenes/MainWindow/Workspace/Toolbar/ViewerToolbar.swift)与[右键菜单](../../../../../ImageGallery/Features/PhotoViewer/Views/Detail/PhotoDetailView+Canvas.swift)的适应窗口同名异形 | 两处都用 zoomPopoverFit。优先试用带放大镜的适应图案，与进入沉浸、实际大小并列验证。核对实际缩放结果 |
 | P2 · DS-05.3 | [音频空态](../../../../../ImageGallery/Scenes/MainWindow/Workspace/Shell/LibraryEmptyStatePresentation.swift)用 music.note，侧栏、搜索、列表及播放画布用 waveform | 同一媒体类型优先复用波形。对照无内容、无匹配和加载失败，确认解释及下一动作。检查[项目封面](../../../../../ImageGallery/Scenes/MainWindow/Workspace/Shell/AlbumOverview/AlbumCoverImage.swift)网页回退和重复项文档回退 |
 | P2 · DS-05.3 | 加入项目有 folder、rectangle.stack、rectangle.stack.badge.plus。复制路径与重复项共用 doc.on.doc，导出与分享共用 square.and.arrow.up | 区分容器、加入动作和成员勾选。并排出现的不同命令应有稳定可见差异。先核对菜单标题、帮助和快捷键，再决定是否更换符号 |
-| P2 · DS-05.3 | [搜索条件](../../../../../ImageGallery/Scenes/MainWindow/Workspace/Shell/PhotosMainContent/PhotosMainContentView+Search.swift)与[筛选条件](../../../../../ImageGallery/Features/Filter/FilterPanelView.swift)的移除图案一实一空。关闭面板与删除单条消息都用 xmark | 先确认清除范围，用具体对象命名。复测点按、Escape、焦点返回、保留其他条件和只清除一条消息 |
+| P2 · DS-05.3 | [搜索条件](../../../../../ImageGallery/Scenes/MainWindow/Workspace/Shell/PhotosMainContent/Search/PhotosMainContentView+Search.swift)与[筛选条件](../../../../../ImageGallery/Features/Filter/FilterPanelView.swift)的移除图案一实一空。关闭面板与删除单条消息都用 xmark | 先确认清除范围，用具体对象命名。复测点按、Escape、焦点返回、保留其他条件和只清除一条消息 |
 
 **保留的差异**包括返回上级与前后翻页、素材评分与最低评分条件、收藏图案与实际选中、常规删除与永久删除，以及正文提示与大幅失败占位。不同用途不按字面频率强行合并。缩放菜单的放大镜与工具栏加减号是场景差异，未接线的旧缩放组件不能算成第二套在用工具栏。
 

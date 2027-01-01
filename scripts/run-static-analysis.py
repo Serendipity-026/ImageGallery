@@ -8,6 +8,7 @@ Current classification:
 - toolbar-i18n-scan: gate (inline Chinese interface strings)
 - localization-catalog-audit: gate (all production references have three values)
 - project-layout: gate (target boundaries, advisory size report)
+- comment-style: gate (new Swift files follow header/English comment rules; @unchecked Sendable documents sync discipline)
 - docs-links: gate (documentation links resolve to existing files and headings)
 
 Every per-source scanner runs on the app target AND on each extra source root
@@ -108,6 +109,10 @@ def repo_wide_scans() -> list[tuple[str, str, list[str]]]:
         (
             "document-headers", "gate",
             [sys.executable, str(REPO_ROOT / "scripts" / "check_documents.py")],
+        ),
+        (
+            "comment-style", "gate",
+            [sys.executable, str(REPO_ROOT / "scripts" / "check-comment-style.py")],
         ),
         (
             "layer-boundaries", "gate",

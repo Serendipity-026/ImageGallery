@@ -137,11 +137,32 @@ automatically. You do **not** need to edit `project.pbxproj` by hand.
   `Logger.imageIO`, `Logger.recycleBin`, `Logger.importer` subsystems. The
   `bug-scan.py` HIGH gate flags `print(` and `NSLog(`.
 - **No `try!` in production paths** unless you can prove the call site can
-  never throw at runtime (literal regex, `Bundle.main.url(forResource:)`).
-  Use `do / catch` + `Logger.X.error` + toast.
+  never throw at runtime (`Bundle.main.url(forResource:)`). `#Preview` bodies
+  and `#if DEBUG` scaffolding are exempt; use `do / catch` + `Logger.X.error`
+  + toast everywhere else.
+- **Optional format check** — `scripts/lint-swift-format.sh` runs
+  `swift-format lint` in read-only mode on changed Swift files (pass paths or
+  `--all`). Configuration lives in `.swift-format` (4 spaces, 120 columns).
+  It never rewrites sources and is not part of the required CI gates.
 - **No bare `catch { }` blocks** that swallow errors silently. Always
   log via `Logger.<subsystem>.error` and either surface a toast or
   propagate.
+
+### Debug and Release security posture
+
+The project requires **Xcode 26 or newer** (`objectVersion = 77`); CI runs the
+build job on `macos-26-intel`.
+
+Debug builds disable App Sandbox and Hardened Runtime
+(`ImageGallery-Debug.entitlements`) so the local test runner can inject into
+the app. That is a **development convenience, not the shipping configuration**.
+Release builds enable both and `scripts/release-gate.rb` validates Release
+only; see [TESTING.md §1.1](./TESTING.md#11-本机可运行性debug-与-release-的签名差异).
+
+Before every release candidate, manually verify under the **Release** build
+that managed-library file access, AppleScript integration and security-scoped
+bookmarks work, and record the outcome in the
+[release checklist §4.2](./docs/v1.0-release-checklist.md#42-release-配置功能验证必做).
 
 ### macOS native design language
 
@@ -170,7 +191,7 @@ Static contracts for these rules live in `scripts/tests/test_static_scan_contrac
 
 ### File header convention
 
-Every Swift file starts with a 3–8 line comment block:
+Every Swift file starts with a 3–8 line English comment block:
 
 ```swift
 //
@@ -186,6 +207,18 @@ Every Swift file starts with a 3–8 line comment block:
 
 When you change a file, append a line under the existing header — never
 delete history unless removing dead code.
+
+**Comment language.** New code, file headers and doc comments are written in
+English. User-facing text goes through `Copy` / the String Catalog, never raw
+literals in source. Legacy Chinese comments stay as history; translate a
+comment block when you rewrite it. `scripts/check-comment-style.py` requires
+new files (anything outside `scripts/comment-style-baseline.json`) to carry
+the standard header and English-only comments.
+
+**`@unchecked Sendable`.** Every declaration carries a `// Sync discipline:`
+comment naming the lock, queue or isolation domain that protects its shared
+state. Reviewers check the comment whenever the declaration changes. The same
+script gates this for all production Swift files.
 
 ### View decomposition
 
@@ -306,7 +339,7 @@ Test naming convention:
 
 | Severity | Patterns |
 | --- | --- |
-| **HIGH** | `fatalError` outside NSCoding boilerplate, `try!` outside Preview / literal regex, empty `catch {}` blocks, debug `print(` / `NSLog(` in production code |
+| **HIGH** | `fatalError` outside NSCoding boilerplate, `try!` outside `#Preview` / `#if DEBUG` scaffolding, empty `catch {}` blocks, debug `print(` / `NSLog(` in production code |
 | **MED** | `as!` casts, `!` force unwrap, `DispatchQueue.main.async` outside `init` patterns |
 | **LOW** | Inline literals where tokens exist, missing `// MARK:` separators |
 
@@ -318,6 +351,11 @@ Run locally before pushing:
 ./bug-scan.py --baseline   # write docs/bug-scan-baseline.md
 ./bug-scan.py --json      # machine-readable for CI
 ```
+
+The scanner skips code inside `#if DEBUG` blocks and exempts `try!` inside
+`#Preview` bodies; everything else in `ImageGallery/` is production code. It
+only reports `catch` blocks whose body is genuinely silent (`{}`, bare
+`return`, `return nil`); returning the caught error is not a finding.
 
 To add a new pattern, edit the `Pattern(...)` table at the top of
 `bug-scan.py`. Use `bug-scan-allow:` on the same line for documented
@@ -378,8 +416,9 @@ Same as commit prefix: `V6.85 short summary — what + why`.
 - [ ] `xcodebuild ... -only-testing:ImageGalleryUITests test` passes
 - [ ] New code has unit tests (pure functions) or XCUITest (UI flows)
 - [ ] No raw `print` / `NSLog` — use `Logger.<subsystem>`
-- [ ] No `try!` in production paths
+- [ ] No `try!` in production paths (only `#Preview` / `#if DEBUG` scaffolding)
 - [ ] No bare `catch {}` — log via `Logger`
+- [ ] New Swift files have the standard header and English comments; new `@unchecked Sendable` declarations state their sync discipline
 - [ ] Inline `V<x.y>:` comment added for any non-obvious change
 - [ ] User-facing strings moved to `Copy.<Area>.<key>` for i18n
 - [ ] New `@Model` field → schema version + migration plan updated

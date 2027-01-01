@@ -96,6 +96,7 @@ enum MarkupService {
 
 // 服务端 compose 用的纯数据 path，不依赖 MarkupSheet 的 NSView 类型。
 // swift6-mode-scan: ignore unchecked_sendable_misuse 内部含 NSColor + NSPoint (AppKit, 非 Sendable)，用 @unchecked escape hatch，MarkupCanvasView 锁保护访问。
+// Sync discipline: immutable snapshot created on the main thread; NSColor/NSPoint are read-only after construction.
 struct CompositeMarkupPath: @unchecked Sendable {
     let tool: CompositeTool
     let color: NSColor

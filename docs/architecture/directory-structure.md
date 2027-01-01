@@ -5,7 +5,7 @@
 |位置|职责与放置规则|
 |---|---|
 |ImageGallery/App|启动、应用生命周期、运行环境。测试启动辅助在 Testing|
-|Scenes/MainWindow|Root 组合主窗口。Workspace 组织 Shell、Sidebar、Toolbar、Grid。Grid/Cell 负责素材单元。PhotosStyle 为历史名|
+|Scenes/MainWindow|Root 组合主窗口。Workspace 组织 Shell、Sidebar、Toolbar、Grid。Grid/Cell 负责素材单元；Shell/PhotosMainContent 的主 View 片段按 Content（网格/列表/空状态）、Search、Session 分组。PhotosStyle 为历史名|
 |Features|Filter 持有筛选页与字段。PhotoViewer/Playback 负责播放会话及控件，Views 下按 Inspector、Documents、Navigation、Zoomable、Detail 分类|
 |Presentation/ViewModels|Grid 下分 Collaboration、Editing、Navigation、Removal，Content 下分 Collaboration、Navigation。Grid/Collaboration 持有网格协作对象（导出会话、滚动锚点、搜索呈现、缩略图刷新、语音播报、网格布局状态）。新增逻辑优先沿用既有状态所有者|
 |UI|Components 按 Dialogs、Feedback、EmptyState、Selection、Navigation、Sidebar 分组。DesignTokens 下的 Colors 和 Metrics 管理色板与尺寸。Models 只剩偏好/色标模型的 SwiftUI/AppKit 映射与显示标签；错误、Toast、色标名称等模型在 Domain，UI 只保留视图与样式映射|

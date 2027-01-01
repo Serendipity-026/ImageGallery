@@ -135,6 +135,10 @@ nonisolated extension LibraryBackupService {
     /// The SQLite backup API creates a transactionally consistent copy even if
     /// metadata changes are committed during the backup. Managed-original file
     /// mutations are held by `LibraryBackupActivity` while this runs.
+    ///
+    /// Blocking API: a busy source retries with `Thread.sleep`, so callers must
+    /// stay off the main actor. `LibraryMaintenanceCoordinator.startBackup` runs
+    /// `createBackup` inside a detached task for that reason.
     static func createSQLiteSnapshot(
         from sourceURL: URL,
         to destinationURL: URL,

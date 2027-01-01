@@ -89,11 +89,12 @@ PATTERNS: list[Pattern] = [
         id="force_try_runtime",
         severity="HIGH",
         title="Force try 运行时调用",
-        # try! 后跟的不是字符串字面量 (排除 literal regex)
-        regex=re.compile(r"\btry!\b(?!\s*NSRegularExpression)"),
+        # Every try! in production is a crash site. #Preview bodies and
+        # #if DEBUG scaffolding are exempted by the scanner context.
+        regex=re.compile(r"\btry!"),
         rationale=(
-            "try! 会在错误时崩溃,除非调用的是 literal NSRegularExpression 等"
-            "已知安全 pattern。生产代码用 do/catch + 错误处理。"
+            "try! 会在错误时崩溃；生产代码用 do/catch + 错误处理，"
+            "只有 #Preview 与 #if DEBUG 测试脚手架豁免。"
         ),
     ),
     Pattern(
@@ -130,8 +131,13 @@ PATTERNS: list[Pattern] = [
         id="empty_catch",
         severity="MED",
         title="空 catch (静默吞错)",
-        # catch 后立即换行或 }
-        regex=re.compile(r"\}\s*catch\s*(?:\{[^}]{0,200}\}|\s*$)"),
+        # Only truly silent catch bodies: empty, bare return, return nil (or
+        # false/true), break and continue. Catching and returning a value such
+        # as `return [error]` reports the error to the caller instead.
+        regex=re.compile(
+            r"\}\s*catch(?:\s+let\s+\w+)?\s*\{\s*"
+            r"(?:return(?:\s+(?:nil|false|true))?|break|continue)?\s*\}"
+        ),
         rationale="空 catch 吞掉所有错误, 调试噩梦。至少应 os_log。",
     ),
     Pattern(
@@ -237,6 +243,15 @@ def should_exclude(file_path: Path, include_tests: bool = False) -> bool:
     return False
 
 
+PREVIEW_START = re.compile(r"^\s*#Preview\b")
+
+
+def _is_debug_directive(line: str) -> bool:
+    """True for `#if DEBUG`-style conditional compilation conditions."""
+    stripped = line.strip()
+    return stripped.startswith("#if") and "DEBUG" in stripped
+
+
 def scan_file(file_path: Path, patterns: list[Pattern]) -> list[Finding]:
     """扫描单个文件, 返回 findings."""
     findings: list[Finding] = []
@@ -249,7 +264,34 @@ def scan_file(file_path: Path, patterns: list[Pattern]) -> list[Finding]:
 
     in_block_comment = False
     recent_lines: list[str] = []  # 最近 ~8 行 (覆盖多行注释场景)
+    # Stack of conditional-compilation frames: (mentions DEBUG, branch active).
+    debug_stack: list[tuple[bool, bool]] = []
+    preview_depth = 0
     for i, line in enumerate(content.splitlines(), 1):
+        stripped = line.strip()
+        # Track conditional compilation before matching this line, so lines
+        # inside #if DEBUG scaffolding are not reported as production bugs.
+        if stripped.startswith("#if"):
+            mentions_debug = _is_debug_directive(line)
+            debug_stack.append((mentions_debug, mentions_debug))
+        elif stripped.startswith("#elseif"):
+            if debug_stack:
+                mentions_debug, _ = debug_stack[-1]
+                debug_stack[-1] = (mentions_debug, mentions_debug and "DEBUG" in stripped)
+        elif stripped.startswith("#else"):
+            if debug_stack:
+                mentions_debug, active = debug_stack[-1]
+                debug_stack[-1] = (mentions_debug, mentions_debug and not active)
+        elif stripped.startswith("#endif"):
+            if debug_stack:
+                debug_stack.pop()
+        in_debug = any(mentions and active for mentions, active in debug_stack)
+
+        # #Preview bodies are development-only scaffolding; try! is tolerated
+        # there (matching the Preview convention in CONTRIBUTING.md).
+        preview_line = bool(PREVIEW_START.match(line))
+        in_preview = preview_line or preview_depth > 0
+
         # 块注释追踪 (粗略)
         if "/*" in line and "*/" not in line:
             in_block_comment = True
@@ -257,35 +299,45 @@ def scan_file(file_path: Path, patterns: list[Pattern]) -> list[Finding]:
             in_block_comment = False
 
         is_comment = in_block_comment or is_comment_line(line)
-        col = line.find(line.strip())  # 缩进列数
+        col = line.find(stripped)  # 缩进列数
 
         # bug-scan-allow: 最近 ~8 行内有豁免标记 → 跳过当前行 (覆盖多行注释 + 跨行场景)
         has_allow_marker = any(BUG_SCAN_ALLOW_MARKER in rl for rl in recent_lines)
 
-        for pat in patterns:
-            # 路径排除
-            if any(ex in str(file_path) for ex in pat.exclude_paths):
-                continue
-            # NSCoding 模板白名单 (整个文件级, 不再单行判断)
-            if has_nscoding and pat.id == "fatal_error_prod":
-                continue
-            # bug-scan-allow 标记豁免
-            if has_allow_marker:
-                continue
+        if in_preview:
+            preview_depth = max(
+                0,
+                (line.count("{") - line.count("}")) if preview_line
+                else preview_depth + line.count("{") - line.count("}"),
+            )
+        if not in_debug:
+            for pat in patterns:
+                # 路径排除
+                if any(ex in str(file_path) for ex in pat.exclude_paths):
+                    continue
+                # NSCoding 模板白名单 (整个文件级, 不再单行判断)
+                if has_nscoding and pat.id == "fatal_error_prod":
+                    continue
+                # bug-scan-allow 标记豁免
+                if has_allow_marker:
+                    continue
+                # Preview bodies may use try! for in-memory containers.
+                if in_preview and pat.id == "force_try_runtime":
+                    continue
 
-            if pat.matches(line, is_comment):
-                findings.append(
-                    Finding(
-                        file=file_path,
-                        line=i,
-                        column=col + 1,
-                        pattern_id=pat.id,
-                        severity=pat.severity,
-                        title=pat.title,
-                        snippet=line.rstrip(),
-                        rationale=pat.rationale,
+                if pat.matches(line, is_comment):
+                    findings.append(
+                        Finding(
+                            file=file_path,
+                            line=i,
+                            column=col + 1,
+                            pattern_id=pat.id,
+                            severity=pat.severity,
+                            title=pat.title,
+                            snippet=line.rstrip(),
+                            rationale=pat.rationale,
+                        )
                     )
-                )
 
         # 维护最近 8 行滚动窗口
         recent_lines.append(line)

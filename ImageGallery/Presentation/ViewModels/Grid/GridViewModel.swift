@@ -5,18 +5,18 @@
 //  Grid business model for selection, visible photos, single-photo actions,
 //  batch operations, zoom, sorting, search, and immersive navigation.
 //
-//  关键约束:
-//    - @MainActor + @Observable + final class (同 ContentViewModel)
-//    - Dependencies 只暴露网格业务所需的跨域能力
-//    - settings/undoManager 由 init 注入 (同实例, Core + Grid 共享)
-//    - Toast 通过 Dependencies.Actions 输出，不维护独立反馈通道
-//    - toolbar 闭包走 model.grid.X() (跟 ContentViewModel 同 pattern)
+//  Key constraints:
+//    - @MainActor + @Observable + final class (same pattern as ContentViewModel)
+//    - Dependencies expose only the cross-domain capabilities grid work needs
+//    - settings and undoManager are injected in init (shared with Core)
+//    - Toasts leave through Dependencies.Actions; no private feedback channel
+//    - Toolbar closures route through model.grid.X() (ContentViewModel pattern)
 //
-//  不在 GridViewModel (留在 ContentViewModel):
-//    - sidebarSelection / filterState (Core — 决定"显示什么 scope")
-//    - viewMode / layoutMode / appearanceMode / accentColor (Core — settings 镜像)
+//  Not owned by GridViewModel (stays in ContentViewModel):
+//    - sidebarSelection / filterState (Core — which scope is shown)
+//    - viewMode / layoutMode / appearanceMode / accentColor (Core — settings mirrors)
 //    - configureToolbar / checkStorage / createFolder / serializeSelection (Core — window + lifecycle)
-//    - 导入业务 startImport / handleDrop / importPhotos (Import)
+//    - Import flows startImport / handleDrop / importPhotos (Import)
 //
 
 import Foundation

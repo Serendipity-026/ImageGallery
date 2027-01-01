@@ -78,14 +78,24 @@ docs/
 │  ├─ chrome-web-store-submission.md
 │  └─ privacy-policy.md
 ├─ design/                  设计总册与阶段设计稿
-├─ archive/                 历史设计、构建验证与交接快照
-├─ audit/                   审计与验收记录
-├─ reviews/                 代码与体验评审（README.md 为索引）
-├─ evidence/                验收证据（README.md 为索引）
+├─ archive/                 历史设计、构建验证与交接快照（冻结）
+├─ audit/                   审计与验收记录（archive/ 下冻结）
+├─ reviews/                 代码与体验评审（README.md 为索引，过程材料）
+├─ evidence/                验收证据（README.md 为索引，每批带摘要 README）
 └─ ROADMAP.md               路线入口
 ```
 
-主计划和设计总册按当前工作持续更新。阶段审查、证据与 archive 中的材料反映当时的状态。功能、配置和架构分别以 features.md、configuration.md 和 ARCHITECTURE.md 为准。
+## 动态 / 归档 / 证据的边界
+
+| 分区 | 范围 | 维护规则 |
+|---|---|---|
+| 现行 | 顶层使用文档、`design/` 现行规范、`plans/`、`standards/`、`quality/`、`architecture/`、`adr/` | 随代码同步更新，结论以这里为准；失效结论改为指向替代文档 |
+| 归档 | `archive/`、`audit/archive/`、被替代的阶段评审 | 冻结当时结论，只在顶部补替代入口，不随代码回改 |
+| 证据 | `evidence/`、`audit/evidence/` | 只证明当时看到的结果；新批次必须有 `README.md` 摘要（日期、范围、关联报告、结果与限制） |
+
+- `reviews/` 是过程材料：索引把现行结论入口与历史记录分开；新报告文件名使用 `YYYY-MM-DD-<主题>.md`，既有旧名保留以免断链。
+- `evidence/` 的截图与录屏存量按 2026-12-31 的决定冻结（README 以相对路径引用它们，搬移会断链）；受控大文件由 `scripts/check-tracked-asset-budget.py` 设 420 MB 预算，新增大批量二进制入库前先复核预算。
+- 主计划和设计总册按当前工作持续更新。功能、配置和架构分别以 features.md、configuration.md 和 ARCHITECTURE.md 为准。
 
 ## 按角色阅读
 

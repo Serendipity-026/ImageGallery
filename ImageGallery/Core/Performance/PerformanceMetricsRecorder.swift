@@ -6,6 +6,7 @@ import os
 /// Production launches do not provide a metrics file and pay only one nil
 /// check. The payload contains stable operation names and aggregate durations;
 /// photo URLs, file names, and other user content are never recorded.
+// Sync discipline: samples, intervals and session flags live in `state` guarded by one OSAllocatedUnfairLock.
 nonisolated final class PerformanceMetricsRecorder: @unchecked Sendable {
     struct Interval: Sendable {
         fileprivate let startNanoseconds: UInt64

@@ -82,7 +82,7 @@
 
 ## DS-07.4 查看器往返
 
-2026-12-24，macOS 简中，隔离图库。[实窗用例](../../../../../ImageGalleryUITests/Viewer/SharedTransitionUITest.swift)对照双击、工具栏返回、Return 与 Esc。[转场宿主](../../../../../ImageGallery/Scenes/MainWindow/Workspace/Shell/PhotosMainContent/PhotosMainContentView+SharedTransition.swift)按剩余距离调整飞行时间。[状态测试](../../../../../ImageGalleryTests/UI/PhotoViewerSharedTransitionGeometryTests.swift)核对返回途中迟到的布局和位图不会改写画面。
+2026-12-24，macOS 简中，隔离图库。[实窗用例](../../../../../ImageGalleryUITests/Viewer/SharedTransitionUITest.swift)对照双击、工具栏返回、Return 与 Esc。[转场宿主](../../../../../ImageGallery/Scenes/MainWindow/Workspace/Shell/PhotosMainContent/Session/PhotosMainContentView+SharedTransition.swift)按剩余距离调整飞行时间。[状态测试](../../../../../ImageGalleryTests/UI/PhotoViewerSharedTransitionGeometryTests.swift)核对返回途中迟到的布局和位图不会改写画面。
 
 | 操作 | 实窗观察 |
 |---|---|

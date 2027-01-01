@@ -331,7 +331,11 @@ private struct DesignGallery: View {
                               onDismiss: { feedback = .idle }, undoAction: nil, action: nil)
                         .accessibilityIdentifier("galleryRecovered")
                         .task {
-                            do { try await Task.sleep(for: .seconds(2.5)) } catch { return }
+                            do { try await Task.sleep(for: .seconds(2.5)) } catch {
+                                // Task.sleep only throws CancellationError;
+                                // the demo view disappeared before the toast expired.
+                                return
+                            }
                             if feedback == .recovered { feedback = .idle }
                         }
                 }

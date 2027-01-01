@@ -13,6 +13,7 @@ import SwiftUI
 // swift6-mode-scan: ignore unchecked_sendable_misuse
 // This struct intentionally stores UI callback closures; they are invoked from
 // the main-window pipeline on the main actor rather than transferred cross-actor.
+// Sync discipline: closure set assembled and invoked on the main actor by the main-window pipeline.
 struct MainWindowBodyActions: @unchecked Sendable {
     // MARK: - Import / Sidebar Creation
     var onImport: () -> Void

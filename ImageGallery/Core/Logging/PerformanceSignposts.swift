@@ -5,6 +5,7 @@ import os
 /// Keep names static: that makes them easy to filter in the Points of Interest
 /// instrument and avoids putting user data such as file names into trace data.
 enum PerformanceSignposts {
+    // Sync discipline: immutable value carrying only signpost IDs; no shared mutable state crosses threads.
     nonisolated struct Interval: @unchecked Sendable {
         let signpostID: OSSignpostID
         let metricsInterval: PerformanceMetricsRecorder.Interval?

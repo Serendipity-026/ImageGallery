@@ -151,6 +151,7 @@ struct Phase6PresentationPolicyTests {
     }
 }
 
+// Sync discipline: test-only box written and read on the @MainActor test.
 private nonisolated final class ObservedAccessibilityState: @unchecked Sendable {
     var resolvedState: (Bool, Bool)?
 }

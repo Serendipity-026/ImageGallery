@@ -19,6 +19,7 @@ nonisolated struct PermanentDeletionFileTransaction: Sendable {
         let stagedURL: URL
     }
 
+    // Sync discipline: immutable error payload passed from background staging back to the main actor for reporting.
     nonisolated struct StageFailure: Error, @unchecked Sendable {
         let underlyingError: Error
         let recoveryErrors: [Error]

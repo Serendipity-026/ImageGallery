@@ -59,6 +59,7 @@ extension ContentViewModel {
 
 /// Fatal error alert data for the main window.
     // swift6-mode-scan: ignore unchecked_sendable_misuse ErrorRecovery 含 () -> Void closure, Swift 6 mode 不允许 closure 默认 Sendable, 用 @unchecked escape hatch
+// Sync discipline: UI alert state confined to the @MainActor ContentViewModel; recovery closure follows its main-actor isolation.
 struct FatalErrorBinding: Equatable, @unchecked Sendable {
     let message: String
     let recovery: ErrorRecovery?

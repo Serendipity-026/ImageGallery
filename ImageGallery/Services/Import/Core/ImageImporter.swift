@@ -25,6 +25,7 @@ import os
 /// modelContext 操作必须保持在主 actor。
 @MainActor
 // swift6-mode-scan: ignore unchecked_sendable_misuse 内部含 ModelContext + Folder (@Model), SwiftData @Model 非 Sendable。
+// Sync discipline: @MainActor struct; ModelContext, Folder and progress callbacks are touched only on the main actor.
 struct ImageImporter: @unchecked Sendable {
     let modelContext: ModelContext
     /// 导入时自动归入的目标文件夹（nil = 不归类）

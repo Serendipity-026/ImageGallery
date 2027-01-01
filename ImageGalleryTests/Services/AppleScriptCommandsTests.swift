@@ -132,6 +132,7 @@ struct AppleScriptCommandsTests {
     }
 }
 
+// Sync discipline: test-only box written by the synchronous notification observer and read on the @MainActor test.
 private nonisolated final class ExternalCommandRequestBox: @unchecked Sendable {
     var value: ExternalCommandRequest?
 }

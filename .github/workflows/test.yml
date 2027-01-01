@@ -12,15 +12,11 @@ name: test
 #   现在 GitHub Actions 每次 push 自动跑——
 #   任何 future V6.x PR 都得先过 build 关, 防 debt 复发
 #
-# V6.12.22: macos-14 → macos-latest
-#   pbxproj objectVersion=77 (Xcode 26.5) macos-14 runner 只有 Xcode 15.x
-#   拒绝打开 project (error code 74, "future Xcode project file format")
-#   macos-latest 走 GitHub 最新 macOS runner (Xcode 16+/26+)
-#
-# V6.12.23: deployment target 26.5 → 15.5
-#   macos-latest (2026/06) = macOS 15.7.7 + Xcode 16.4
-#   pbxproj deployment target 26.5 > runner macOS 15.7.7 拒绝 test
-#   降 15.5 (项目无 macOS 26 API 实际使用) → Xcode 16.4 兼容
+# Toolchain (2027-01): Xcode 26+ is required because the project uses
+#   objectVersion = 77; README.md, CONTRIBUTING.md and TESTING.md state the
+#   same floor. The build job targets the macos-26-intel runner. Older notes
+#   that claimed Xcode 15.x / 16.4 compatibility for macos-14 / macos-latest
+#   are obsolete; the deployment target remains 15.5.
 #
 # V6.12.24: 拆 build + test job
 #   177 stale test 跑超 20 min GitHub Actions timeout

@@ -114,6 +114,17 @@ class DocumentationLinkTests(unittest.TestCase):
         )
 
 
+class EvidenceBatchSummaryTests(unittest.TestCase):
+    def test_every_evidence_batch_has_a_summary_readme(self) -> None:
+        evidence = REPO_ROOT / "docs" / "evidence"
+        missing = [
+            str(directory.relative_to(REPO_ROOT))
+            for directory in sorted(evidence.iterdir())
+            if directory.is_dir() and not (directory / "README.md").is_file()
+        ]
+        self.assertEqual(missing, [], "evidence batches need a README summary")
+
+
 class DocumentationPrivacyTests(unittest.TestCase):
     def test_maintained_documents_carry_no_local_paths_or_account_ids(self) -> None:
         # 一个本机路径在 issue 里出现无所谓，出现在仓库首页就是长期泄露

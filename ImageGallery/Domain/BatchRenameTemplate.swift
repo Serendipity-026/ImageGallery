@@ -165,7 +165,11 @@ enum BatchRenameTemplate {
         // pattern: \{ (n|originalName) (?::(\d+))? \}
         //   group 1 永远是 token name (n / originalName)
         //   group 2 是可选 padding (只有 n:N 才有)
-        // Literal regex pattern is fixed in source, so construction failure indicates a programmer error.
-        return try! NSRegularExpression(pattern: #"\{(n|originalName)(?::(\d+))?\}"#)
+        // Literal pattern fixed in source: compile failure is a programmer error.
+        do {
+            return try NSRegularExpression(pattern: #"\{(n|originalName)(?::(\d+))?\}"#)
+        } catch {
+            preconditionFailure("BatchRenameTemplate token pattern failed to compile: \(error)")
+        }
     }()
 }
