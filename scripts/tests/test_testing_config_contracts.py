@@ -89,6 +89,7 @@ class TestingConfigurationContractTests(unittest.TestCase):
         self.assertIn("-enableCodeCoverage YES", workflow)
         self.assertIn("xcrun xccov view --report --json", workflow)
         self.assertIn("python3 scripts/coverage-summary.py", workflow)
+        self.assertIn("--baseline scripts/coverage-baseline.json", workflow)
         self.assertIn("name: coverage-${{ github.run_id }}", workflow)
         self.assertIn("GITHUB_STEP_SUMMARY", workflow)
 

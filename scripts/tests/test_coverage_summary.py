@@ -11,6 +11,9 @@ coverage = runpy.run_path(str(SCRIPTS / "coverage-summary.py"))
 summarize = coverage["summarize"]
 render = coverage["render"]
 relative_source_path = coverage["relative_source_path"]
+target_counts = coverage["target_counts"]
+load_baseline = coverage["load_baseline"]
+gate_result = coverage["gate_result"]
 
 
 def sample_report() -> dict:
@@ -99,6 +102,87 @@ class CoverageSummaryTests(unittest.TestCase):
         self.assertIn("| Services | 40.00% (12 / 30) |", markdown)
         self.assertIn("| PhotoStorage | 80.00% (8 / 10) | 1 |", markdown)
         self.assertIn("| Restore | n/a | 0 |", markdown)
+
+    def test_app_coverage_gate_compares_target_against_floor(self) -> None:
+        report = sample_report()
+        self.assertEqual(target_counts(report, "ImageGallery.app"), (30, 100))
+        self.assertIsNone(target_counts(report, "Missing.app"))
+        boundary = gate_result(report, {"target": "ImageGallery.app", "baselinePercent": 31.0, "tolerancePoints": 1.0})
+        self.assertTrue(boundary["passed"])
+        failing = gate_result(report, {"target": "ImageGallery.app", "baselinePercent": 31.01, "tolerancePoints": 1.0})
+        self.assertFalse(failing["passed"])
+        self.assertAlmostEqual(failing["floorPercent"], 30.01)
+        markdown = render(summarize(report), boundary)
+        self.assertIn("ImageGallery.app line coverage gate: **PASS** — 30.00% (30 / 100)", markdown)
+        self.assertIn("floor 30.00% (baseline 31.00% − 1.00 pp)", markdown)
+        missing = gate_result(report, {"target": "Missing.app", "baselinePercent": 50.0, "tolerancePoints": 1.0})
+        self.assertFalse(missing["passed"])
+        self.assertIsNone(missing["percent"])
+        self.assertIn("Missing.app line coverage gate: **FAIL**", render(summarize(report), missing))
+
+    def test_repository_baseline_is_valid_and_conservative(self) -> None:
+        baseline = load_baseline(SCRIPTS / "coverage-baseline.json")
+        self.assertEqual(baseline["target"], "ImageGallery.app")
+        self.assertGreaterEqual(baseline["tolerancePoints"], 1.0)
+        self.assertGreater(baseline["baselinePercent"], 0)
+
+    def test_cli_baseline_gate_passes_fails_and_keeps_summary(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            report = Path(tmp) / "coverage.json"
+            output = Path(tmp) / "summary.md"
+            baseline = Path(tmp) / "baseline.json"
+            report.write_text(json.dumps(sample_report()), encoding="utf-8")
+            baseline.write_text(
+                json.dumps({"target": "ImageGallery.app", "baselinePercent": 30.5, "tolerancePoints": 0.5}),
+                encoding="utf-8",
+            )
+            passing = subprocess.run(
+                [
+                    sys.executable,
+                    str(SCRIPTS / "coverage-summary.py"),
+                    str(report),
+                    "--baseline",
+                    str(baseline),
+                ],
+                capture_output=True,
+                text=True,
+            )
+            self.assertEqual(passing.returncode, 0, passing.stderr)
+            self.assertIn("line coverage gate: **PASS**", passing.stdout)
+            baseline.write_text(
+                json.dumps({"target": "ImageGallery.app", "baselinePercent": 32.0, "tolerancePoints": 1.0}),
+                encoding="utf-8",
+            )
+            failing = subprocess.run(
+                [
+                    sys.executable,
+                    str(SCRIPTS / "coverage-summary.py"),
+                    str(report),
+                    "--output",
+                    str(output),
+                    "--baseline",
+                    str(baseline),
+                ],
+                capture_output=True,
+                text=True,
+            )
+            self.assertEqual(failing.returncode, 1)
+            self.assertIn("is below the 31.00% floor", failing.stderr)
+            self.assertIn("line coverage gate: **FAIL**", output.read_text(encoding="utf-8"))
+            baseline.write_text(json.dumps({"target": "ImageGallery.app", "baselinePercent": 120}), encoding="utf-8")
+            invalid = subprocess.run(
+                [
+                    sys.executable,
+                    str(SCRIPTS / "coverage-summary.py"),
+                    str(report),
+                    "--baseline",
+                    str(baseline),
+                ],
+                capture_output=True,
+                text=True,
+            )
+            self.assertEqual(invalid.returncode, 1)
+            self.assertIn("cannot read coverage baseline", invalid.stderr)
 
     def test_cli_writes_output_and_reports_unreadable_json(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:

@@ -106,7 +106,7 @@ DS-07.2 运行 [PanelContinuityUITest 与 InspectorScrollUITest](ImageGalleryUIT
 
 见[验证等级](docs/standards/quality-gates.md)与[健康报告](docs/quality/engineering-health.md)。Quick、Standard、Full 分别使用静态、单元、完整矩阵。测试宿主不能稳定读取 Time Machine 排除属性，签名发布版仍需人工核实。
 
-工程配置对 `ImageGallery`、`ImageGalleryTests`、`ImageGalleryUITests` 三个目标的 Debug 与 Release 均启用 `SWIFT_TREAT_WARNINGS_AS_ERRORS = YES`，本机构建与 CI 同口径。CI 的单元测试以 `-enableCodeCoverage YES` 运行，`xcrun xccov view --report --json` 的结果经 `scripts/coverage-summary.py` 汇总为覆盖率基线（总览、目标、分层与关键事务范围），写入 job summary 并随 `coverage-<run_id>` artifact 归档；第一阶段只记录基线，稳定后再为关键模块设只减不增阈值。跳过与条件测试登记在[跳过与条件测试台账](docs/quality/skipped-tests.md)，由 `scripts/tests/test_testing_config_contracts.py` 核对每个文件的跳过点数量与源码一致。
+工程配置对 `ImageGallery`、`ImageGalleryTests`、`ImageGalleryUITests` 三个目标的 Debug 与 Release 均启用 `SWIFT_TREAT_WARNINGS_AS_ERRORS = YES`，本机构建与 CI 同口径。CI 的单元测试以 `-enableCodeCoverage YES` 运行，`xcrun xccov view --report --json` 的结果经 `scripts/coverage-summary.py` 汇总为覆盖率基线（总览、目标、分层与关键事务范围），写入 job summary 并随 `coverage-<run_id>` artifact 归档。`Coverage report` 步骤同时以 `--baseline scripts/coverage-baseline.json` 把 `ImageGallery.app` 行覆盖率与基线比较：2027-01-02 基线 **40.59%**（run 53278103711），允许 **1.0pp** 波动（下限 39.59%），低于下限时步骤失败，但仍先输出摘要与判定结果并上传 artifact；收紧基线时更新该文件并说明来源，不得放宽容差掩盖下降。跳过与条件测试登记在[跳过与条件测试台账](docs/quality/skipped-tests.md)，由 `scripts/tests/test_testing_config_contracts.py` 核对每个文件的跳过点数量与源码一致。
 
 ## 测试文案与语言参数化
 

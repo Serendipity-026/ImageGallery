@@ -1,0 +1,10 @@
+{
+  "target": "ImageGallery.app",
+  "baselinePercent": 40.59,
+  "tolerancePoints": 1.0,
+  "recordedAt": "2027-01-02",
+  "sourceCommit": "32d07a85",
+  "sourceRun": 53278103711,
+  "coveredLines": 27416,
+  "executableLines": 67538
+}

@@ -236,8 +236,13 @@ jobs:
             exit 0
           fi
           xcrun xccov view --report --json "$bundle" > "$RUNNER_TEMP/coverage.json"
-          python3 scripts/coverage-summary.py "$RUNNER_TEMP/coverage.json" > "$RUNNER_TEMP/coverage-summary.md"
+          set +e
+          python3 scripts/coverage-summary.py "$RUNNER_TEMP/coverage.json" \
+            --baseline scripts/coverage-baseline.json > "$RUNNER_TEMP/coverage-summary.md"
+          gate=$?
+          set -e
           cat "$RUNNER_TEMP/coverage-summary.md" >> "$GITHUB_STEP_SUMMARY"
+          exit "$gate"
 
       - name: Upload coverage report
         if: always()

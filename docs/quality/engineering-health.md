@@ -13,6 +13,10 @@ scope: Phase 18.6
 
 2026-12-13 · Phase 18.6 · [主计划](../plans/master-plan.md)唯一维护执行状态。以证据判定，未测不计作通过。数据丢失、严重并发错误或构建失败阻止交付。
 
+## 2027-01-02 · 覆盖率保守下限
+
+`scripts/coverage-summary.py --baseline scripts/coverage-baseline.json` 在 CI 的 `Coverage report` 步骤对 `ImageGallery.app` 行覆盖率设只减不增的下限。2027-01-02 基线取自 run 53278103711（提交 `32d07a85`）的 `coverage-53278103711` artifact：`ImageGallery.app` 40.59%（27,416 / 67,538），容差 1.0pp，下限 39.59%；同批次前两次 run 为 40.57% / 40.55%，波动小于 0.05pp。总览 48.81% 包含测试目标不计入门禁，避免用测试代码覆盖率稀释产品代码回归。低于下限时步骤退出非零，摘要仍写入 job summary 并随 artifact 归档。
+
 ## 2027-01-02 · 注释规范基线跟踪
 
 `python3 scripts/check-comment-style.py --stats` 输出当前存量豁免与待偿还量：
