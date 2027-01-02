@@ -1,10 +1,39 @@
 import Foundation
 import SwiftData
 import Testing
+import os
+
 @testable import ImageGallery
 
 @Suite(.serialized)
 struct PhotoLibraryFileMonitorTests {
+    @Test func replacingWatchCancelsPendingEventsAndStopIsIdempotent() async throws {
+        let fm = FileManager.default
+        let root = fm.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        let first = root.appendingPathComponent("first")
+        let second = root.appendingPathComponent("second")
+        try fm.createDirectory(at: first, withIntermediateDirectories: true)
+        defer { try? fm.removeItem(at: root) }
+        try fm.createDirectory(at: second, withIntermediateDirectories: true)
+        let monitor = PhotoLibraryFileMonitor()
+        let events = OSAllocatedUnfairLock(initialState: [String]())
+        try monitor.start(directory: first) { events.withLock { $0.append("old") } }
+        try Data([1]).write(to: first.appendingPathComponent("pending"))
+        try await Task.sleep(for: .milliseconds(60))
+        try monitor.start(directory: second) { events.withLock { $0.append("current") } }
+        try Data([2]).write(to: first.appendingPathComponent("ignored"))
+        try Data([3]).write(to: second.appendingPathComponent("visible"))
+        for _ in 0..<60 {
+            if events.withLock({ $0.contains("current") }) { break }
+            try await Task.sleep(for: .milliseconds(50))
+        }
+        monitor.stop()
+        monitor.stop()
+        try Data([4]).write(to: second.appendingPathComponent("after-stop"))
+        try await Task.sleep(for: .milliseconds(450))
+        #expect(events.withLock { $0 } == ["current"])
+    }
+
     @MainActor
     @Test func scanAcrossBatchesKeepsOnlyChangedURLs() async throws {
         let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
@@ -19,8 +48,9 @@ struct PhotoLibraryFileMonitorTests {
         )
         var ids = [UUID]()
         for index in 0...514 {
-            let photo = Photo(filename: "\(index).jpg", fileURL: index == 0 || index == 514 ? missing : existing,
-                              fileSize: 5, width: 1, height: 1)
+            let photo = Photo(
+                filename: "\(index).jpg", fileURL: index == 0 || index == 514 ? missing : existing,
+                fileSize: 5, width: 1, height: 1)
             container.mainContext.insert(photo)
             ids.append(photo.id)
         }
@@ -71,12 +101,13 @@ struct PhotoLibraryFileMonitorTests {
 
         let results = PhotoFileAvailabilityScanner.scan([
             (existingID, existing),
-            (missingID, root.appendingPathComponent("missing.jpg"))
+            (missingID, root.appendingPathComponent("missing.jpg")),
         ])
 
-        #expect(results == [
-            .init(photoID: existingID, state: .available),
-            .init(photoID: missingID, state: .unavailable)
-        ])
+        #expect(
+            results == [
+                .init(photoID: existingID, state: .available),
+                .init(photoID: missingID, state: .unavailable),
+            ])
     }
 }

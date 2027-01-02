@@ -6,14 +6,28 @@
 //  Events are advisory: callers always rescan before changing UI state.
 //
 
-import Foundation
 import Darwin
+import Foundation
 import os
 
-nonisolated final class PhotoLibraryFileMonitor {
+nonisolated final class PhotoLibraryFileMonitor: Sendable {
     private let queue = DispatchQueue(label: "com.imagegallery.photo-library-monitor", qos: .utility)
-    private var source: DispatchSourceFileSystemObject?
-    private var pendingNotification: DispatchWorkItem?
+    // Sync discipline: all access to the source and debounce work is protected by state.
+    private struct State: @unchecked Sendable {
+        var source: DispatchSourceFileSystemObject?
+        var pending: DispatchWorkItem?
+        var generation: UInt64 = 0
+
+        mutating func stop() {
+            generation &+= 1
+            pending?.cancel()
+            pending = nil
+            source?.cancel()
+            source = nil
+        }
+    }
+
+    private let state = OSAllocatedUnfairLock(initialState: State())
 
     func start(directory: URL, onChange: @escaping @Sendable () -> Void) throws {
         try start(url: directory, events: [.write, .delete, .rename, .revoke], onChange: onChange)
@@ -23,44 +37,45 @@ nonisolated final class PhotoLibraryFileMonitor {
         try start(url: file, events: [.write, .extend, .attrib, .delete, .rename, .revoke], onChange: onChange)
     }
 
-    private func start(url: URL, events: DispatchSource.FileSystemEvent, onChange: @escaping @Sendable () -> Void) throws {
-        var startupError: Error?
-        queue.sync {
-            stopLocked()
-            let descriptor = open(url.path, O_EVTONLY)
-            guard descriptor >= 0 else {
-                startupError = CocoaError(.fileNoSuchFile, userInfo: [NSFilePathErrorKey: url.path])
-                return
-            }
-
-            let source = DispatchSource.makeFileSystemObjectSource(
-                fileDescriptor: descriptor,
-                eventMask: events,
-                queue: queue
-            )
-            source.setEventHandler { [weak self] in
-                guard let self else { return }
-                self.pendingNotification?.cancel()
+    private func start(url: URL, events: DispatchSource.FileSystemEvent, onChange: @escaping @Sendable () -> Void)
+        throws
+    {
+        let generation = state.withLock { state in
+            state.stop()
+            return state.generation
+        }
+        // Opening a volume can block. Keep it outside the lock so stop and
+        // replacement never wait on a slow filesystem or the event queue.
+        let descriptor = open(url.path, O_EVTONLY)
+        guard descriptor >= 0 else {
+            throw CocoaError(.fileNoSuchFile, userInfo: [NSFilePathErrorKey: url.path])
+        }
+        let source = DispatchSource.makeFileSystemObjectSource(
+            fileDescriptor: descriptor, eventMask: events, queue: queue
+        )
+        source.setCancelHandler { close(descriptor) }
+        source.setEventHandler { [weak self] in
+            guard let self else { return }
+            state.withLock { state in
+                guard state.generation == generation else { return }
                 let work = DispatchWorkItem(block: onChange)
-                self.pendingNotification = work
+                state.pending?.cancel()
+                state.pending = work
                 self.queue.asyncAfter(deadline: .now() + .milliseconds(350), execute: work)
             }
-            source.setCancelHandler { close(descriptor) }
-            self.source = source
+        }
+        state.withLock { state in
+            if state.generation == generation {
+                state.source = source
+            } else {
+                source.cancel()
+            }
             source.resume()
         }
-        if let startupError { throw startupError }
     }
 
     func stop() {
-        queue.sync { stopLocked() }
-    }
-
-    private func stopLocked() {
-        pendingNotification?.cancel()
-        pendingNotification = nil
-        source?.cancel()
-        source = nil
+        state.withLock { $0.stop() }
     }
 
     deinit {
