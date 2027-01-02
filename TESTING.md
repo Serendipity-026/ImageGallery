@@ -117,7 +117,9 @@ XCTAssertEqual(cell.value as? String, TestCopy.string("photoRatingSelected"))
 XCTAssertEqual(label, TestCopy.format("selectedCount", 3))
 ```
 
-macOS 自带的菜单与工具栏标题（文件、设置…、窗口、服务、拷贝、更多工具栏项）不在 String Catalog 中，走 `TestSystemCopy` 的小表。`BaseUITestCase` 以 `TestLanguage.active` 启动 app（`-AppleLanguages` / `-AppleLocale` 与预期解析同一语言），默认简体中文；设置环境变量 `IG_TEST_LANGUAGE=zh-Hans|zh-Hant|en` 可整体切换（可在测试计划的环境变量里设置，并与测试计划语言保持一致）。`scripts/tests/test_test_strings_contracts.py` 校验目录 JSON 与 `Localizable.xcstrings` 同步、测试中引用的每个 key 都有三语译文，并检查两个测试目标都编入 `TestSupport`。`scripts/export-test-strings.py --check` 已接入 `scripts/run-static-analysis.py` 的 `test-strings` 门禁；修改 xcstrings 后重新生成 JSON。
+macOS 自带的菜单与工具栏标题（文件、设置…、窗口、服务、拷贝、更多工具栏项）不在 String Catalog 中，走 `TestSystemCopy` 的小表。`BaseUITestCase` 以 `TestLanguage.active` 启动 app（`-AppleLanguages` / `-AppleLocale` 与预期解析同一语言），默认简体中文；也可通过环境变量 `IG_TEST_LANGUAGE=zh-Hans|zh-Hant|en` 覆盖。
+
+`ImageGallery.xctestplan` 提供两个测试配置：`Simplified Chinese`（`zh-Hans` / `CN`，默认）与 `English`（`en` / `US`，环境变量 `IG_TEST_LANGUAGE=en`）。运行整个计划时两套配置各跑一遍；只跑其中一种可在命令行加 `-test-configuration "English"` 或 `-test-configuration "Simplified Chinese"`。新增语言配置时必须同时设置语言、区域与匹配的 `IG_TEST_LANGUAGE`，`scripts/tests/test_testing_config_contracts.py` 会校验配置集合、基准性能开关与取值一致。`scripts/tests/test_test_strings_contracts.py` 校验目录 JSON 与 `Localizable.xcstrings` 同步、测试中引用的每个 key 都有三语译文，并检查两个测试目标都编入 `TestSupport`。`scripts/export-test-strings.py --check` 已接入 `scripts/run-static-analysis.py` 的 `test-strings` 门禁；修改 xcstrings 后重新生成 JSON。
 
 显式验证三语的测试（`Phase6VisualAndLocalizationTest`、`DesignGalleryUITest`、`LocalizedFilterPanelUITest` 等）保留各自的语言矩阵字面量；夹具文件名、markdown 内容、失败诊断说明仍可使用中文，不属于待解析的产品文案。
 

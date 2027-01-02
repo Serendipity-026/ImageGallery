@@ -2,7 +2,7 @@
   "configurations" : [
     {
       "id" : "8A8F06A9-2B24-420F-A29D-5D0E986706CD",
-      "name" : "Test Scheme Action",
+      "name" : "Simplified Chinese",
       "options" : {
         "environmentVariableEntries" : [
           {
@@ -13,6 +13,26 @@
         ],
         "language" : "zh-Hans",
         "region" : "CN"
+      }
+    },
+    {
+      "id" : "B7E4C2A1-6D3F-4E8A-9C15-2F70A8B3D4E6",
+      "name" : "English",
+      "options" : {
+        "environmentVariableEntries" : [
+          {
+            "isEnabled" : false,
+            "key" : "IMAGE_GALLERY_RUN_PERFORMANCE_BASELINES",
+            "value" : "1"
+          },
+          {
+            "isEnabled" : true,
+            "key" : "IG_TEST_LANGUAGE",
+            "value" : "en"
+          }
+        ],
+        "language" : "en",
+        "region" : "US"
       }
     }
   ],
