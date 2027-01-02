@@ -51,13 +51,32 @@ nonisolated final class DiskThumbnailCache: @unchecked Sendable {
     // Never queue an unbounded number of full bitmaps when scrolling. A
     // dropped write leaves the memory cache and the visible cell intact.
     private let mediaWriter = DispatchQueue(label: "ImageGallery.mediaCovers", qos: .utility)
-    private let mediaSlots = DispatchSemaphore(value: 4)
+    private let mediaSlots = CoverWriteSlots()
+
+    // The main actor can submit a cover while the utility queue is encoding
+    // another. Skip persistence immediately on contention or saturation.
+    struct CoverWriteSlots: Sendable {
+        private let available = OSAllocatedUnfairLock(initialState: 4)
+
+        func tryReserve() -> Bool {
+            available.withLockIfAvailable { remaining in
+                guard remaining > 0 else { return false }
+                remaining -= 1
+                return true
+            } ?? false
+        }
+
+        func release() {
+            available.withLock { $0 += 1 }
+        }
+    }
 
     func storeCover(_ frame: CGImage, for url: URL, tier: CGFloat, revision: LocalFileRevision?) {
         guard let revision, ThumbnailPixelTiers.isDiskCacheable(tier),
-              mediaSlots.wait(timeout: .now()) == .success else { return }
+            mediaSlots.tryReserve()
+        else { return }
         mediaWriter.async { [self] in
-            defer { mediaSlots.signal() }
+            defer { mediaSlots.release() }
             autoreleasepool {
                 let image = NSImage(cgImage: frame, size: NSSize(width: frame.width, height: frame.height))
                 store(image, for: url, maxPixelSize: tier, expected: revision)
@@ -80,9 +99,11 @@ nonisolated final class DiskThumbnailCache: @unchecked Sendable {
     ) {
         self.fileManager = fileManager
         self.byteLimit = byteLimit
-        let caches = fileManager.urls(for: .cachesDirectory, in: .userDomainMask).first
+        let caches =
+            fileManager.urls(for: .cachesDirectory, in: .userDomainMask).first
             ?? fileManager.temporaryDirectory
-        self.rootDirectory = rootDirectory
+        self.rootDirectory =
+            rootDirectory
             ?? caches.appendingPathComponent("ImageGallery/Thumbnails/v3", isDirectory: true)
         try? fileManager.createDirectory(at: self.rootDirectory, withIntermediateDirectories: true)
     }
@@ -119,8 +140,9 @@ nonisolated final class DiskThumbnailCache: @unchecked Sendable {
         if let expected, LocalFileRevision(sourceURL) != expected { return }
         let encoded = autoreleasepool { () -> Data? in
             if image.representations.count == 1,
-               let bitmap = image.representations.first as? NSBitmapImageRep,
-               let data = bitmap.representation(using: .png, properties: [:]) {
+                let bitmap = image.representations.first as? NSBitmapImageRep,
+                let data = bitmap.representation(using: .png, properties: [:])
+            {
                 return data
             }
             // Preserve AppKit's representation choice for multi-resolution images.
@@ -137,16 +159,19 @@ nonisolated final class DiskThumbnailCache: @unchecked Sendable {
             stats.withLock { $0.writes += 1 }
             trimIfNeededThrottled()
         } catch {
-            Logger.imageIO.warning("Disk thumbnail cache write failed: \(error.localizedDescription, privacy: .private)")
+            Logger.imageIO.warning(
+                "Disk thumbnail cache write failed: \(error.localizedDescription, privacy: .private)")
         }
     }
 
     func invalidate(sourceURL: URL) {
         let prefix = sourceKey(sourceURL)
-        guard let enumerator = fileManager.enumerator(
-            at: rootDirectory,
-            includingPropertiesForKeys: nil
-        ) else { return }
+        guard
+            let enumerator = fileManager.enumerator(
+                at: rootDirectory,
+                includingPropertiesForKeys: nil
+            )
+        else { return }
         for case let url as URL in enumerator where url.lastPathComponent.hasPrefix(prefix) {
             try? fileManager.removeItem(at: url)
         }
@@ -189,7 +214,8 @@ nonisolated final class DiskThumbnailCache: @unchecked Sendable {
 
     private func cacheURL(for sourceURL: URL, maxPixelSize: CGFloat) -> URL {
         let bucket = ThumbnailPixelTiers.bucket(for: maxPixelSize)
-        return rootDirectory
+        return
+            rootDirectory
             .appendingPathComponent("\(bucket)", isDirectory: true)
             .appendingPathComponent("\(sourceKey(sourceURL))-\(bucket).png")
     }
@@ -200,12 +226,13 @@ nonisolated final class DiskThumbnailCache: @unchecked Sendable {
         let size = attributes?[.size] as? NSNumber
         // Same-size atomic replacements can preserve the modification date.
         let fileNumber = (attributes?[.systemFileNumber] as? NSNumber)?.uint64Value ?? 0
-        let variant = switch url.pathExtension.lowercased() {
-        case "mp4", "mov", "m4v": "|video-cover-1|\(fileNumber)"
-        case "pdf": "|pdf-media-1|\(fileNumber)"
-        case "md", "markdown": "|markdown-paper-8|\(fileNumber)"
-        default: ""
-        }
+        let variant =
+            switch url.pathExtension.lowercased() {
+            case "mp4", "mov", "m4v": "|video-cover-1|\(fileNumber)"
+            case "pdf": "|pdf-media-1|\(fileNumber)"
+            case "md", "markdown": "|markdown-paper-8|\(fileNumber)"
+            default: ""
+            }
         let input = "\(url.standardizedFileURL.path)|\(modified)|\(size?.int64Value ?? 0)\(variant)"
         return SHA256.hash(data: Data(input.utf8)).map { String(format: "%02x", $0) }.joined()
     }
@@ -215,7 +242,8 @@ nonisolated final class DiskThumbnailCache: @unchecked Sendable {
             state.writesSinceTrim += 1
             guard !state.isTrimming else { return false }
             let now = Date()
-            guard state.writesSinceTrim >= trimWriteInterval
+            guard
+                state.writesSinceTrim >= trimWriteInterval
                     || now.timeIntervalSince(state.lastTrimDate) >= trimTimeInterval
             else { return false }
             state.writesSinceTrim = 0
@@ -233,16 +261,20 @@ nonisolated final class DiskThumbnailCache: @unchecked Sendable {
     private func trimIfNeeded() {
         let signpost = PerformanceSignposts.beginDiskThumbnailTrim()
         defer { PerformanceSignposts.endDiskThumbnailTrim(signpost) }
-        guard let enumerator = fileManager.enumerator(
-            at: rootDirectory,
-            includingPropertiesForKeys: [.fileSizeKey, .contentModificationDateKey]
-        ) else { return }
+        guard
+            let enumerator = fileManager.enumerator(
+                at: rootDirectory,
+                includingPropertiesForKeys: [.fileSizeKey, .contentModificationDateKey]
+            )
+        else { return }
         var entries: [(URL, Int, Date)] = []
         var total = 0
         for case let url as URL in enumerator {
-            guard let values = try? url.resourceValues(
-                forKeys: [.isRegularFileKey, .fileSizeKey, .contentModificationDateKey]
-            ), values.isRegularFile == true else { continue }
+            guard
+                let values = try? url.resourceValues(
+                    forKeys: [.isRegularFileKey, .fileSizeKey, .contentModificationDateKey]
+                ), values.isRegularFile == true
+            else { continue }
             let size = values.fileSize ?? 0
             total += size
             entries.append((url, size, values.contentModificationDate ?? .distantPast))
@@ -262,14 +294,17 @@ nonisolated final class DiskThumbnailCache: @unchecked Sendable {
     }
 
     private func currentUsageBytes() -> Int {
-        guard let enumerator = fileManager.enumerator(
-            at: rootDirectory,
-            includingPropertiesForKeys: [.fileSizeKey]
-        ) else { return 0 }
+        guard
+            let enumerator = fileManager.enumerator(
+                at: rootDirectory,
+                includingPropertiesForKeys: [.fileSizeKey]
+            )
+        else { return 0 }
         return enumerator.reduce(into: 0) { total, item in
             guard let url = item as? URL,
-                  let values = try? url.resourceValues(forKeys: [.isRegularFileKey, .fileSizeKey]),
-                  values.isRegularFile == true else { return }
+                let values = try? url.resourceValues(forKeys: [.isRegularFileKey, .fileSizeKey]),
+                values.isRegularFile == true
+            else { return }
             total += values.fileSize ?? 0
         }
     }

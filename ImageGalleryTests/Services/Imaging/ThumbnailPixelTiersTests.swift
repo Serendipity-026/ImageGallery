@@ -10,9 +10,22 @@
 import AppKit
 import Foundation
 import Testing
+
 @testable import ImageGallery
 
 struct ThumbnailPixelTiersTests {
+    @Test func coverWritesDropOverflowAndReuseCompletedSlots() {
+        let slots = DiskThumbnailCache.CoverWriteSlots()
+        for _ in 0..<4 { #expect(slots.tryReserve()) }
+        #expect(!slots.tryReserve())
+        slots.release()
+        #expect(slots.tryReserve())
+        #expect(!slots.tryReserve())
+        for _ in 0..<4 { slots.release() }
+        for _ in 0..<4 { #expect(slots.tryReserve()) }
+        #expect(!slots.tryReserve())
+    }
+
     @Test func cachePolicyAcceptsGridTiersAndExactPreview() {
         #expect(ThumbnailPixelTiers.isDiskCacheable(ThumbnailPixelTiers.small))
         #expect(ThumbnailPixelTiers.isDiskCacheable(ThumbnailPixelTiers.medium))
