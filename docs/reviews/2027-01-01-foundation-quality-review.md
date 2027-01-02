@@ -284,4 +284,4 @@ scope: 结构性债、运行时验证与工程基础能力复核
 | R-10 工具脚本治理 | 部分关闭 | `swift6-mode-scan.py` 默认路径修复并接入静态门禁；其余未接入扫描器的归档/接入评估待做 |
 | R-11 目录顶格 / UI/Models 命名 | 未动 | 待下次触碰相关目录时处理 |
 | R-12 重复代码 | 未动 | 重复窗口保持低位，暂不处理 |
-| R-13 语言模式与 NativeHost 并发 | 关闭 | 2027-01-02 将 5 个 Swift 目标的 10 个配置切到 Swift 6 语言模式，NativeHost 严格并发 `minimal`→`complete`，未改 Swift 源码；本地干净构建 0 Swift 诊断，契约测试锁定配置，详见 [Swift 6 语言模式迁移记录](../quality/swift6-language-mode.md) |
+| R-13 语言模式与 NativeHost 并发 | 关闭 | 2027-01-02 将 5 个 Swift 目标的 10 个配置切到 Swift 6 语言模式，NativeHost 严格并发 `minimal`→`complete`，契约测试锁定配置；Xcode 26.6 CI 暴露的 2 处 `Binding` 闭包转换 IRGen 崩溃已用等价闭包字面量绕过，`membershipMenu` 拆出 helper 后复杂度预算 84→83；最终 CI run 53299886949 全绿。详见 [Swift 6 语言模式迁移记录](../quality/swift6-language-mode.md) |

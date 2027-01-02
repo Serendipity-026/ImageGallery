@@ -15,7 +15,7 @@ scope: Phase 18.6
 
 ## 2027-01-02 · Swift 6 语言模式
 
-5 个 Swift 目标（app、Safari 扩展、Tests、UITests、NativeHost）的 10 个 Debug/Release 配置由 `SWIFT_VERSION = 5.9` 切到 `6.0`，NativeHost 的 `SWIFT_STRICT_CONCURRENCY` 由 `minimal` 对齐为 `complete`，未改动 Swift 源码。迁移前已在 Xcode 27.3 用命令行覆盖 `SWIFT_VERSION=6.0 SWIFT_STRICT_CONCURRENCY=complete` 做干净试编译：Debug `build`、Debug `build-for-testing`（含全部测试文件）与 Release `build` 均成功且 0 Swift 诊断；项目原先已开启 complete 严格并发、`SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor` 与 approachable concurrency。`swift6-mode-scan.py` 的 124 项启发式发现与编译器结果不符（含 16 项 HIGH 误报），未接入门禁、不作迁移依据。细节见 [Swift 6 语言模式迁移记录](swift6-language-mode.md)。
+5 个 Swift 目标（app、Safari 扩展、Tests、UITests、NativeHost）的 10 个 Debug/Release 配置由 `SWIFT_VERSION = 5.9` 切到 `6.0`，NativeHost 的 `SWIFT_STRICT_CONCURRENCY` 由 `minimal` 对齐为 `complete`。本地 Xcode 27.3 干净试编译 0 Swift 诊断；CI 的 Xcode 26.6（x86_64）随后在 `MediaPlaybackControls.swift` 与 `BatchPhotoInfoInspectorView.swift` 的 `Binding(get:set:)` 闭包转换处触发 swift-frontend IRGen 崩溃，两处以等价闭包字面量改写绕过（`6478221f`、`eb5b4b7c`），格式化带来的 `membershipMenu` 复杂度增长拆出两个 helper 并收紧预算 84→83（`cfcd1431`）。最终 CI run 53299886949 全绿（Swift 6 编译 + 双配置 `ImageGalleryTests`）。细节与风险见 [Swift 6 语言模式迁移记录](swift6-language-mode.md)。
 
 ## 2027-01-02 · 覆盖率保守下限
 
