@@ -124,78 +124,23 @@ extension PhotosMainContentView {
 
     func startFlightTask() {
         sharedTransitionTask?.cancel()
+        let driver = SharedTransitionFlightDriver(
+            transition: sharedTransition,
+            currentFlightProgress: { flightProgress },
+            isVideo: {
+                model.grid.immersivePhoto.map { LibraryMediaKind.candidate(for: $0.fileURL) == .video } == true
+            },
+            isImmersiveDocument: { isImmersiveDocument },
+            driveProgress: { duration, onFrame in
+                await driveProgress(duration: duration, onFrame: onFrame)
+            },
+            setFlightProgress: { flightProgress = $0 },
+            setOverlayOpacity: { overlayOpacity = $0 },
+            setViewerOpacity: { viewerOpacity = $0 },
+            resetTransitionAnimation: { resetTransitionAnimation() }
+        )
         sharedTransitionTask = Task { @MainActor in
-            // 1. 等终点矩形。它由查看器容器一挂载就发布（用持久化像素尺寸，
-            //    不依赖解码）；迟迟不来（查看器没排出来）就淡出让加载态接手。
-            var waited = 0
-            // Empty or unreadable documents have no page to measure.
-            while !sharedTransition.hasDestination, !sharedTransition.destinationLoadFailed, waited < 30 {
-                guard !Task.isCancelled else { return }
-                try? await Task.sleep(nanoseconds: 16_000_000)
-                waited += 1
-            }
-            guard !Task.isCancelled else { return }
-            guard sharedTransition.hasDestination else {
-                sharedTransition.finish()
-                overlayOpacity = 0
-                viewerOpacity = 1
-                try? await Task.sleep(nanoseconds: 120_000_000)
-                guard !Task.isCancelled else { return }
-                sharedTransition.reset()
-                resetTransitionAnimation()
-                return
-            }
-            // A return interrupted by Return continues from the visible frame.
-            let start = flightProgress
-            await driveProgress(duration: PhotoViewerTransitionState.duration * (1 - start)) { t in
-                flightProgress = start + (1 - start) * t
-                #if DEBUG
-                if AppRuntimeEnvironment.isUITesting() { sharedTransition.uiTestRecordFrame(t) }
-                #endif
-            }
-            guard !Task.isCancelled else { return }
-            // Reveal the mounted reader underneath the cover. Wait for its
-            // display pass, bounded in case a hidden window never paints.
-            let video = model.grid.immersivePhoto.map { LibraryMediaKind.candidate(for: $0.fileURL) == .video } == true
-            if video || isImmersiveDocument {
-                sharedTransition.finish()
-                viewerOpacity = 1
-                for _ in 0..<16 {
-                    if video || sharedTransition.documentPainted { break }
-                    try? await Task.sleep(for: .milliseconds(16))
-                    guard !Task.isCancelled else { return }
-                }
-                await driveProgress(duration: MotionTiming.documentHandoff) { t in
-                    overlayOpacity = 1 - t
-                }
-                guard !Task.isCancelled else { return }
-                overlayOpacity = 0
-                sharedTransition.settle()
-                return
-            }
-            // 3. 等最终图（destinationImage 只在最终图就绪时发布）。飞行到位但
-            //    图还没好时，覆盖层继续用缩略图占位（糊但不跳），不急着交接。
-            var waitedImage = 0
-            while sharedTransition.destinationImage == nil,
-                  !sharedTransition.destinationLoadFailed, waitedImage < 1875 {
-                guard !Task.isCancelled else { return }
-                try? await Task.sleep(nanoseconds: 16_000_000)
-                waitedImage += 1
-            }
-            guard !Task.isCancelled else { return }
-            // 4. 先让查看器在覆盖层下完整绘制，下一帧再淡出覆盖层。
-            // 两层同时降低不透明度会让画布透出，产生亮度闪烁。
-            sharedTransition.finish()
-            viewerOpacity = 1
-            try? await Task.sleep(nanoseconds: 32_000_000)
-            guard !Task.isCancelled else { return }
-            await driveProgress(duration: MotionTiming.imageHandoff) { t in
-                overlayOpacity = 1 - t
-            }
-            guard !Task.isCancelled else { return }
-            overlayOpacity = 0
-            // settle 而不是 reset：两端几何要留给关闭时飞回去用。
-            sharedTransition.settle()
+            await driver.run()
         }
     }
 

@@ -69,9 +69,18 @@ enum DocumentThumbnailGenerator {
             ThumbnailCache.shared.set(diskImage, url: url, maxPixelSize: tier)
             return diskImage
         }
-
         guard let attempt = await failures.begin(url, pixelSize: Int(tier)),
               !Task.isCancelled else { return nil }
+        return await renderCover(url: url, isDocument: document, tier: tier, attempt: attempt)
+    }
+
+    /// Renders a cover after the caches missed and a failure attempt started.
+    private static func renderCover(
+        url: URL,
+        isDocument: Bool,
+        tier: CGFloat,
+        attempt: ThumbnailFailureCache.Attempt
+    ) async -> NSImage? {
         let firstDecode = PerformanceMetricsRecorder.shared.startupMilestone("FirstDocumentDecodeStart")
         defer {
             if firstDecode { PerformanceMetricsRecorder.shared.startupMilestone("FirstDocumentDecodeEnd") }
@@ -80,59 +89,83 @@ enum DocumentThumbnailGenerator {
         // with the same block view here, so the thumbnail and the page the
         // transition lands on are the same layout rather than Quick Look's
         // sheet being replaced by the app's page.
-        if isMarkdown(url),
-           let renderCover = TypesetDocumentCoverRenderer.markdown,
-           let rendered = await renderCover(url, tier) {
+        if let markdown = await markdownCover(url, tier: tier) {
             guard !Task.isCancelled else { return nil }
-            return cache(rendered, for: url, tier: tier, revision: attempt.revision)
+            return cache(markdown, for: url, tier: tier, revision: attempt.revision)
         }
+        guard let frame = await systemCover(url: url, tier: tier, attempt: attempt) else { return nil }
+        return cacheRendition(frame, url: url, tier: tier, attempt: attempt, isDocument: isDocument)
+    }
 
+    /// Typeset cover for Markdown files, or nil when another renderer applies.
+    private static func markdownCover(_ url: URL, tier: CGFloat) async -> CGImage? {
+        guard isMarkdown(url), let renderCover = TypesetDocumentCoverRenderer.markdown else { return nil }
+        return await renderCover(url, tier)
+    }
+
+    /// Renders through PDFKit or Quick Look while holding one limiter slot.
+    private static func systemCover(
+        url: URL,
+        tier: CGFloat,
+        attempt: ThumbnailFailureCache.Attempt
+    ) async -> CGImage? {
         await DocumentThumbnailLimiter.shared.acquire()
         guard !Task.isCancelled else {
             await DocumentThumbnailLimiter.shared.release()
             return nil
         }
-
-        if url.pathExtension.lowercased() == "pdf" {
-            let page = await Task.detached(priority: .userInitiated) {
+        let isPDF = url.pathExtension.lowercased() == "pdf"
+        let rendered: CGImage?
+        if isPDF {
+            rendered = await Task.detached(priority: .userInitiated) {
                 pdfCover(at: url, longestEdge: tier)
             }.value
-            await DocumentThumbnailLimiter.shared.release()
-            guard !Task.isCancelled else { return nil }
-            guard let page else {
-                await failures.record(attempt)
-                return nil
-            }
-            return cache(page, for: url, tier: tier, revision: attempt.revision)
+        } else {
+            rendered = await quickLookCover(url: url, tier: tier)
         }
+        await DocumentThumbnailLimiter.shared.release()
+        guard !Task.isCancelled else { return nil }
+        guard let rendered else {
+            await failures.record(attempt)
+            if !isPDF {
+                Logger.cache.debug(
+                    "Document thumbnail unavailable: \(url.lastPathComponent, privacy: .private)"
+                )
+            }
+            return nil
+        }
+        return rendered
+    }
 
-        // Quick Look takes points plus a scale; ask for exactly `tier` pixels.
+    /// Quick Look takes points plus a scale; ask for exactly `tier` pixels.
+    private static func quickLookCover(url: URL, tier: CGFloat) async -> CGImage? {
         let request = QLThumbnailGenerator.Request(
             fileAt: url,
             size: CGSize(width: tier / 2, height: tier / 2),
             scale: 2,
             representationTypes: .thumbnail
         )
-        let cgImage: CGImage? = await withCheckedContinuation { continuation in
+        return await withCheckedContinuation { continuation in
             QLThumbnailGenerator.shared.generateBestRepresentation(for: request) { representation, _ in
                 continuation.resume(returning: representation?.cgImage)
             }
         }
-        await DocumentThumbnailLimiter.shared.release()
+    }
 
-        guard !Task.isCancelled else { return nil }
-        guard let cgImage else {
-            await failures.record(attempt)
-            Logger.cache.debug(
-                "Document thumbnail unavailable: \(url.lastPathComponent, privacy: .private)"
-            )
-            return nil
+    /// Non-document Quick Look thumbnails retain their native shape; document
+    /// pages are composed onto the paper aspect before caching.
+    private static func cacheRendition(
+        _ frame: CGImage,
+        url: URL,
+        tier: CGFloat,
+        attempt: ThumbnailFailureCache.Attempt,
+        isDocument: Bool
+    ) -> NSImage {
+        guard isDocument else {
+            return cache(frame, for: url, tier: tier, revision: attempt.revision)
         }
-
-        // Non-document Quick Look thumbnails retain their native shape.
-        guard document else { return cache(cgImage, for: url, tier: tier, revision: attempt.revision) }
         let rendition = DocumentPageThumbnailComposer.compose(
-            cgImage,
+            frame,
             aspect: DocumentPaperAspect.aspect(for: url),
             longestEdge: tier
         )

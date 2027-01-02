@@ -1,0 +1,518 @@
+{
+  "App/MainWindowReopenBridge.swift::applyIdentifier": {
+    "branches": 9,
+    "depth": 4,
+    "lines": 74,
+    "parameters": 0
+  },
+  "Core/Cache/AudioThumbnailGenerator.swift::image": {
+    "branches": 11,
+    "depth": 2,
+    "lines": 38,
+    "parameters": 2
+  },
+  "Core/Cache/ThumbnailRequestPipeline.swift::image": {
+    "branches": 15,
+    "depth": 5,
+    "lines": 83,
+    "parameters": 4
+  },
+  "Core/Document/MarkdownDocumentParser.swift::parse": {
+    "branches": 9,
+    "depth": 3,
+    "lines": 61,
+    "parameters": 1
+  },
+  "Core/Document/MarkdownDocumentParser.swift::parseList": {
+    "branches": 11,
+    "depth": 4,
+    "lines": 84,
+    "parameters": 4
+  },
+  "Core/Metadata/PhotoEXIFReader.swift::parse": {
+    "branches": 6,
+    "depth": 2,
+    "lines": 66,
+    "parameters": 2
+  },
+  "Core/Performance/LargeLibraryFixture.swift::build": {
+    "branches": 11,
+    "depth": 5,
+    "lines": 120,
+    "parameters": 3
+  },
+  "Core/Runtime/AppRuntimeEnvironment+UITestSupport.swift::uiTestImportFixtureURLs": {
+    "branches": 15,
+    "depth": 3,
+    "lines": 74,
+    "parameters": 0
+  },
+  "Core/Runtime/AppRuntimeEnvironment+UITestSupport.swift::uiTestUnavailableMediaURL": {
+    "branches": 15,
+    "depth": 4,
+    "lines": 70,
+    "parameters": 0
+  },
+  "Core/Undo/ImageGalleryUndoManager.swift::complete": {
+    "branches": 12,
+    "depth": 3,
+    "lines": 34,
+    "parameters": 5
+  },
+  "Domain/Localization/Copy/Copy+Action.swift::photoMetadataUpdateFailed": {
+    "branches": 11,
+    "depth": 2,
+    "lines": 17,
+    "parameters": 2
+  },
+  "Domain/Models/FilterState.swift::remove": {
+    "branches": 12,
+    "depth": 2,
+    "lines": 18,
+    "parameters": 1
+  },
+  "Domain/Stats/PhotoSearch.swift::filter": {
+    "branches": 2,
+    "depth": 3,
+    "lines": 30,
+    "parameters": 8
+  },
+  "Domain/Stats/PhotoSearch.swift::matches": {
+    "branches": 18,
+    "depth": 3,
+    "lines": 43,
+    "parameters": 5
+  },
+  "Domain/Stats/PhotoStats+Grouping.swift::matchesSmartFolderFilter": {
+    "branches": 17,
+    "depth": 3,
+    "lines": 27,
+    "parameters": 3
+  },
+  "Domain/Stats/PhotoStatsSnapshot.swift::compute": {
+    "branches": 17,
+    "depth": 6,
+    "lines": 61,
+    "parameters": 8
+  },
+  "Features/BrowserExtension/BrowserExtensionInstallFlow.swift::perform": {
+    "branches": 11,
+    "depth": 2,
+    "lines": 16,
+    "parameters": 1
+  },
+  "Features/BrowserExtension/ChromiumHostInstaller.swift::install": {
+    "branches": 14,
+    "depth": 4,
+    "lines": 44,
+    "parameters": 1
+  },
+  "Features/BrowserExtension/ChromiumHostInstaller.swift::state": {
+    "branches": 12,
+    "depth": 4,
+    "lines": 43,
+    "parameters": 1
+  },
+  "Features/FileBrowser/DiskBrowser.swift::fileGrid": {
+    "branches": 3,
+    "depth": 5,
+    "lines": 31,
+    "parameters": 1
+  },
+  "Features/FileBrowser/DiskBrowser.swift::readDirectory": {
+    "branches": 15,
+    "depth": 5,
+    "lines": 63,
+    "parameters": 0
+  },
+  "Features/FileBrowser/DiskDirectory.swift::read": {
+    "branches": 17,
+    "depth": 4,
+    "lines": 44,
+    "parameters": 6
+  },
+  "Features/PhotoViewer/Playback/MediaPlaybackSession+Shortcuts.swift::handleMediaShortcut": {
+    "branches": 11,
+    "depth": 2,
+    "lines": 16,
+    "parameters": 2
+  },
+  "Features/PhotoViewer/Views/Detail/PhotoDetailView.swift::viewerLifecycle": {
+    "branches": 7,
+    "depth": 4,
+    "lines": 78,
+    "parameters": 2
+  },
+  "Features/PhotoViewer/Views/Documents/PDFDocumentView.swift::load": {
+    "branches": 11,
+    "depth": 6,
+    "lines": 43,
+    "parameters": 2
+  },
+  "Features/PhotoViewer/Views/Documents/PDFDocumentView.swift::measure": {
+    "branches": 12,
+    "depth": 6,
+    "lines": 48,
+    "parameters": 3
+  },
+  "Features/PhotoViewer/Views/Inspector/BatchPhotoInfoInspectorView.swift::membershipMenu": {
+    "branches": 4,
+    "depth": 6,
+    "lines": 37,
+    "parameters": 4
+  },
+  "Features/PhotoViewer/Views/Inspector/PhotoInfoInspectorRows.swift::albumMenu": {
+    "branches": 3,
+    "depth": 6,
+    "lines": 31,
+    "parameters": 1
+  },
+  "Features/PhotoViewer/Views/Inspector/PhotoInfoInspectorRows.swift::colorSwatchRow": {
+    "branches": 1,
+    "depth": 5,
+    "lines": 21,
+    "parameters": 1
+  },
+  "Features/PhotoViewer/Views/Inspector/PhotoInfoInspectorRows.swift::tagChips": {
+    "branches": 3,
+    "depth": 7,
+    "lines": 34,
+    "parameters": 1
+  },
+  "Features/PhotoViewer/Views/PhotoViewerSharedTransition.swift::flight": {
+    "branches": 5,
+    "depth": 4,
+    "lines": 86,
+    "parameters": 3
+  },
+  "Features/PhotoViewer/Views/Zoomable/ZoomController.swift::anchoredPanOffset": {
+    "branches": 0,
+    "depth": 1,
+    "lines": 24,
+    "parameters": 7
+  },
+  "Features/PhotoViewer/Views/Zoomable/ZoomablePhotoView+ImageCanvas.swift::photoImageView": {
+    "branches": 13,
+    "depth": 4,
+    "lines": 181,
+    "parameters": 2
+  },
+  "Features/PhotoViewer/Views/Zoomable/ZoomablePhotoView+Loading.swift::loadCurrentImage": {
+    "branches": 12,
+    "depth": 4,
+    "lines": 83,
+    "parameters": 0
+  },
+  "Presentation/ViewModels/Content/ContentViewModel+ExternalCommands.swift::handleExternalCommand": {
+    "branches": 13,
+    "depth": 3,
+    "lines": 44,
+    "parameters": 1
+  },
+  "Presentation/ViewModels/Content/Navigation/ContentViewModel+Selection.swift::restoreSelection": {
+    "branches": 17,
+    "depth": 4,
+    "lines": 38,
+    "parameters": 1
+  },
+  "Presentation/ViewModels/Content/Navigation/ContentViewModel+Selection.swift::serializeSelection": {
+    "branches": 14,
+    "depth": 2,
+    "lines": 19,
+    "parameters": 1
+  },
+  "Presentation/ViewModels/Grid/Editing/GridAssetEditor.swift::performRenameTransaction": {
+    "branches": 10,
+    "depth": 4,
+    "lines": 132,
+    "parameters": 4
+  },
+  "Presentation/ViewModels/Grid/Editing/GridMetadataEditor.swift::batchSetColorLabel": {
+    "branches": 11,
+    "depth": 3,
+    "lines": 48,
+    "parameters": 1
+  },
+  "Presentation/ViewModels/Grid/Editing/GridMetadataEditor.swift::setTagMembership": {
+    "branches": 11,
+    "depth": 4,
+    "lines": 69,
+    "parameters": 3
+  },
+  "Scenes/MainWindow/Root/Actions/MainWindowFocusedActions+Factory.swift::make": {
+    "branches": 16,
+    "depth": 3,
+    "lines": 145,
+    "parameters": 7
+  },
+  "Scenes/MainWindow/Root/DataSync/MainWindowGridCacheSync.swift::modelStateSync": {
+    "branches": 1,
+    "depth": 3,
+    "lines": 46,
+    "parameters": 8
+  },
+  "Scenes/MainWindow/Root/DataSync/MainWindowGridCacheSync.swift::syncGridCache": {
+    "branches": 6,
+    "depth": 2,
+    "lines": 38,
+    "parameters": 7
+  },
+  "Scenes/MainWindow/Workspace/Grid/Cell/NativePhotoCollectionItem+Layout.swift::layoutPhotoContent": {
+    "branches": 10,
+    "depth": 3,
+    "lines": 99,
+    "parameters": 0
+  },
+  "Scenes/MainWindow/Workspace/Grid/Cell/NativePhotoCollectionItem+Thumbnail.swift::loadThumbnail": {
+    "branches": 12,
+    "depth": 5,
+    "lines": 110,
+    "parameters": 2
+  },
+  "Scenes/MainWindow/Workspace/Grid/Cell/NativePhotoCollectionItem.swift::apply": {
+    "branches": 12,
+    "depth": 2,
+    "lines": 58,
+    "parameters": 2
+  },
+  "Scenes/MainWindow/Workspace/Grid/Cell/NativePhotoCollectionItem.swift::viewDidLoad": {
+    "branches": 4,
+    "depth": 2,
+    "lines": 99,
+    "parameters": 0
+  },
+  "Scenes/MainWindow/Workspace/Grid/NativePhotoGridGeometry.swift::resolve": {
+    "branches": 3,
+    "depth": 2,
+    "lines": 29,
+    "parameters": 7
+  },
+  "Scenes/MainWindow/Workspace/Grid/NativePhotoGridLayout.swift::updateItemSize": {
+    "branches": 9,
+    "depth": 3,
+    "lines": 75,
+    "parameters": 1
+  },
+  "Scenes/MainWindow/Workspace/Grid/NativePhotosCollectionGrid.swift::update": {
+    "branches": 10,
+    "depth": 4,
+    "lines": 102,
+    "parameters": 1
+  },
+  "Scenes/MainWindow/Workspace/Shell/AlbumOverview/AlbumOverviewView.swift::albumCard": {
+    "branches": 4,
+    "depth": 5,
+    "lines": 86,
+    "parameters": 1
+  },
+  "Scenes/MainWindow/Workspace/Shell/DuplicateReviewView.swift::groupSection": {
+    "branches": 1,
+    "depth": 5,
+    "lines": 43,
+    "parameters": 2
+  },
+  "Scenes/MainWindow/Workspace/Shell/LibraryEmptyStatePresentation.swift::resolve": {
+    "branches": 11,
+    "depth": 2,
+    "lines": 87,
+    "parameters": 8
+  },
+  "Scenes/MainWindow/Workspace/Shell/ListTimeline/PhotoListRowComponents.swift::loadThumbnail": {
+    "branches": 11,
+    "depth": 2,
+    "lines": 49,
+    "parameters": 0
+  },
+  "Scenes/MainWindow/Workspace/Shell/PhotosMainContent/Content/PhotoContextMenuActionsFactory.swift::make": {
+    "branches": 9,
+    "depth": 3,
+    "lines": 81,
+    "parameters": 4
+  },
+  "Scenes/MainWindow/Workspace/Shell/PhotosMainContent/Session/PhotosMainContentView+SharedTransition.swift::beginSharedElementTransition": {
+    "branches": 14,
+    "depth": 3,
+    "lines": 50,
+    "parameters": 0
+  },
+  "Scenes/MainWindow/Workspace/Shell/PhotosMainWindowFeedback.swift::importResultRows": {
+    "branches": 4,
+    "depth": 6,
+    "lines": 53,
+    "parameters": 1
+  },
+  "Scenes/MainWindow/Workspace/Shell/PhotosMainWindowFeedbackViews.swift::makeBody": {
+    "branches": 2,
+    "depth": 5,
+    "lines": 29,
+    "parameters": 1
+  },
+  "Scenes/MainWindow/Workspace/Shell/PhotosMainWindowView+Presentation.swift::filterInspectorDrawer": {
+    "branches": 3,
+    "depth": 3,
+    "lines": 64,
+    "parameters": 1
+  },
+  "Scenes/MainWindow/Workspace/Shell/TagOverviewView.swift::tagSection": {
+    "branches": 1,
+    "depth": 5,
+    "lines": 22,
+    "parameters": 3
+  },
+  "Scenes/MainWindow/Workspace/Sidebar/PhotosSidebar+Albums.swift::projectRow": {
+    "branches": 2,
+    "depth": 5,
+    "lines": 17,
+    "parameters": 2
+  },
+  "Scenes/MainWindow/Workspace/Sidebar/PhotosSidebar+Rows.swift::sidebarSection": {
+    "branches": 1,
+    "depth": 4,
+    "lines": 38,
+    "parameters": 9
+  },
+  "Scenes/Settings/Views/LibraryHealthCheckView.swift::results": {
+    "branches": 3,
+    "depth": 7,
+    "lines": 47,
+    "parameters": 1
+  },
+  "Services/DuplicateCleanupService.swift::clean": {
+    "branches": 13,
+    "depth": 4,
+    "lines": 135,
+    "parameters": 4
+  },
+  "Services/DuplicateCleanupService.swift::merge": {
+    "branches": 6,
+    "depth": 2,
+    "lines": 42,
+    "parameters": 7
+  },
+  "Services/DuplicateCleanupService.swift::mergeMetadata": {
+    "branches": 11,
+    "depth": 2,
+    "lines": 57,
+    "parameters": 2
+  },
+  "Services/Editing/OriginalEditRetention.swift::releaseAfterPurge": {
+    "branches": 11,
+    "depth": 3,
+    "lines": 38,
+    "parameters": 3
+  },
+  "Services/Editing/PhotoRotationCoordinator.swift::enqueue": {
+    "branches": 3,
+    "depth": 3,
+    "lines": 28,
+    "parameters": 8
+  },
+  "Services/Editing/PhotoRotationCoordinator.swift::perform": {
+    "branches": 9,
+    "depth": 3,
+    "lines": 58,
+    "parameters": 8
+  },
+  "Services/FileOperations/FileOperationRecoveryJournal.swift::recoverIncompleteOperations": {
+    "branches": 11,
+    "depth": 3,
+    "lines": 74,
+    "parameters": 2
+  },
+  "Services/FileOperations/FileOperationRecoveryJournal.swift::recoverPermanentDeletion": {
+    "branches": 10,
+    "depth": 5,
+    "lines": 37,
+    "parameters": 4
+  },
+  "Services/FileOperations/PhotoRelinkingService.swift::commit": {
+    "branches": 5,
+    "depth": 3,
+    "lines": 65,
+    "parameters": 9
+  },
+  "Services/Intelligence/AIEngineDetection.swift::status": {
+    "branches": 6,
+    "depth": 5,
+    "lines": 30,
+    "parameters": 1
+  },
+  "Services/Library/Backup/LibraryBackupService+PackageIO.swift::createSQLiteSnapshot": {
+    "branches": 11,
+    "depth": 4,
+    "lines": 48,
+    "parameters": 3
+  },
+  "Services/Library/Backup/LibraryBackupService+PackageIO.swift::verifyFiles": {
+    "branches": 11,
+    "depth": 3,
+    "lines": 30,
+    "parameters": 4
+  },
+  "Services/Library/Backup/LibraryBackupService.swift::createBackup": {
+    "branches": 14,
+    "depth": 3,
+    "lines": 113,
+    "parameters": 7
+  },
+  "Services/Library/LibraryHealthService.swift::repair": {
+    "branches": 13,
+    "depth": 5,
+    "lines": 68,
+    "parameters": 3
+  },
+  "Services/Library/LibraryHealthService.swift::scan": {
+    "branches": 11,
+    "depth": 3,
+    "lines": 44,
+    "parameters": 1
+  },
+  "Services/Library/LibraryInstanceLock.swift::acquireDescriptor": {
+    "branches": 12,
+    "depth": 2,
+    "lines": 33,
+    "parameters": 2
+  },
+  "Services/Library/LibraryMutationPublication.swift::apply#1": {
+    "branches": 15,
+    "depth": 3,
+    "lines": 32,
+    "parameters": 3
+  },
+  "Services/Library/LibraryMutationPublication.swift::apply#2": {
+    "branches": 11,
+    "depth": 2,
+    "lines": 15,
+    "parameters": 2
+  },
+  "Services/Library/LibraryMutationPublication.swift::hasPendingChanges": {
+    "branches": 16,
+    "depth": 3,
+    "lines": 56,
+    "parameters": 2
+  },
+  "Services/Library/Restore/LibraryRestoreCoordinator.swift::consumePendingRestore": {
+    "branches": 7,
+    "depth": 3,
+    "lines": 62,
+    "parameters": 2
+  },
+  "Services/Library/Restore/LibraryRestoreStoreValidator.swift::validate": {
+    "branches": 13,
+    "depth": 5,
+    "lines": 81,
+    "parameters": 4
+  },
+  "Services/Library/Restore/LibraryRestoreTransaction.swift::recover": {
+    "branches": 12,
+    "depth": 3,
+    "lines": 38,
+    "parameters": 2
+  },
+  "Services/PhotoAlbumMembershipService.swift::remove": {
+    "branches": 3,
+    "depth": 2,
+    "lines": 27,
+    "parameters": 7
+  }
+}

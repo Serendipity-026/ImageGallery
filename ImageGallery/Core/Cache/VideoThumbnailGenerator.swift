@@ -31,19 +31,38 @@ enum VideoThumbnailGenerator {
         // A small hover frame must never populate a larger disk bucket.
         let persist = CGFloat(ThumbnailPixelTiers.bucket(for: maxPixelSize)) == maxPixelSize
             && ThumbnailPixelTiers.isDiskCacheable(maxPixelSize)
-        if persist, let cached = await DiskThumbnailCache.shared.loadCover(for: url, tier: maxPixelSize) {
-            guard !Task.isCancelled else { return nil }
-            let duration = (try? await AVURLAsset(url: url).load(.duration))?.seconds
-            guard !Task.isCancelled else { return nil }
-            if let duration, duration.isFinite, duration > 0 {
-                durations.setObject(NSNumber(value: duration), forKey: cached)
-            }
+        if persist, let cached = await loadDiskCover(url: url, maxPixelSize: maxPixelSize) {
             ThumbnailCache.shared.set(cached, url: url, maxPixelSize: maxPixelSize)
             return cached
         }
         guard !Task.isCancelled else { return nil }
+        return await decodeCover(url: url, maxPixelSize: maxPixelSize, persist: persist, attempt: attempt)
+    }
+
+    /// Loads a persisted cover and reattaches its duration metadata.
+    private static func loadDiskCover(url: URL, maxPixelSize: CGFloat) async -> NSImage? {
+        guard let cached = await DiskThumbnailCache.shared.loadCover(for: url, tier: maxPixelSize),
+              !Task.isCancelled else { return nil }
+        let duration = (try? await AVURLAsset(url: url).load(.duration))?.seconds
+        guard !Task.isCancelled else { return nil }
+        if let duration, duration.isFinite, duration > 0 {
+            durations.setObject(NSNumber(value: duration), forKey: cached)
+        }
+        return cached
+    }
+
+    /// Decodes a fresh cover under the decode limiter and persists it.
+    private static func decodeCover(
+        url: URL,
+        maxPixelSize: CGFloat,
+        persist: Bool,
+        attempt: ThumbnailFailureCache.Attempt
+    ) async -> NSImage? {
         await VideoThumbnailLimiter.shared.acquire()
-        guard !Task.isCancelled else { await VideoThumbnailLimiter.shared.release(); return nil }
+        guard !Task.isCancelled else {
+            await VideoThumbnailLimiter.shared.release()
+            return nil
+        }
         if let cached = ThumbnailCache.shared.get(url: url, maxPixelSize: maxPixelSize) {
             await VideoThumbnailLimiter.shared.release()
             return cached
@@ -60,18 +79,7 @@ enum VideoThumbnailGenerator {
         let tolerance = CMTime(seconds: min(0.25, (seconds ?? 1) * 0.04), preferredTimescale: 600)
         generator.requestedTimeToleranceBefore = tolerance
         generator.requestedTimeToleranceAfter = tolerance
-        var frame: CGImage?
-        var bestScore = -1
-        for position in coverPositions(duration: seconds) {
-            guard !Task.isCancelled else { break }
-            let time = CMTime(seconds: position, preferredTimescale: 600)
-            guard let candidate = await frameImage(generator, at: time)?.image else { continue }
-            let score = await Self.coverScore(candidate)
-            if score > bestScore { bestScore = score; frame = candidate }
-            // Most videos need just one decode. Keep the best fallback even
-            // for intentionally uniform or low-key footage.
-            if score >= 32 { break }
-        }
+        let frame = await bestFrame(generator: generator, seconds: seconds)
         await VideoThumbnailLimiter.shared.release()
         guard !Task.isCancelled else { return nil }
         guard let frame else {
@@ -88,6 +96,24 @@ enum VideoThumbnailGenerator {
             DiskThumbnailCache.shared.storeCover(frame, for: url, tier: maxPixelSize, revision: attempt.revision)
         }
         return image
+    }
+
+    /// Picks the highest-scoring sample, stopping once a clearly detailed
+    /// frame is found. Most videos need only one decode.
+    private static func bestFrame(generator: AVAssetImageGenerator, seconds: Double?) async -> CGImage? {
+        var frame: CGImage?
+        var bestScore = -1
+        for position in coverPositions(duration: seconds) {
+            guard !Task.isCancelled else { break }
+            let time = CMTime(seconds: position, preferredTimescale: 600)
+            guard let candidate = await frameImage(generator, at: time)?.image else { continue }
+            let score = await coverScore(candidate)
+            if score > bestScore { bestScore = score; frame = candidate }
+            // Keep the best fallback even for intentionally uniform or
+            // low-key footage.
+            if score >= 32 { break }
+        }
+        return frame
     }
 
     // Duration belongs to the exact cached frame, including its invalidation.

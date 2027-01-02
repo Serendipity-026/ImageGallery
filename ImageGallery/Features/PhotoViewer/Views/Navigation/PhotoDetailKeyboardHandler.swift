@@ -188,67 +188,101 @@ struct PhotoDetailKeyboardHandler: View {
         // A transient popover can leave the viewer window key. Escape must
         // dismiss only that popover, never the underlying document.
         if messages.wrappedValue {
-            if event.keyCode == 53 && event.modifierFlags.intersection(.deviceIndependentFlagsMask).isEmpty {
-                messages.wrappedValue = false
-                return nil
-            }
-            return event
+            return dismissMessageCenter(on: event)
         }
-        if eventMonitor.accepts(event.window),
-           let slider = event.window?.firstResponder as? ContinuousSliderControl,
-           slider.handleSliderKey(event) {
+        if handleSliderKey(event) {
             return nil
         }
-        if eventMonitor.owns(event.window), canHandleViewerShortcut,
-           let scroll = DocumentReadingSession.Scroll.key(event.keyCode, modifiers: event.modifierFlags),
-           onRead(scroll) {
+        if handleDocumentScrollKey(event) {
             return nil
         }
-        // The timeline owns arrow keys, but it must not swallow media commands
-        // after a pointer seek. Text fields, panels and modified keys keep priority.
+        if handleMediaShortcut(event) {
+            return nil
+        }
+        guard shouldHandleViewerKey(event) else { return event }
+        return handleViewerShortcut(event)
+    }
+
+    /// While the message center popover is up, only Escape is consumed.
+    private func dismissMessageCenter(on event: NSEvent) -> NSEvent? {
+        let flags = event.modifierFlags.intersection(.deviceIndependentFlagsMask)
+        if event.keyCode == 53 && flags.isEmpty {
+            messages.wrappedValue = false
+            return nil
+        }
+        return event
+    }
+
+    private func handleSliderKey(_ event: NSEvent) -> Bool {
+        guard eventMonitor.accepts(event.window),
+              let slider = event.window?.firstResponder as? ContinuousSliderControl else { return false }
+        return slider.handleSliderKey(event)
+    }
+
+    private func handleDocumentScrollKey(_ event: NSEvent) -> Bool {
+        guard eventMonitor.owns(event.window), canHandleViewerShortcut,
+              let scroll = DocumentReadingSession.Scroll.key(event.keyCode, modifiers: event.modifierFlags)
+        else { return false }
+        return onRead(scroll)
+    }
+
+    /// The timeline owns arrow keys, but it must not swallow media commands
+    /// after a pointer seek. Text fields, panels and modified keys keep priority.
+    private func handleMediaShortcut(_ event: NSEvent) -> Bool {
         let slider = event.window?.firstResponder as? ContinuousSliderControl
         let mediaSlider = slider?.acceptsMediaShortcuts == true
-        if let session = playbackFocusState.mediaSession,
-           eventMonitor.accepts(event.window), !isTextInputActive,
-           !MainWindowKeyboardFocusPolicy.isTextInputActive,
-           event.modifierFlags.intersection(.deviceIndependentFlagsMask).isEmpty,
-           canHandleViewerShortcut || mediaSlider,
-           event.keyCode != 49 || mediaSlider,
-           let key = event.charactersIgnoringModifiers?.lowercased(),
-           session.handleMediaShortcut(key, repeated: event.isARepeat) {
-            return nil
-        }
-        guard canHandleViewerShortcut,
-              eventMonitor.accepts(event.window),
-              event.modifierFlags.intersection([.command, .option, .control, .shift]).isEmpty,
-              !MainWindowKeyboardFocusPolicy.isTextInputResponder(event.window?.firstResponder)
-        else {
-            return event
-        }
+        guard let session = playbackFocusState.mediaSession,
+              eventMonitor.accepts(event.window), !isTextInputActive,
+              !MainWindowKeyboardFocusPolicy.isTextInputActive,
+              event.modifierFlags.intersection(.deviceIndependentFlagsMask).isEmpty,
+              canHandleViewerShortcut || mediaSlider,
+              event.keyCode != 49 || mediaSlider,
+              let key = event.charactersIgnoringModifiers?.lowercased()
+        else { return false }
+        return session.handleMediaShortcut(key, repeated: event.isARepeat)
+    }
 
+    private func shouldHandleViewerKey(_ event: NSEvent) -> Bool {
+        canHandleViewerShortcut
+            && eventMonitor.accepts(event.window)
+            && event.modifierFlags.intersection([.command, .option, .control, .shift]).isEmpty
+            && !MainWindowKeyboardFocusPolicy.isTextInputResponder(event.window?.firstResponder)
+    }
+
+    private func handleViewerShortcut(_ event: NSEvent) -> NSEvent? {
         switch event.keyCode {
         case 123:
             onPrev()
         case 124:
             onNext()
         case 49:
-            if event.isARepeat && playbackFocusState.mediaSession != nil { return nil }
-            if let activate = playbackFocusState.activate { activate(); return nil }
-            if !onRead(.pageDown) { onSpace() }
+            return handleSpaceKey(event)
         case 51:
             onDelete()
         case 53:
             onDismiss()
         default:
-            switch event.charactersIgnoringModifiers?.lowercased() {
-            case "z": onToggleZoom()
-            case "i": onToggleInspector()
-            case "t":
-                guard PhotoViewerFilmstripAvailability.isEnabled else { return event }
-                onToggleFilmstrip()
-            case "p": onToggleSlideshow()
-            default: return event
-            }
+            return handleCharacterShortcut(event)
+        }
+        return nil
+    }
+
+    private func handleSpaceKey(_ event: NSEvent) -> NSEvent? {
+        if event.isARepeat && playbackFocusState.mediaSession != nil { return nil }
+        if let activate = playbackFocusState.activate { activate(); return nil }
+        if !onRead(.pageDown) { onSpace() }
+        return nil
+    }
+
+    private func handleCharacterShortcut(_ event: NSEvent) -> NSEvent? {
+        switch event.charactersIgnoringModifiers?.lowercased() {
+        case "z": onToggleZoom()
+        case "i": onToggleInspector()
+        case "t":
+            guard PhotoViewerFilmstripAvailability.isEnabled else { return event }
+            onToggleFilmstrip()
+        case "p": onToggleSlideshow()
+        default: return event
         }
         return nil
     }

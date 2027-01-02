@@ -8,6 +8,7 @@ Current classification:
 - toolbar-i18n-scan: gate (inline Chinese interface strings)
 - localization-catalog-audit: gate (all production references have three values)
 - project-layout: gate (target boundaries, advisory size report)
+- complexity-budgets: gate (candidate function complexity only ratchets down)
 - comment-style: gate (new Swift files follow header/English comment rules; @unchecked Sendable documents sync discipline)
 - docs-links: gate (documentation links resolve to existing files and headings)
 
@@ -127,6 +128,11 @@ def repo_wide_scans() -> list[tuple[str, str, list[str]]]:
             "project-layout",
             "gate",
             [sys.executable, str(REPO_ROOT / "scripts" / "check-project-layout.py")],
+        ),
+        (
+            "complexity-budgets",
+            "gate",
+            [sys.executable, str(REPO_ROOT / "scripts" / "check-complexity.py")],
         ),
         (
             "tracked-asset-budget",
