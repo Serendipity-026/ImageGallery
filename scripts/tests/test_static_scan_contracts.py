@@ -605,6 +605,15 @@ class NativeGridKeyboardNavigationContractTests(unittest.TestCase):
         # Docs belong in the documentation tree, not inside the source folder.
         self.assertFalse((REPO_ROOT / "ImageGallery" / "Docs").exists())
 
+    def test_swift6_mode_scanner_defaults_to_the_app_source_directory(self) -> None:
+        scanner = REPO_ROOT / "scripts" / "scans" / "swift6-mode-scan.py"
+        spec = spec_from_file_location("swift6_mode_scan_contract", scanner)
+        self.assertIsNotNone(spec)
+        module = module_from_spec(spec)
+        spec.loader.exec_module(module)
+        self.assertEqual(module.PROD_DIR, REPO_ROOT / "ImageGallery")
+        self.assertTrue(module.PROD_DIR.is_dir())
+
     def test_dead_design_token_files_stay_deleted(self) -> None:
         """Elevation, WindowModeMetrics, and WindowChrome were removed once their
         last call sites moved to native SwiftUI chrome. Re-adding a token family

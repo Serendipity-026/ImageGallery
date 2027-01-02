@@ -30,7 +30,8 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Optional
 
-BASE_DIR = Path(__file__).parent
+# The scanner lives in scripts/scans/, so the repository root is two levels up.
+BASE_DIR = Path(__file__).resolve().parents[2]
 PROD_DIR = BASE_DIR / "ImageGallery"
 
 # Sendable types — Foundation/Swift stdlib 内置
