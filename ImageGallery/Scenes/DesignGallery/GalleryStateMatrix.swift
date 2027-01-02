@@ -68,6 +68,16 @@
             }
         }
 
+        private func ratingAndTagRow(id: String) -> some View {
+            HStack {
+                InspectorRatingControl(rating: rating, identifier: id + "Rating", bundle: bundle) {
+                    rating = $0
+                }
+                Spacer()
+                ChoiceChip(title: "RAW", isSelected: raw, identifier: id + "Tag", isTag: true) { raw.toggle() }
+            }
+        }
+
         private func column(locked: Bool) -> some View {
             let id = locked ? "locked" : "live"
             return VStack(alignment: .leading, spacing: Spacing.md) {
@@ -96,13 +106,7 @@
                         accessibilityLabel: text("settingsAppearanceLabel"),
                         accessibilityIdentifier: id + "Segments", totalWidth: 264
                     )
-                    HStack {
-                        InspectorRatingControl(rating: rating, identifier: id + "Rating", bundle: bundle) {
-                            rating = $0
-                        }
-                        Spacer()
-                        ChoiceChip(title: "RAW", isSelected: raw, identifier: id + "Tag", isTag: true) { raw.toggle() }
-                    }
+                    ratingAndTagRow(id: id)
                     Divider()
                     HStack {
                         FormActionButton(

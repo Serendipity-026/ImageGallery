@@ -7,6 +7,7 @@
 //
 
 import SwiftUI
+
 // MARK: - 动效
 //
 // 设计原则：
@@ -18,10 +19,12 @@ import SwiftUI
 // withAnimation(Animations.zoomSnap) { ... }
 // ```
 
-/// 全局减少动态效果标志——由 AppDelegate 在启动时从 NSWorkspace 读取并监听系统设置变化
-var reduceMotionOverride: Bool = false
+/// Global reduce-motion override, refreshed on the main thread by AppDelegate
+/// from NSWorkspace and system setting change notifications.
+nonisolated(unsafe) var reduceMotionOverride: Bool = false
 /// Mirrors the system Increase Contrast preference for custom AppKit drawing.
-var increaseContrastOverride: Bool = false
+/// Mutated only on the main thread alongside `reduceMotionOverride`.
+nonisolated(unsafe) var increaseContrastOverride: Bool = false
 
 nonisolated enum AccessibilityDisplayPreferencePolicy {
     static func resolved(systemValue: Bool, uiTestOverride: Bool?) -> Bool {
@@ -74,10 +77,13 @@ private struct ControlMotion: ViewModifier {
 
     func body(content: Content) -> some View {
         content
-            .animation(enabled ? Animations.resolved(Animations.pressFeedback, reduceMotion: reduceMotion) : nil,
-                       value: pressed)
-            .animation(enabled ? Animations.resolved(Animations.hoverFeedback, reduceMotion: reduceMotion) : nil,
-                       value: hovered)
+            .animation(
+                enabled ? Animations.resolved(Animations.pressFeedback, reduceMotion: reduceMotion) : nil,
+                value: pressed
+            )
+            .animation(
+                enabled ? Animations.resolved(Animations.hoverFeedback, reduceMotion: reduceMotion) : nil,
+                value: hovered)
     }
 }
 
@@ -114,10 +120,12 @@ enum Animations {
     /// Resolves an animation against both SwiftUI's environment value and the
     /// shared AppKit accessibility preference mirrored by AppDelegate.
     static func resolved(_ animation: Animation?, reduceMotion environmentValue: Bool) -> Animation? {
-        guard !AccessibilityDisplayPreferencePolicy.shouldReduceMotion(
-            environmentValue: environmentValue,
-            sharedValue: reduceMotionOverride
-        ) else {
+        guard
+            !AccessibilityDisplayPreferencePolicy.shouldReduceMotion(
+                environmentValue: environmentValue,
+                sharedValue: reduceMotionOverride
+            )
+        else {
             return nil
         }
         return animation
@@ -140,7 +148,9 @@ enum Animations {
     static var photoNavigation: Animation? { reduceMotionOverride ? nil : .easeOut(duration: MotionTiming.navigation) }
     /// The contextual filmstrip settles a little more gently than photo
     /// navigation because it also makes room for the bottom counter.
-    static var filmstripVisibility: Animation? { reduceMotionOverride ? nil : .easeOut(duration: MotionTiming.filmstrip) }
+    static var filmstripVisibility: Animation? {
+        reduceMotionOverride ? nil : .easeOut(duration: MotionTiming.filmstrip)
+    }
     /// Density changes reflow thumbnails and therefore use the same restrained
     /// pacing as filmstrip visibility.
     static var filmstripLayout: Animation? { reduceMotionOverride ? nil : .easeOut(duration: MotionTiming.filmstrip) }
@@ -150,7 +160,9 @@ enum Animations {
     /// Bottom counters and other transient viewer chrome.
     static var chromeVisibility: Animation? { reduceMotionOverride ? nil : .easeOut(duration: MotionTiming.overlay) }
     /// Toasts and persistent status banners use a small translation with no bounce.
-    static var transientPresentation: Animation? { reduceMotionOverride ? nil : .easeOut(duration: MotionTiming.feedback) }
+    static var transientPresentation: Animation? {
+        reduceMotionOverride ? nil : .easeOut(duration: MotionTiming.feedback)
+    }
     /// Keep sidebar changes restrained and predictable.
     static var panelTransition: Animation? {
         reduceMotionOverride ? nil : .easeInOut(duration: MotionTiming.panel)
