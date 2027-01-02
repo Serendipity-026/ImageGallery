@@ -272,16 +272,16 @@ scope: 结构性债、运行时验证与工程基础能力复核
 
 | 条目 | 状态 | 结果与依据 |
 |---|---|---|
-| R-01 运行时验证闭环 | 基本关闭 | `master` 已推送并 CI 全绿（run 53278103711 等）；双语言 `ImageGalleryTests` 每次 push 执行，`docs/quality/runtime-verification-log.md` 记录全部 run；托管 runner 的完整 UI 套件实跑后确认不可作门禁（run 53256993902）；2027-01-02 在 Terminal.app 交互式图形会话执行 `scripts/run-ui-smoke.sh`：首轮 8 个用例通过但暴露脚本在 bash 3.2 下的变量解析缺陷（已修复并加契约测试），修复后重跑对 `c608d1e2` 在 `Simplified Chinese` / `English` 两配置各 8 用例全部通过（16 test runs 0 failed） |
+| R-01 运行时验证闭环 | 关闭 | `master` 已推送并 CI 全绿（run 53278103711 等）；双语言 `ImageGalleryTests` 每次 push 执行，`docs/quality/runtime-verification-log.md` 记录全部 run；托管 runner 的完整 UI 套件实跑后确认不可作门禁（run 53256993902）；2027-01-02 在 Terminal.app 交互式图形会话执行 `scripts/run-ui-smoke.sh`：首轮 8 个用例通过但暴露脚本在 bash 3.2 下的变量解析缺陷（`587fff99` 修复并加契约测试），修复后重跑对 `c608d1e2` 在 `Simplified Chinese` / `English` 两配置各 8 用例全部通过（16 test runs 0 failed） |
 | R-02 超大类型 | 关闭 | 类型预算 `size-budgets.json` 三项全空；6 个千行级类型与 GridViewModel 再拆协作对象后均降至预算内 |
-| R-03 高复杂度函数 | 关闭 | `DocumentThumbnailGenerator.image`、`VideoThumbnailGenerator.image`、`startFlightTask`、`handlePhotoKeyboardEvent` 拆分；`scripts/check-complexity.py` + `complexity-budgets.json` 86→84 只减不增 |
+| R-03 高复杂度函数 | 关闭 | `DocumentThumbnailGenerator.image`、`VideoThumbnailGenerator.image`、`startFlightTask`、`handlePhotoKeyboardEvent` 拆分；`scripts/check-complexity.py` + `complexity-budgets.json` 86→84→83 只减不增（`cfcd1431` 移除 `membershipMenu`） |
 | R-04 模块边界 / SPM | 未开始 | 仍为单 app 模块 + 脚本分层门禁；可行性评估待做 |
 | R-05 测试反馈体系 | 部分关闭 | 覆盖率基线 + `ImageGallery.app` 下限门禁（40.59% / 容差 1pp）、跳过台账、中英双配置测试计划、测试文案参数化已落地；UI 常态执行与大测试文件拆分未完成 |
 | R-06 发布姿态 | 部分关闭 | 工程配置三目标 Debug/Release 均开启 warnings-as-errors；Release 干跑与 §4.2 手工验证受 Developer ID 凭据阻塞，仍需签名版人工确认 |
 | R-07 规范债 | 进行中 | 增量格式门禁修复浅克隆空跑后真实执行（触碰即偿还）；注释基线 584 / 554 / 188 / 213 写入 engineering-health，触碰文件按偿还流程继续收敛 |
 | R-08 仓库体积 | 部分关闭 | `tmp_pack_*` 已清；`check-tracked-asset-budget.py` 读数 640 个 ≥256KB 资产、357.8 MB（预算 420 MB），证据冻结策略不变 |
 | R-09 文档时效 | 本轮关闭 | 两份基础质量审查已迁入 `docs/reviews/` 并在索引登记；`HANDOFF.md` 改为当前状态指针；CHANGELOG 分卷暂不做 |
-| R-10 工具脚本治理 | 部分关闭 | `swift6-mode-scan.py` 默认路径修复并接入静态门禁；其余未接入扫描器的归档/接入评估待做 |
+| R-10 工具脚本治理 | 部分关闭 | `swift6-mode-scan.py` 默认路径修复并有契约断言；该启发式扫描器未接入静态门禁，Swift 6 语言模式启用后只作历史参考（其 124 项 HIGH 多为误报）；其余未接入扫描器的归档/接入评估待做 |
 | R-11 目录顶格 / UI/Models 命名 | 未动 | 待下次触碰相关目录时处理 |
 | R-12 重复代码 | 未动 | 重复窗口保持低位，暂不处理 |
 | R-13 语言模式与 NativeHost 并发 | 关闭 | 2027-01-02 将 5 个 Swift 目标的 10 个配置切到 Swift 6 语言模式，NativeHost 严格并发 `minimal`→`complete`，契约测试锁定配置；Xcode 26.6 CI 暴露的 2 处 `Binding` 闭包转换 IRGen 崩溃已用等价闭包字面量绕过，`membershipMenu` 拆出 helper 后复杂度预算 84→83；最终 CI run 53299886949 全绿。详见 [Swift 6 语言模式迁移记录](../quality/swift6-language-mode.md) |
