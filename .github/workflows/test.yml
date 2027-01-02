@@ -182,6 +182,7 @@ jobs:
             SWIFT_TREAT_WARNINGS_AS_ERRORS=YES -destination 'platform=macOS' \
             -parallel-testing-enabled NO \
             -only-testing:ImageGalleryTests \
+            -enableCodeCoverage YES \
             -resultBundlePath "$RUNNER_TEMP/ImageGalleryTests.xcresult" \
             test
 
@@ -191,6 +192,29 @@ jobs:
         with:
           name: xcresult-${{ github.run_id }}
           path: ${{ runner.temp }}/ImageGalleryTests.xcresult
+          retention-days: 7
+
+      - name: Coverage report
+        if: always()
+        run: |
+          bundle="$RUNNER_TEMP/ImageGalleryTests.xcresult"
+          if [ ! -d "$bundle" ]; then
+            echo "Coverage skipped: result bundle not found at $bundle" >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          xcrun xccov view --report --json "$bundle" > "$RUNNER_TEMP/coverage.json"
+          python3 scripts/coverage-summary.py "$RUNNER_TEMP/coverage.json" > "$RUNNER_TEMP/coverage-summary.md"
+          cat "$RUNNER_TEMP/coverage-summary.md" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload coverage report
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: coverage-${{ github.run_id }}
+          path: |
+            ${{ runner.temp }}/coverage.json
+            ${{ runner.temp }}/coverage-summary.md
+          if-no-files-found: ignore
           retention-days: 7
 
   ui-test:
