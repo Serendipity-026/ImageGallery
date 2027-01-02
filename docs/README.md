@@ -38,6 +38,7 @@
 | [../TESTING.md](../TESTING.md) | 测试分层、隔离存储、结果包 |
 | [../ARCHITECTURE.md](../ARCHITECTURE.md) | 分层边界、数据流、关键决策 |
 | [architecture/SWIFTDATA_SCHEMA_MIGRATION_POLICY.md](architecture/SWIFTDATA_SCHEMA_MIGRATION_POLICY.md) | schema 版本与冻结快照规则 |
+| [architecture/spm-modularization-assessment.md](architecture/spm-modularization-assessment.md) | 单 app 模块向本地 SPM 拆分的可行性结论、模块图与分阶段迁移顺序 |
 | [adr/](adr/) | 架构决策记录：发布流水线、零依赖、xcconfig |
 | [../SECURITY.md](../SECURITY.md) | 安全边界与漏洞报告 |
 | [design/BROWSER-EXTENSION-INTERNAL-TEST-PLAN-2026-11-20.md](design/BROWSER-EXTENSION-INTERNAL-TEST-PLAN-2026-11-20.md) | Safari 与 Chrome 扩展内部测试版实施计划 |
