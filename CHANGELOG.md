@@ -13,7 +13,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 > **这份文件是工程侧变更记录**：按时间**倒序**（最新在最上面），条目标题里的
 > `V<x.y>` 是开发期的内部编号，与对外版本号并行使用，两者不一一对应。
 >
-> 面向使用者的发行说明在 [Releases](https://github.com/fighter-99/ImageGalleryXcode/releases)，
+> 面向使用者的发行说明在 [Releases](https://github.com/Serendipity-026/ImageGallery/releases)，
 > 那里只写能感知到的变化，不带任务编号；本文更多是给维护者查「某次改动是为什么」。
 
 ## 最近发布
@@ -7443,8 +7443,8 @@ reproduced here. To reconstruct, run:
 git log --reverse --pretty=format:"%h %ad %s" --date=short
 ```
 
-[Unreleased]: https://github.com/fighter-99/ImageGalleryXcode/compare/v1.0.0...HEAD
-[1.0.0]: https://github.com/fighter-99/ImageGalleryXcode/releases/tag/v1.0.0
+[Unreleased]: https://github.com/Serendipity-026/ImageGallery/compare/v1.0.0...HEAD
+[1.0.0]: https://github.com/Serendipity-026/ImageGallery/releases/tag/v1.0.0
 
 ### V6.142 (2026-07-01) — UI refactor 5/?: ImageGalleryApp.swift 616 行 → 抽 AppDelegate 段到 3 file (Lifecycle / WindowFrame / URLScheme)
 

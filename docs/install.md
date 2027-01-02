@@ -14,7 +14,7 @@
 
 ## 下载哪个文件
 
-在 [Releases](https://github.com/fighter-99/ImageGalleryXcode/releases) 页最新的一个版本下：
+在 [Releases](https://github.com/Serendipity-026/ImageGallery/releases) 页最新的一个版本下：
 
 | 文件 | 什么时候用 |
 |---|---|

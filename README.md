@@ -4,12 +4,12 @@
 
 [设计系统与采用记录](docs/design/design-system.md) · [Design System 2.1 开发计划](docs/plans/master-plan.md#ds21) · [正式窗口验收](docs/evidence/phase19/README.md)
 
-[![Tests](https://github.com/fighter-99/ImageGalleryXcode/actions/workflows/test.yml/badge.svg)](https://github.com/fighter-99/ImageGalleryXcode/actions/workflows/test.yml)
+[![Tests](https://github.com/Serendipity-026/ImageGallery/actions/workflows/test.yml/badge.svg)](https://github.com/Serendipity-026/ImageGallery/actions/workflows/test.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
 ## 下载
 
-到 [Releases](https://github.com/fighter-99/ImageGalleryXcode/releases) 下载最新的 `ImageGallery-x.y.z.dmg`，双击挂载、拖进「应用程序」即可。
+到 [Releases](https://github.com/Serendipity-026/ImageGallery/releases) 下载最新的 `ImageGallery-x.y.z.dmg`，双击挂载、拖进「应用程序」即可。
 
 要求 **macOS 15.5 或更高**，Apple Silicon 与 Intel 均可用（发行包是 universal binary）。
 
@@ -38,8 +38,8 @@
 需要 Xcode 26 或更高（工程文件 `objectVersion = 77`，只有 Xcode 26 及以上的工具链能打开），项目零第三方运行时依赖。
 
 ```bash
-git clone https://github.com/fighter-99/ImageGalleryXcode.git
-cd ImageGalleryXcode
+git clone https://github.com/Serendipity-026/ImageGallery.git
+cd ImageGallery
 
 # 构建
 xcodebuild -project ImageGallery.xcodeproj -scheme ImageGallery \

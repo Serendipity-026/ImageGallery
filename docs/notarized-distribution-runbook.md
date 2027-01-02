@@ -10,7 +10,7 @@
 | 本机签名身份 | 仅 Apple Development 证书；**无 Developer ID Application，当前不能公证** |
 | 工具链 | Xcode 27.2、notarytool 1.1.4、ruby 2.6.10 |
 | git 分支 | codex/worktree-consolidated-2026-07-20，无 upstream、无 tag、1056 提交未推送（origin/master = db9bff7） |
-| 远端 | github.com/fighter-99/ImageGalleryXcode |
+| 远端 | github.com/Serendipity-026/ImageGallery |
 | gh CLI | 未安装（配 Secrets 需先安装或用网页） |
 | 工作树 | 约 190 个修改 / 28 个已暂存新增 / 1 个删除，多媒体改造在途；正式发布必须在收口后的候选提交上 |
 
@@ -75,7 +75,7 @@ xcrun notarytool store-credentials ig-notary \
 
 # 方式 B：gh CLI
 brew install gh && gh auth login
-gh secret set APPLE_TEAM_ID --repo fighter-99/ImageGalleryXcode
+gh secret set APPLE_TEAM_ID --repo Serendipity-026/ImageGallery
 base64 -i cert.p12 | pbcopy   # 再 gh secret set APPLE_CERT_P12_BASE64，粘贴
 ```
 

@@ -4,9 +4,9 @@
 //
 //  Shared settings metrics, links, and categories.
 
+import AppKit
 import Foundation
 import SwiftUI
-import AppKit
 import UniformTypeIdentifiers
 
 enum SettingsControlAvailability {
@@ -16,7 +16,7 @@ enum SettingsControlAvailability {
 }
 
 enum SettingsLinks {
-    static let projectHomepage = "https://github.com/fighter-99/ImageGalleryXcode"
-    static let helpDocs = "https://github.com/fighter-99/ImageGalleryXcode#readme"
-    static let issueTracker = "https://github.com/fighter-99/ImageGalleryXcode/issues"
+    static let projectHomepage = "https://github.com/Serendipity-026/ImageGallery"
+    static let helpDocs = "https://github.com/Serendipity-026/ImageGallery#readme"
+    static let issueTracker = "https://github.com/Serendipity-026/ImageGallery/issues"
 }

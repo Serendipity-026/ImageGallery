@@ -9,8 +9,9 @@
 //  - SettingsLinks 真 URL (非 placeholder)
 //
 
-import Testing
 import Foundation
+import Testing
+
 @testable import ImageGallery
 
 struct Wave1A11yCrashTests {
@@ -43,11 +44,10 @@ struct Wave1A11yCrashTests {
     // MARK: - SettingsLinks 真 URL (V6.64.2)
 
     @Test func settingsLinksPointToRealGitHubRepo() {
-        // V6.64.2: 占位 "github.com/" 改为 fighter-99/ImageGalleryXcode
-        //   之前是 placeholder (打开 GitHub root), 现在点开直接到真仓库
-        #expect(SettingsLinks.projectHomepage.contains("fighter-99/ImageGalleryXcode"))
-        #expect(SettingsLinks.helpDocs.contains("fighter-99/ImageGalleryXcode"))
-        #expect(SettingsLinks.issueTracker.contains("fighter-99/ImageGalleryXcode"))
+        // 仓库迁移后指向 Serendipity-026/ImageGallery（此前为占位 "github.com/" 与旧用户名）
+        #expect(SettingsLinks.projectHomepage.contains("Serendipity-026/ImageGallery"))
+        #expect(SettingsLinks.helpDocs.contains("Serendipity-026/ImageGallery"))
+        #expect(SettingsLinks.issueTracker.contains("Serendipity-026/ImageGallery"))
         #expect(SettingsLinks.issueTracker.contains("/issues"))
     }
 
