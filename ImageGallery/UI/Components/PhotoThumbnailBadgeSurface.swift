@@ -14,6 +14,10 @@ struct PhotoThumbnailBadgeSurface<BadgeShape: InsettableShape>: ViewModifier {
 
     private var preferences = OverlayPreferences()
 
+    init(shape: BadgeShape) {
+        self.shape = shape
+    }
+
     func body(content: Content) -> some View {
         let style = preferences.rendering
         content
