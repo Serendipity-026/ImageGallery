@@ -178,6 +178,15 @@ class ToolchainAndSchemaFactTests(unittest.TestCase):
                 self.assertIn("SWIFT_STRICT_CONCURRENCY = complete;", body)
                 self.assertIn("SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor;", body)
 
+    def test_every_swift_target_uses_language_mode_6(self) -> None:
+        project = (REPO_ROOT / "ImageGallery.xcodeproj/project.pbxproj").read_text(encoding="utf-8")
+        # Five Swift targets (app, Safari extension, Tests, UITests, NativeHost)
+        # each carry Debug and Release configurations.
+        self.assertEqual(project.count("SWIFT_VERSION = 6.0;"), 10)
+        self.assertNotIn("SWIFT_VERSION = 5.", project)
+        self.assertEqual(project.count("SWIFT_STRICT_CONCURRENCY = complete;"), 10)
+        self.assertNotIn("SWIFT_STRICT_CONCURRENCY = minimal;", project)
+
     def test_docs_state_the_xcode_version_the_project_requires(self) -> None:
         project = (REPO_ROOT / "ImageGallery.xcodeproj/project.pbxproj").read_text(encoding="utf-8")
         object_version = re.search(r"objectVersion = (\d+);", project)

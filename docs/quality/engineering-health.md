@@ -13,6 +13,10 @@ scope: Phase 18.6
 
 2026-12-13 · Phase 18.6 · [主计划](../plans/master-plan.md)唯一维护执行状态。以证据判定，未测不计作通过。数据丢失、严重并发错误或构建失败阻止交付。
 
+## 2027-01-02 · Swift 6 语言模式
+
+5 个 Swift 目标（app、Safari 扩展、Tests、UITests、NativeHost）的 10 个 Debug/Release 配置由 `SWIFT_VERSION = 5.9` 切到 `6.0`，NativeHost 的 `SWIFT_STRICT_CONCURRENCY` 由 `minimal` 对齐为 `complete`，未改动 Swift 源码。迁移前已在 Xcode 27.3 用命令行覆盖 `SWIFT_VERSION=6.0 SWIFT_STRICT_CONCURRENCY=complete` 做干净试编译：Debug `build`、Debug `build-for-testing`（含全部测试文件）与 Release `build` 均成功且 0 Swift 诊断；项目原先已开启 complete 严格并发、`SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor` 与 approachable concurrency。`swift6-mode-scan.py` 的 124 项启发式发现与编译器结果不符（含 16 项 HIGH 误报），未接入门禁、不作迁移依据。细节见 [Swift 6 语言模式迁移记录](swift6-language-mode.md)。
+
 ## 2027-01-02 · 覆盖率保守下限
 
 `scripts/coverage-summary.py --baseline scripts/coverage-baseline.json` 在 CI 的 `Coverage report` 步骤对 `ImageGallery.app` 行覆盖率设只减不增的下限。2027-01-02 基线取自 run 53278103711（提交 `32d07a85`）的 `coverage-53278103711` artifact：`ImageGallery.app` 40.59%（27,416 / 67,538），容差 1.0pp，下限 39.59%；同批次前两次 run 为 40.57% / 40.55%，波动小于 0.05pp。总览 48.81% 包含测试目标不计入门禁，避免用测试代码覆盖率稀释产品代码回归。低于下限时步骤退出非零，摘要仍写入 job summary 并随 artifact 归档。
