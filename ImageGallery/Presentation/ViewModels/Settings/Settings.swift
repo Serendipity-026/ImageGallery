@@ -93,15 +93,11 @@ final class UserSettings {
         didSet { defaults.set(detailColumnWidth, forKey: UserDefaultsKeys.detailColumnWidth) }
     }
 
-    /// 导入时自动去重。
-    var autoDeduplicate: Bool = true {
-        didSet { defaults.set(autoDeduplicate, forKey: UserDefaultsKeys.autoDeduplicate) }
-    }
+    /// Legacy import toggle, read during migration but no longer persisted.
+    var autoDeduplicate: Bool = true
 
-    /// 导入时生成缩略图。
-    var autoGenerateThumbnails: Bool = true {
-        didSet { defaults.set(autoGenerateThumbnails, forKey: UserDefaultsKeys.autoGenerateThumbnails) }
-    }
+    /// Legacy import toggle, read during migration but no longer persisted.
+    var autoGenerateThumbnails: Bool = true
 
     /// 默认导出格式。
     var defaultExportFormat: String = ExportFormat.defaultValue.rawValue {
@@ -196,10 +192,9 @@ final class UserSettings {
 
     /// Legacy preference retained only so existing UserDefaults values remain
     /// readable. Thumbnail decoding is always asynchronous to protect scroll
-    /// performance, and the setting is no longer exposed in Settings.
-    var asyncThumbnailCache: Bool = true {
-        didSet { defaults.set(asyncThumbnailCache, forKey: UserDefaultsKeys.asyncThumbnailCache) }
-    }
+    /// performance, and the setting is no longer exposed in Settings. Init
+    /// must not write deprecated keys back after migration removes them.
+    var asyncThumbnailCache: Bool = true
 
     /// 缩略图缓存质量 — 3 档 low/medium/high
     var thumbnailCacheQuality: Int = ThumbnailCacheQuality.defaultValue.rawValue {
@@ -207,29 +202,19 @@ final class UserSettings {
     }
 
     /// 导入时是否读取 EXIF — 决定 defaultTimeSource 是否生效
-    var readEXIF: Bool = true {
-        didSet { defaults.set(readEXIF, forKey: UserDefaultsKeys.readEXIF) }
-    }
+    var readEXIF: Bool = true
 
     /// 导入时默认时间来源 — 3 选项 exif/createdAt/importedAt
-    var defaultTimeSource: String = DefaultTimeSource.defaultValue.rawValue {
-        didSet { defaults.set(defaultTimeSource, forKey: UserDefaultsKeys.defaultTimeSource) }
-    }
+    var defaultTimeSource: String = DefaultTimeSource.defaultValue.rawValue
 
     /// 导入时复制原图；false 时只在数据库引用原路径。
-    var copyOnImport: Bool = true {
-        didSet { defaults.set(copyOnImport, forKey: UserDefaultsKeys.copyOnImport) }
-    }
+    var copyOnImport: Bool = true
 
     /// 保留原始文件路径。
-    var keepOriginalPath: Bool = false {
-        didSet { defaults.set(keepOriginalPath, forKey: UserDefaultsKeys.keepOriginalPath) }
-    }
+    var keepOriginalPath: Bool = false
 
     /// 检测缺失文件。
-    var detectMissingFiles: Bool = true {
-        didSet { defaults.set(detectMissingFiles, forKey: UserDefaultsKeys.detectMissingFiles) }
-    }
+    var detectMissingFiles: Bool = true
 
     /// Album-list presentation belongs to the current library experience, but
     /// does not change albums or photos themselves.

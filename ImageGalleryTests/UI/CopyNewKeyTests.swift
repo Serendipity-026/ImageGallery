@@ -6,8 +6,9 @@
 //  验证 Copy.Batch.toastBatchMoveFetchFailed 接受 reason 字符串并返回本地化结果
 //
 
-import Testing
 import Foundation
+import Testing
+
 @testable import ImageGallery
 
 struct CopyNewKeyTests {
@@ -16,7 +17,7 @@ struct CopyNewKeyTests {
         // 场景: drag-drop fetch 失败 (DB corruption), 用户看到具体原因
         let msg = Copy.Batch.toastBatchMoveFetchFailed("disk full")
         #expect(msg.contains("disk full"))
-        #expect(msg.contains("失败") || msg.contains("fail"))
+        #expect(msg == TestCopy.format("toastBatchMoveFetchFailed", "disk full"))
     }
 }
 

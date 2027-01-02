@@ -1,4 +1,5 @@
 import Testing
+
 @testable import ImageGallery
 
 @MainActor
@@ -8,7 +9,7 @@ struct AccessibilityMetadataTests {
 
         #expect(label.contains("IMG_1001.jpg"))
         #expect(label.contains("4"))
-        #expect(label.contains(Copy.Accessibility.accessibilitySelected))
+        #expect(label.contains(TestCopy.string("accessibilitySelectedSuffix")))
     }
 
     @Test func gridCountValueCommunicatesDisplayedItems() {

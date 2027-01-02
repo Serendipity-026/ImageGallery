@@ -4,6 +4,7 @@ import CoreText
 import Foundation
 import PDFKit
 import Testing
+
 @testable import ImageGallery
 
 struct PDFPagePositionTests {
@@ -92,7 +93,7 @@ struct PDFPagePositionTests {
         #expect(reports.isEmpty)
     }
 
-    @Test @MainActor func snapshotGeometryChangesWhenThePDFZoomChanges() throws {
+    @Test @MainActor func snapshotGeometryChangesWhenThePDFZoomChanges() async throws {
         let url = try makePDF(pageCount: 3)
         defer { try? FileManager.default.removeItem(at: url) }
         let view = PDFView(frame: CGRect(x: 0, y: 0, width: 420, height: 520))
@@ -106,7 +107,18 @@ struct PDFPagePositionTests {
         #expect(result.width <= 2048 && result.height <= 2048)
         view.scaleFactor *= 1.5
         view.layoutDocumentView()
-        let enlarged = try #require(PDFViewport(view))
+        // PDFKit may invalidate visiblePages briefly after a scale change; poll
+        // like the viewer does while the layout settles.
+        var enlargedSnapshot: PDFViewport?
+        for _ in 0..<24 {
+            view.layoutSubtreeIfNeeded()
+            if let snapshot = PDFViewport(view) {
+                enlargedSnapshot = snapshot
+                break
+            }
+            try await Task.sleep(for: .milliseconds(16))
+        }
+        let enlarged = try #require(enlargedSnapshot)
         #expect(first != enlarged)
         let clip = try #require(view.documentView?.enclosingScrollView?.contentView)
         let visible = view.convert(clip.bounds, from: clip).intersection(view.bounds)
@@ -251,8 +263,9 @@ struct DocumentReadingSessionTests {
             return
         }
         for index in 0..<64 {
-            session.remember(.pdf(page: index, point: .zero, scale: nil),
-                             for: URL(fileURLWithPath: "/\(index).pdf"))
+            session.remember(
+                .pdf(page: index, point: .zero, scale: nil),
+                for: URL(fileURLWithPath: "/\(index).pdf"))
         }
         #expect(session.bookmark(for: file) == nil)
     }

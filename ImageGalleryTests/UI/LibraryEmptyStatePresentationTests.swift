@@ -5,6 +5,7 @@
 
 import Foundation
 import Testing
+
 @testable import ImageGallery
 
 @MainActor
@@ -112,8 +113,9 @@ struct LibraryEmptyStatePresentationTests {
             trashRetentionDays: 30
         )
 
-        #expect(result.title == Copy.Feedback.emptyScopedInName("音频"))
-        #expect(result.subtitle == Copy.Feedback.hintScopedImport("音频"))
+        let mediaName = LibraryMediaKind.audio.sidebarTitle
+        #expect(result.title == Copy.Feedback.emptyScopedInName(mediaName))
+        #expect(result.subtitle == Copy.Feedback.hintScopedImport(mediaName))
         #expect(result.action == LibraryEmptyStateAction.showAll)
     }
 

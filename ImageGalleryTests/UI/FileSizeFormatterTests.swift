@@ -11,8 +11,9 @@
 //  1 file + 8 @Test funcs (跟 V6.140 V6.144 范式 8 funcs 对齐)
 //
 
-import Testing
 import Foundation
+import Testing
+
 @testable import ImageGallery
 
 @Suite
@@ -25,7 +26,11 @@ struct FileSizeFormatterTests {
         //   不强 assert 字符串内容 (依赖 locale), 只验证非空 + 含 "0"
         let result = FileSizeFormatter.format(0)
         #expect(!result.isEmpty, "0 bytes 应返回非空字符串")
-        #expect(result.contains("0"), "0 bytes 应包含 0 字符")
+        let lowercased = result.lowercased()
+        #expect(
+            result.contains("0") || lowercased.contains("zero") || result.contains("零"),
+            "0 bytes should name zero in the active locale, got: \(result)"
+        )
     }
 
     @Test func formatNegativeBytes_returnsNegativeString() {
@@ -82,7 +87,7 @@ struct FileSizeFormatterTests {
 
     @Test func formatIsConsistent_idempotent() {
         // V6.146: 同一输入多次调应返回相同结果 (ByteCountFormatter 内部无状态)
-        let size: Int64 = 1234567
+        let size: Int64 = 1_234_567
         let result1 = FileSizeFormatter.format(size)
         let result2 = FileSizeFormatter.format(size)
         let result3 = FileSizeFormatter.format(size)
