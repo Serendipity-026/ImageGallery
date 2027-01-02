@@ -11,7 +11,7 @@ scope: ImageGalleryTests / ImageGalleryUITests
 
 # 运行时验证记录
 
-记录候选提交在 CI 与发布前实际执行运行时测试的结果：`test` workflow 的 `Build and Test` job（`ImageGalleryTests` 按 `ImageGallery.xctestplan` 的 `Simplified Chinese` 与 `English` 两个配置各运行一次）和可交互图形会话中的 `scripts/run-ui-smoke.sh`。静态门禁全绿不能替代本表；PR 与发布记录须附 run URL 与 `xcresult-<run_id>` artifact。失败项保留失败阶段与后续修复提交。
+记录候选提交在 CI 与发布前实际执行运行时测试的结果：`test` workflow 的 `Build and Test` job（`ImageGalleryTests` 按 `ImageGallery.xctestplan` 的 `Simplified Chinese` 与 `English` 两个配置各运行一次）、`workflow_dispatch`（`ui_tests=true`）触发的 `UI Test (manual)` job，以及可交互图形会话中的 `scripts/run-ui-smoke.sh`。静态门禁全绿不能替代本表；PR 与发布记录须附 run URL 与 `xcresult-<run_id>` artifact。失败项保留失败阶段与后续修复提交。
 
 | 日期 | 提交 | 验证类型 | 环境 | 结果 | 证据 |
 |---|---|---|---|---|---|
@@ -22,10 +22,19 @@ scope: ImageGalleryTests / ImageGalleryUITests
 | 2027-01-02 | `cc475af9` | CI `Build and Test` | 同上 | 失败（运行时断言，1454 测试 7 项失败） | run 53248141563：已移除偏好初始化时被写回（8 个键）、英文配置下断言写死中文或假设、PDF 离屏缩放视口；修复 `5c20ba1b`、`8afedb43`、`c29f919e` |
 | 2027-01-02 | `5c20ba1b` / `8afedb43` | CI `Build and Test` | 同上 | 失败（仅 PDF 缩放视口测试） | run 53249947164、53251303858：仅 `snapshotGeometryChangesWhenThePDFZoomChanges` 失败 |
 | 2027-01-02 | `c29f919e` | CI `Static Analysis` + `Build and Test`（增量格式检查 + build + zh-Hans/en 两配置 `ImageGalleryTests` + 覆盖率） | `macos-26-intel` / Xcode 26.6 | **通过** | [run 53253096492](https://github.com/Serendipity-026/ImageGallery/actions/runs/53253096492)：`Build and Test` success（`Lint changed Swift files`、`Build`、`Unit Tests (full ImageGalleryTests target)`、`Coverage report` 均 success）与 `Static Analysis` success；产物 `xcresult-53253096492`、`coverage-53253096492`、`static-analysis-53253096492` |
+| 2027-01-02 | `035c280a` | CI `Static Analysis` + `Build and Test` | 同上 | **通过** | [run 53254592549](https://github.com/Serendipity-026/ImageGallery/actions/runs/53254592549)：全部 job success；该 run 的增量格式门禁因浅克隆 `no merge base` 静默空跑（`No Swift files to lint.`），真实执行路径由 `cbce797f` 修复 |
+| 2027-01-02 | `035c280a` | CI 手动 `workflow_dispatch`（`ui_tests=true`）完整 `ImageGalleryUITests` | `macos-26-intel` / Xcode 26.6 | 失败（`UI Test (manual)` 120 分钟超时；同 run 的 `Build and Test` 被门禁缺陷阻塞、`Static Analysis` 被 3 分钟超时取消） | [run 53256993902](https://github.com/Serendipity-026/ImageGallery/actions/runs/53256993902)：`UI Test (manual)` 运行 2h00m 后于 07:57:15Z 被 `timeout-minutes: 120` 取消，停在 `FilterPanelUITest.test_mediaKindsFitOneRowAndSupportMultipleChoices`；已完成的 52 个用例中 5 通过、47 失败，失败均为 `Failed to get matching snapshots: Timed out while evaluating UI query` 或 `Timed out while evaluating UI query`；`uitest-xcresult-53256993902`（59,461,404 bytes）已上传。同 run 暴露的两个 CI 缺陷由 `cbce797f` 修复（见下节） |
+| 2027-01-02 | `cbce797f` | CI `Static Analysis` + `Build and Test`（浅克隆安全的增量格式门禁、`Static Analysis` 超时 3→10 分钟） | 同上 | **通过** | [run 53257846709](https://github.com/Serendipity-026/ImageGallery/actions/runs/53257846709)：`Build and Test`、`Static Analysis`、`Bug Pattern Scan`、`Browser Extension Tests` 均 success（`UI Test (manual)` 按预期 skipped）；`scripts/lint-swift-format.sh` 在 depth=1 浅克隆下验证 `--changed-since` 可发现变更文件、`--head-commit` 无父提交时安全跳过 |
 
 ## 本机环境限制记录
 
-2027-01-02 在本机尝试 `scripts/run-ui-smoke.sh`：默认构建在当前 Xcode 27.3 环境因 Swift 宏插件沙盒返回 malformed response 而失败；追加 `OTHER_SWIFT_FLAGS='-disable-sandbox'` 后 `build-for-testing` 成功，但 `test-without-building` 的 UI runner 在建立连接前 `signal abrt`（exit 65）。这是本机测试会话限制（与项目既有记录一致），UI 冒烟仍需在可交互图形会话或 `workflow_dispatch` 的托管 runner 上执行。
+2027-01-02 在本机尝试 `scripts/run-ui-smoke.sh`：默认构建在当前 Xcode 27.3 环境因 Swift 宏插件沙盒返回 malformed response 而失败；追加 `OTHER_SWIFT_FLAGS='-disable-sandbox'` 后 `build-for-testing` 成功，但 `test-without-building` 的 UI runner 在建立连接前 `signal abrt`（exit 65）。这是本机测试会话限制（与项目既有记录一致），UI 冒烟仍需在可交互图形会话执行。
+
+## 托管 runner 执行完整 UI 套件的结论
+
+2027-01-02 通过 `workflow_dispatch`（`ui_tests=true`）在 `macos-26-intel` / Xcode 26.6 上执行 `UI Test (manual)`（run 53256993902，提交 `035c280a`）。job 运行满 `timeout-minutes: 120` 后被取消，套件尚未跑完（停在 `FilterPanelUITest.test_mediaKindsFitOneRowAndSupportMultipleChoices`，该用例 07:54:58Z 开始）；此前已完成的 52 个用例中 5 个通过、47 个失败，47 个失败的日志报错全部是 `Failed to get matching snapshots: Timed out while evaluating UI query` 或 `Timed out while evaluating UI query`，单个用例耗时约 120 s。取消后 `Upload UI test result bundle`（`if: always()`）仍成功上传了 `uitest-xcresult-53256993902`（59,461,404 bytes）。结论与 2026-12-01 的记录（run 46475629613：17 通过 / 27 失败、命中 60 分钟上限）一致：托管 runner 没有可交互桌面会话，完整 UI 套件既跑不完、失败也不反映产品缺陷，**不能作为 UI 门禁**；`ui_tests=true` 仅保留为诊断入口，UI 冒烟与完整套件仍需在可交互图形会话的机器上执行。
+
+该 run 同时暴露并修复了两个 CI 缺陷（提交 `cbce797f`）：(1) `actions/checkout` 默认 depth=1，`git diff "$REF...HEAD"` 因 `no merge base` 失败却被进程替换吞掉，push 路径的增量格式门禁实际从未检查任何文件；手动 dispatch 时退回 `--head-commit` 又把浅克隆的 HEAD 当根提交，对整棵历史格式欠账的树执行 lint 导致失败。改为两树直接对比（`git diff "$REF" HEAD`）、diff 失败显式退出、`--head-commit` 无父提交时跳过，并在 `workflow_dispatch` 明确跳过增量门禁（dispatch 只复跑已有提交，格式已在 push/PR 验证）；(2) `Static Analysis` 的 `timeout-minutes: 3` 过紧（历史耗时 112–122 s，该 run 在门禁刚打印 `PASS` 后被取消），已放宽到 10 分钟。
 
 ## 本机与 CI 工具链差异
 

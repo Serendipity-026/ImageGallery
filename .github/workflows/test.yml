@@ -259,6 +259,11 @@ jobs:
     # 60-minute job limit. Hosted runners have no interactive desktop session,
     # so XCUITest stays a local gate and can be requested on demand by
     # running this workflow with `ui_tests` enabled.
+    # 2027-01-02: raised to 120 minutes and reran (run 53256993902, commit
+    # 035c280a): the job was still cancelled mid-suite after 2h00m; of the 52
+    # completed cases 5 passed and 47 failed, every failure a snapshot/UI
+    # query timeout. `ui_tests` remains a diagnostic entry only; see
+    # docs/quality/runtime-verification-log.md.
     if: github.event_name == 'workflow_dispatch' && inputs.ui_tests == true
     runs-on: macos-26-intel
     timeout-minutes: 120
