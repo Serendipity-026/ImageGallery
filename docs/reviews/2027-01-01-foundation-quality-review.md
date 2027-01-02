@@ -272,7 +272,7 @@ scope: 结构性债、运行时验证与工程基础能力复核
 
 | 条目 | 状态 | 结果与依据 |
 |---|---|---|
-| R-01 运行时验证闭环 | 基本关闭 | `master` 已推送并 CI 全绿（run 53278103711 等）；双语言 `ImageGalleryTests` 每次 push 执行，`docs/quality/runtime-verification-log.md` 记录全部 run；托管 runner 的完整 UI 套件实跑后确认不可作门禁（run 53256993902）；2027-01-02 在 Terminal.app 交互式图形会话执行 `scripts/run-ui-smoke.sh`，8 个冒烟用例通过（English 配置；首个配置 runner 启动超时，待重跑补齐），并修复脚本在 bash 3.2 下的变量解析缺陷 |
+| R-01 运行时验证闭环 | 基本关闭 | `master` 已推送并 CI 全绿（run 53278103711 等）；双语言 `ImageGalleryTests` 每次 push 执行，`docs/quality/runtime-verification-log.md` 记录全部 run；托管 runner 的完整 UI 套件实跑后确认不可作门禁（run 53256993902）；2027-01-02 在 Terminal.app 交互式图形会话执行 `scripts/run-ui-smoke.sh`：首轮 8 个用例通过但暴露脚本在 bash 3.2 下的变量解析缺陷（已修复并加契约测试），修复后重跑对 `c608d1e2` 在 `Simplified Chinese` / `English` 两配置各 8 用例全部通过（16 test runs 0 failed） |
 | R-02 超大类型 | 关闭 | 类型预算 `size-budgets.json` 三项全空；6 个千行级类型与 GridViewModel 再拆协作对象后均降至预算内 |
 | R-03 高复杂度函数 | 关闭 | `DocumentThumbnailGenerator.image`、`VideoThumbnailGenerator.image`、`startFlightTask`、`handlePhotoKeyboardEvent` 拆分；`scripts/check-complexity.py` + `complexity-budgets.json` 86→84 只减不增 |
 | R-04 模块边界 / SPM | 未开始 | 仍为单 app 模块 + 脚本分层门禁；可行性评估待做 |

@@ -29,6 +29,7 @@ scope: ImageGalleryTests / ImageGalleryUITests
 | 2027-01-02 | `1f939269` | CI `Static Analysis` + `Build and Test`（DiskBrowser 清理运行时记录） | 同上 | **通过** | [run 53275620923](https://github.com/Serendipity-026/ImageGallery/actions/runs/53275620923)：全部 job success |
 | 2027-01-02 | `32d07a85` | CI `Static Analysis` + `Build and Test`（旧仓库地址迁移；`SettingsLinks` 与 `Wave1A11yCrashTests` 断言同步） | 同上 | **通过** | [run 53278103711](https://github.com/Serendipity-026/ImageGallery/actions/runs/53278103711)：全部 job success；该 run 的覆盖率基线为 `ImageGallery.app` 40.59%（27,416 / 67,538），作为 `scripts/coverage-baseline.json` 的门禁基准 |
 | 2027-01-02 | `818fbf58` | 本机可交互图形会话 UI 冒烟（`scripts/run-ui-smoke.sh`，8 个主链路用例） | MacBook Air（arm64）/ macOS 27.3.1 (26C91) / Xcode 27.3 (27C47)，Terminal.app | 用例 8/8 通过（136.6 s）；`xcodebuild` 整体非零（首配置 runner 启动超时，重试后跑完） | 见下节「本机可交互图形会话 UI 冒烟」；结果包 `Smoke.xcresult` 记录 9 个 test run：English 配置 8 passed / 0 failed，Simplified Chinese 配置 1 failed（runner 初始化失败，非用例断言） |
+| 2027-01-02 | `c608d1e2` | 本机可交互图形会话 UI 冒烟重跑（修复脚本后；8 个用例 × `Simplified Chinese` / `English` 两配置） | 同上（Terminal.app） | **通过** | `Smoke.xcresult` 结果 `Passed`：16 个 test run（Simplified Chinese 8 passed、English 8 passed，0 failed / 0 skipped）；测试会话 18:44:33–18:49:13（280 s，两配置各 139.6 s / 138.6 s），日志含 `** TEST EXECUTE SUCCEEDED **`；命令输出 `PASS: UI smoke 通过` |
 
 ## 本机环境限制记录
 
@@ -43,7 +44,8 @@ scope: ImageGalleryTests / ImageGalleryUITests
 - 构建：`build-for-testing` 成功（18:16 起，DerivedData 位于工作目录；无需 `-disable-sandbox`）。
 - 用例：8 个冒烟用例全部通过，`Executed 8 tests, with 0 failures (0 unexpected) in 136.623 seconds`（18:19:04–18:21:21）。`Smoke.xcresult` 记录 9 个 test run：`English` 配置 8 passed / 0 failed，`Simplified Chinese` 配置 1 failed，失败项为 `ImageGalleryUITests-Runner (84026)` 的启动错误 `The test runner failed to initialize for UI testing. (Underlying Error: Timed out while enabling automation mode.)`——第一个 runner 在 18:17:26 启动后等待自动化模式 60 s 超时，`xcodebuild` 自动拉起第二个 runner（84297）并从 `English` 配置继续跑完 8 个用例；简化中文配置未实际执行用例。
 - 脚本缺陷：`xcodebuild` 因 runner 初始化失败以非零退出，脚本进入 FAIL 分支打印 `exit $status，日志: ...` 时，macOS 自带的 bash 3.2 在 UTF-8 locale 下把紧跟变量的全角标点并入变量名（报 `status?: unbound variable`，实际变量名含 `，` 的字节），`set -u` 直接中止（exit 127），PASS 分支的 `$RESULT_BUNDLE）` 同样有该问题。已改为 `${...}` 花括号形式并新增 `scripts/tests/test_shell_script_contracts.py` 防止回归；修复后需重跑确认两个测试配置都实际执行。
-- 结论：在交互式图形会话中 XCUITest 可正常执行，UI 冒烟具备可执行路径；首个配置的 `automation mode` 超时属首次启动的自动化授权/初始化等待，重试同一命令即可（重跑会复用工作目录内的 DerivedData）。在修复脚本后重跑并两配置均通过前，本行只证明 8 个用例在 English 配置下通过。
+- 重跑（2027-01-02 18:44–18:49，提交 `c608d1e2`，工作目录 `/tmp/ig-ui-smoke-20270102-rerun`，脚本已修复）：`build-for-testing` 成功，`xcodebuild` 依次执行 `Simplified Chinese` 与 `English` 两个测试计划配置，各 8 个用例全部通过（139.6 s / 138.6 s，合计 16 个 test run，0 failed / 0 skipped），`Smoke.xcresult` 结果 `Passed`，日志含 `** TEST EXECUTE SUCCEEDED **`，脚本输出 `PASS: UI smoke 通过`；首次运行出现的 `automation mode` 启动超时未再复现。
+- 结论：在交互式图形会话中 XCUITest 可正常执行（agent shell 中的 `signal abrt` 属于该执行环境的会话限制）；修复脚本后两配置均实际执行并通过，UI 冒烟主链路 8 个用例在 `c608d1e2` 上完整通过。结果包与 DerivedData 位于 `/tmp`（约 0.78 GB），记录归档后已清理，未入库。
 
 ## 托管 runner 执行完整 UI 套件的结论
 
