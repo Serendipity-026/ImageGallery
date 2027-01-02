@@ -15,9 +15,9 @@ final class TypographyBaselineUITest: BaseUITestCase, @unchecked Sendable {
         let panel = app.descendants(matching: .any)["libraryFilterInspector"]
         XCTAssertTrue(panel.waitForExistence(timeout: 5))
         captureDesignWindow("filter-zh-Hans")
-        assertRow(panel.staticTexts["标签"], panel.staticTexts["还没有标签"])
-        assertRow(panel.staticTexts["色标"], panel.buttons["filterColor-none"])
-        assertRow(panel.staticTexts["最低评分"], panel.buttons["filterRating-1"])
+        assertRow(panel.staticTexts[TestCopy.string("inspectorLabelTags")], panel.staticTexts[TestCopy.string("emptyNoTags")])
+        assertRow(panel.staticTexts[TestCopy.string("colorLabel")], panel.buttons["filterColor-none"])
+        assertRow(panel.staticTexts[TestCopy.string("filterMinimumRating")], panel.buttons["filterRating-1"])
         app.typeKey(.escape, modifierFlags: [])
         XCTAssertTrue(panel.waitForNonExistence(timeout: 5))
 
@@ -38,9 +38,9 @@ final class TypographyBaselineUITest: BaseUITestCase, @unchecked Sendable {
         let detail = app.descendants(matching: .any)["photoInfoInspector"]
         XCTAssertTrue(detail.waitForExistence(timeout: 5))
         captureDesignWindow("detail-zh-Hans")
-        assertRow(detail.staticTexts["评分"], detail.buttons["photoInfoRating-1"])
-        assertRow(detail.staticTexts["色标"], detail.buttons["photoInfoColor-none"])
-        assertRow(detail.staticTexts["标签"], detail.staticTexts["还没有标签"])
+        assertRow(detail.staticTexts[TestCopy.string("inspectorLabelRating")], detail.buttons["photoInfoRating-1"])
+        assertRow(detail.staticTexts[TestCopy.string("colorLabel")], detail.buttons["photoInfoColor-none"])
+        assertRow(detail.staticTexts[TestCopy.string("inspectorLabelTags")], detail.staticTexts[TestCopy.string("emptyNoTags")])
 
         app.typeKey(",", modifierFlags: .command)
         let settings = app.windows.matching(NSPredicate(format: "identifier != %@", "ImageGallery.MainWindow")).firstMatch
@@ -49,15 +49,15 @@ final class TypographyBaselineUITest: BaseUITestCase, @unchecked Sendable {
         item.name = "settings-zh-Hans"
         item.lifetime = .keepAlways
         add(item)
-        let language = settings.staticTexts["语言 / Language"]
-        let explanation = settings.staticTexts["下次启动时，所有窗口和菜单将使用所选语言。"]
+        let language = settings.staticTexts[TestCopy.string("settingsLanguageTitle")]
+        let explanation = settings.staticTexts[TestCopy.string("settingsLanguageSubtitle")]
         XCTAssertTrue(explanation.exists)
         XCTAssertLessThan(language.frame.maxY, explanation.frame.minY)
-        XCTAssertLessThan(explanation.frame.maxY, settings.staticTexts["外观"].frame.minY)
+        XCTAssertLessThan(explanation.frame.maxY, settings.staticTexts[TestCopy.string("settingsAppearanceLabel")].frame.minY)
         XCTAssertLessThanOrEqual(explanation.frame.height, language.frame.height + 1)
         assertRow(language, settings.descendants(matching: .any)["settingsLanguagePicker"])
-        assertRow(settings.staticTexts["外观"], settings.descendants(matching: .any)["settingsAppearancePicker"])
-        assertRow(settings.staticTexts["所有偏好设置"], settings.buttons["settingsResetAllButton"])
+        assertRow(settings.staticTexts[TestCopy.string("settingsAppearanceLabel")], settings.descendants(matching: .any)["settingsAppearancePicker"])
+        assertRow(settings.staticTexts[TestCopy.string("settingsResetAllLabel")], settings.buttons["settingsResetAllButton"])
     }
 
     @MainActor

@@ -17,7 +17,7 @@ class VerticalRhythmCase: BaseUITestCase, @unchecked Sendable {
         XCTAssertTrue(info.waitForExistence(timeout: 5))
         info.click()
         let panel = app.descendants(matching: .any)["photoInfoInspector"]
-        XCTAssertTrue(panel.staticTexts["基础信息"].waitForExistence(timeout: 5))
+        XCTAssertTrue(panel.staticTexts[TestCopy.string("inspectorSectionBasic")].waitForExistence(timeout: 5))
         captureDesignWindow("rhythm-detail-" + type(of: self).appearance)
         let detail = panel.staticTexts
         let filename = panel.buttons["photoInfoRename"]
@@ -29,12 +29,12 @@ class VerticalRhythmCase: BaseUITestCase, @unchecked Sendable {
         // Accessibility exposes the text inside the 28 pt field. Measure
         // from its center so font metrics do not change the inferred gap.
         let fieldCenter = note.frame.midY
-        XCTAssertEqual(fieldCenter, detail["备注"].frame.midY, accuracy: 1)
-        XCTAssertEqual(detail["备注"].frame.minX, detail["标签"].frame.minX, accuracy: 1)
-        XCTAssertEqual(fieldCenter - detail["项目"].frame.midY, 12 + 8 + 14, accuracy: 1)
-        XCTAssertEqual(detail["基础信息"].frame.minY - fieldCenter, 14 + 24, accuracy: 1)
-        XCTAssertEqual(detail["标签"].frame.midY - detail["色标"].frame.midY, 32, accuracy: 1)
-        print("DS-03.2", detail["整理"].frame, detail["基础信息"].frame, detail["文件位置"].frame)
+        XCTAssertEqual(fieldCenter, detail[TestCopy.string("inspectorLabelNote")].frame.midY, accuracy: 1)
+        XCTAssertEqual(detail[TestCopy.string("inspectorLabelNote")].frame.minX, detail[TestCopy.string("inspectorLabelTags")].frame.minX, accuracy: 1)
+        XCTAssertEqual(fieldCenter - detail[TestCopy.string("sidebarSectionAlbums")].frame.midY, 12 + 8 + 14, accuracy: 1)
+        XCTAssertEqual(detail[TestCopy.string("inspectorSectionBasic")].frame.minY - fieldCenter, 14 + 24, accuracy: 1)
+        XCTAssertEqual(detail[TestCopy.string("inspectorLabelTags")].frame.midY - detail[TestCopy.string("colorLabel")].frame.midY, 32, accuracy: 1)
+        print("DS-03.2", detail[TestCopy.string("inspectorSectionAlbum")].frame, detail[TestCopy.string("inspectorSectionBasic")].frame, detail[TestCopy.string("inspectorSectionLocation")].frame)
 
         app.typeKey(",", modifierFlags: .command)
         let settings = app.windows.matching(NSPredicate(format: "identifier != %@", "ImageGallery.MainWindow")).firstMatch
@@ -44,16 +44,16 @@ class VerticalRhythmCase: BaseUITestCase, @unchecked Sendable {
         item.lifetime = .keepAlways
         add(item)
         let labels = settings.staticTexts
-        assertGap(labels["settingsPaneTitle"], labels["日常偏好"], 16)
+        assertGap(labels["settingsPaneTitle"], labels[TestCopy.string("settingsGroupInterface")], 16)
         // A 16 pt text line is centered in the 28 pt control row.
-        assertGap(labels["日常偏好"], labels["语言 / Language"], 8 + 6)
-        assertGap(labels["下次启动时，所有窗口和菜单将使用所选语言。"], labels["外观"], 12 + 6)
-        assertGap(labels["“跟随系统”会随 macOS 自动切换。"], labels["默认行为"], 20)
-        let hints = labels.matching(NSPredicate(format: "value == %@", "更改立即应用于图库。"))
+        assertGap(labels[TestCopy.string("settingsGroupInterface")], labels[TestCopy.string("settingsLanguageTitle")], 8 + 6)
+        assertGap(labels[TestCopy.string("settingsLanguageSubtitle")], labels[TestCopy.string("settingsAppearanceLabel")], 12 + 6)
+        assertGap(labels[TestCopy.string("settingsAppearanceSubtitle")], labels[TestCopy.string("settingsGroupDefaultBehavior")], 20)
+        let hints = labels.matching(NSPredicate(format: "value == %@", TestCopy.string("settingsDefaultBehaviorSubtitle")))
         XCTAssertEqual(hints.count, 1)
-        assertGap(hints.firstMatch, labels["高级"], 20)
-        assertGap(labels["在「图库」显示诊断工具，在「查看」显示缓存质量。"], labels["恢复设置"], 32)
-        assertGap(labels["恢复设置"], labels["所有偏好设置"], 8 + 6)
+        assertGap(hints.firstMatch, labels[TestCopy.string("settingsAdvancedTitle")], 20)
+        assertGap(labels[TestCopy.string("settingsShowAdvancedSettingsSubtitle")], labels[TestCopy.string("settingsCategoryRecovery")], 32)
+        assertGap(labels[TestCopy.string("settingsCategoryRecovery")], labels[TestCopy.string("settingsResetAllLabel")], 8 + 6)
     }
 
     @MainActor

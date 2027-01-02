@@ -58,7 +58,7 @@ struct PhotoInfoInspectorPresentationTests {
         #expect(MediaFileTypePresentation.name(for: URL(fileURLWithPath: "/tmp/report.pdf")) == "PDF")
         #expect(MediaFileTypePresentation.name(for: URL(fileURLWithPath: "/tmp/video.mp4")) == "MP4")
         #expect(MediaFileTypePresentation.name(for: URL(fileURLWithPath: "/tmp/page.webloc")) == LibraryMediaKind.webLink.sidebarTitle)
-        #expect(MediaFileTypePresentation.name(for: URL(fileURLWithPath: "/tmp/no-extension")) == String(localized: "tableFileTypeUnknown", defaultValue: "未知文件类型"))
+        #expect(MediaFileTypePresentation.name(for: URL(fileURLWithPath: "/tmp/no-extension")) == TestCopy.string("tableFileTypeUnknown"))
     }
     @Test func imageMeasurementsAreHiddenForNonVisualDocuments() {
         #expect(PhotoInfoInspectorPresentation.showsImageMeasurements(for: URL(fileURLWithPath: "/tmp/image.png")))

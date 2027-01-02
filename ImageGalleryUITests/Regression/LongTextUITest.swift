@@ -24,7 +24,7 @@ final class LongTextUITest: BaseUITestCase, @unchecked Sendable {
         XCTAssertTrue(original.hasSuffix("import-fixture.png"))
         XCTAssertGreaterThan(original.count, 70)
         XCTAssertFalse(path.exists)
-        XCTAssertEqual(toggle.label, "展开")
+        XCTAssertEqual(toggle.label, TestCopy.string("sidebarExpand"))
         let controlY = toggle.frame.midY
         XCTAssertLessThan(app.windows["ImageGallery.MainWindow"].frame.width, 850)
         XCTAssertTrue(panel.buttons["photoInfoPathCopy"].isHittable)
@@ -33,7 +33,7 @@ final class LongTextUITest: BaseUITestCase, @unchecked Sendable {
         XCTAssertTrue(path.waitForExistence(timeout: 3))
         let full = path.value as? String ?? path.label
         XCTAssertTrue(full.hasSuffix(original))
-        XCTAssertEqual(toggle.label, "收起")
+        XCTAssertEqual(toggle.label, TestCopy.string("filterShowLess"))
         XCTAssertLessThanOrEqual(path.frame.maxX, panel.frame.maxX)
         XCTAssertTrue(toggle.isHittable)
         XCTAssertEqual(toggle.frame.midY, controlY, accuracy: 1)
@@ -49,11 +49,11 @@ final class LongTextUITest: BaseUITestCase, @unchecked Sendable {
         XCTAssertTrue(app.buttons["viewerToolbarInspector"].waitForExistence(timeout: 8))
         app.typeKey(",", modifierFlags: .command)
         let settings = app.windows.matching(NSPredicate(format: "identifier != %@", "ImageGallery.MainWindow")).firstMatch
-        let library = settings.buttons["图库"]
+        let library = settings.buttons[TestCopy.string("settingsCategoryLibrary")]
         XCTAssertTrue(library.waitForExistence(timeout: 5))
         library.click()
         XCTAssertTrue(settings.buttons["settingsDataPathCopy"].waitForExistence(timeout: 5))
-        XCTAssertTrue(settings.staticTexts["未设置"].exists)
+        XCTAssertTrue(settings.staticTexts[TestCopy.string("settingsImportLocationEmpty")].exists)
         XCTAssertFalse(settings.buttons["settingsImportPathCopy"].exists)
         let item = XCTAttachment(screenshot: settings.screenshot())
         item.name = "settings-path"

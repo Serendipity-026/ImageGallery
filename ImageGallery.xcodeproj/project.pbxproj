@@ -119,6 +119,11 @@
 			path = Shared;
 			sourceTree = "<group>";
 		};
+		7E57A0000000000000000001 /* TestSupport */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = TestSupport;
+			sourceTree = "<group>";
+		};
 		B4E7C0DE00000000000000B8 /* NativeHost */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
 			path = NativeHost;
@@ -175,6 +180,7 @@
 				E86FF1042FD4039900FCCE60 /* ImageGallerySafariExtension */,
 				B4E7C0DE00000000000000B8 /* NativeHost */,
 				F1A2B3C4D5E6F708192A3B4C /* Shared */,
+				7E57A0000000000000000001 /* TestSupport */,
 				B4E7C0DE00000000000000A1 /* Chrome */,
 				2005DDB02FD19A4A00557F69 /* Products */,
 			);
@@ -237,6 +243,7 @@
 			);
 			fileSystemSynchronizedGroups = (
 				20FC9EF92FD4039900FCCE60 /* ImageGalleryTests */,
+				7E57A0000000000000000001 /* TestSupport */,
 			);
 			name = ImageGalleryTests;
 			packageProductDependencies = (
@@ -260,6 +267,7 @@
 			);
 			fileSystemSynchronizedGroups = (
 				AB12CD34EF56AB12CD34EF08 /* ImageGalleryUITests */,
+				7E57A0000000000000000001 /* TestSupport */,
 			);
 			name = ImageGalleryUITests;
 			packageProductDependencies = (

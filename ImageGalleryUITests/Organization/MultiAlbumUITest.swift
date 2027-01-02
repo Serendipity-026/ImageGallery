@@ -37,7 +37,7 @@ final class MultiAlbumUITest: BaseUITestCase, @unchecked Sendable {
         try createAlbum(named: child)
         try createAlbum(named: parent)
         let sidebar = app.scrollViews.containing(.button, identifier: "sidebar-allAlbums").firstMatch
-        let menu = app.windows["ImageGallery.MainWindow"].menuItems["移动项目至"]
+        let menu = app.windows["ImageGallery.MainWindow"].menuItems[TestCopy.string("albumMoveToParent")]
         func openMenu(_ name: String) {
             let row = sidebar.descendants(matching: .any)
                 .matching(NSPredicate(format: "label CONTAINS %@", name)).firstMatch
@@ -46,7 +46,7 @@ final class MultiAlbumUITest: BaseUITestCase, @unchecked Sendable {
             row.rightClick()
             XCTAssertTrue(menu.waitForExistence(timeout: 3))
             menu.hover()
-            XCTAssertTrue(menu.menuItems["顶层"].waitForExistence(timeout: 3))
+            XCTAssertTrue(menu.menuItems[TestCopy.string("albumFolderTopLevel")].waitForExistence(timeout: 3))
         }
         openMenu(child)
         XCTAssertFalse(menu.menuItems[child].exists)
@@ -61,11 +61,11 @@ final class MultiAlbumUITest: BaseUITestCase, @unchecked Sendable {
 
     @MainActor
     private func createAlbum(named name: String) throws {
-        app.menuBars.menuBarItems["文件"].click()
-        let newAlbum = app.menuItems["新建项目…"]
+        app.menuBars.menuBarItems[TestSystemCopy.fileMenu.text].click()
+        let newAlbum = app.menuItems[TestCopy.string("menuNewAlbum") + "…"]
         XCTAssertTrue(newAlbum.waitForExistence(timeout: 3))
         newAlbum.click()
-        let field = app.textFields["项目名称"]
+        let field = app.textFields[TestCopy.string("folderNamePlaceholder")]
         XCTAssertTrue(field.waitForExistence(timeout: 3))
         field.typeText(name)
         field.typeKey(.return, modifierFlags: [])
@@ -79,7 +79,7 @@ final class MultiAlbumUITest: BaseUITestCase, @unchecked Sendable {
         // Context menus belong to the window-level accessibility tree after
         // AppKit presents them. Scope to the window to avoid the menu-bar
         // command with the same title.
-        let addToAlbum = app.windows["ImageGallery.MainWindow"].menuItems["加入项目"]
+        let addToAlbum = app.windows["ImageGallery.MainWindow"].menuItems[TestCopy.string("addToAlbum")]
         XCTAssertTrue(addToAlbum.waitForExistence(timeout: 3))
         addToAlbum.hover()
         let album = addToAlbum.menuItems[albumName]

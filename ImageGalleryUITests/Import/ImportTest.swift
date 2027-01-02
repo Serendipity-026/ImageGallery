@@ -14,6 +14,17 @@ final class ImportTest: BaseUITestCase, @unchecked Sendable {
     @MainActor
     override class var requiresUITestImportFixture: Bool { true }
 
+    /// Mirrors `NativePhotoCellAccessibilityMetadata` for an unrated photo
+    /// with no color label.
+    @MainActor
+    private func photoCellAccessibilityValue(selected: Bool) -> String {
+        let state = selected
+            ? TestCopy.string("accessibilitySelected")
+            : TestCopy.string("accessibilityUnselected")
+        return [state, TestCopy.string("detailNoRating"), TestCopy.string("colorLabelNone")]
+            .joined(separator: "，")
+    }
+
     @MainActor
     func test_selectionToolbarMenuFollowsSelectionAvailability() {
         let cell = firstPhotoCell()
@@ -40,12 +51,12 @@ final class ImportTest: BaseUITestCase, @unchecked Sendable {
                        "Grid should have exactly 1 cell after import")
         XCTAssertEqual(cell.label, "import-fixture.png",
                        "The single photo AX group should keep its filename label")
-        XCTAssertEqual(cell.value as? String, "未选中，未评分，无色标",
+        XCTAssertEqual(cell.value as? String, photoCellAccessibilityValue(selected: false),
                        "The photo AX group should expose selection and rating state")
         cell.click()
         XCTAssertTrue(cell.isSelected,
                       "Selecting a photo should update the native AX selected attribute")
-        XCTAssertEqual(cell.value as? String, "已选中，未评分，无色标",
+        XCTAssertEqual(cell.value as? String, photoCellAccessibilityValue(selected: true),
                        "The AX value should refresh when selection changes")
     }
 
@@ -54,14 +65,14 @@ final class ImportTest: BaseUITestCase, @unchecked Sendable {
         XCTAssertTrue(firstPhotoCell().waitForExistence(timeout: 10))
         let viewMode = app.descendants(matching: .any)["libraryToolbarViewMode"]
         viewMode.click()
-        app.menuItems["列表"].click()
-        let row = app.outlines["素材列表"].descendants(matching: .outlineRow).firstMatch
+        app.menuItems[TestCopy.string("layoutModeList")].click()
+        let row = app.outlines[TestCopy.string("a11yPhotoList")].descendants(matching: .outlineRow).firstMatch
         XCTAssertTrue(row.waitForExistence(timeout: 5))
         captureDesignWindow("type-list")
         // The filename occupies the left edge; this point is empty space in
         // the same wide photo column, rather than another metadata column.
         row.coordinate(withNormalizedOffset: CGVector(dx: 0.20, dy: 0.5)).rightClick()
-        XCTAssertTrue(app.menuItems["色标"].waitForExistence(timeout: 3))
+        XCTAssertTrue(app.menuItems[TestCopy.string("colorLabel")].waitForExistence(timeout: 3))
         app.typeKey(.escape, modifierFlags: [])
     }
 
@@ -71,14 +82,14 @@ final class ImportTest: BaseUITestCase, @unchecked Sendable {
         let button = app.buttons["importMessagesButton"]
         XCTAssertTrue(button.waitForExistence(timeout: 5))
         button.click()
-        let heading = app.staticTexts["消息"]
+        let heading = app.staticTexts[TestCopy.string("messageCenterTitle")]
         XCTAssertTrue(heading.waitForExistence(timeout: 5))
         assertMessagesAnchored(to: button)
         let panel = app.descendants(matching: .any)["messageCenterSurface"]
-        XCTAssertFalse(panel.staticTexts["当前状态"].exists)
+        XCTAssertFalse(panel.staticTexts[TestCopy.string("messageCurrentStatus")].exists)
         let toggle = panel.disclosureTriangles["importResultDetails"]
         XCTAssertTrue(toggle.waitForExistence(timeout: 3))
-        XCTAssertTrue((toggle.label + (toggle.value as? String ?? "")).contains("已导入 1 项"))
+        XCTAssertTrue((toggle.label + (toggle.value as? String ?? "")).contains(TestCopy.format("messageImportedMaterials", 1)))
         XCTAssertFalse(panel.buttons["importMessageRemove"].exists)
         toggle.click()
         XCTAssertTrue(panel.staticTexts["import-fixture.png"].waitForExistence(timeout: 3))
@@ -87,10 +98,10 @@ final class ImportTest: BaseUITestCase, @unchecked Sendable {
         shot.lifetime = .keepAlways
         add(shot)
         toggle.click()
-        app.buttons["清除历史"].click()
-        XCTAssertTrue(app.staticTexts["暂无历史消息"].waitForExistence(timeout: 3))
-        XCTAssertFalse(panel.buttons["清除历史"].exists)
-        XCTAssertFalse(panel.staticTexts["导入历史"].exists)
+        app.buttons[TestCopy.string("messageClearHistory")].click()
+        XCTAssertTrue(app.staticTexts[TestCopy.string("messageHistoryEmpty")].waitForExistence(timeout: 3))
+        XCTAssertFalse(panel.buttons[TestCopy.string("messageClearHistory")].exists)
+        XCTAssertFalse(panel.staticTexts[TestCopy.string("messageImportHistory")].exists)
         let empty = XCTAttachment(screenshot: panel.screenshot())
         empty.name = "design-panel-empty"
         empty.lifetime = .keepAlways
@@ -117,7 +128,7 @@ final class ImportTest: BaseUITestCase, @unchecked Sendable {
         // descendant of the originating collection cell. Scope to the window
         // so menu-bar commands with identical titles cannot become ambiguous.
         let contextMenuItems = app.windows["ImageGallery.MainWindow"].menuItems
-        if !contextMenuItems["打开"].waitForExistence(timeout: 2) {
+        if !contextMenuItems[TestCopy.string("contextMenuOpen")].waitForExistence(timeout: 2) {
             // A macOS context-menu event can occasionally be dropped while the
             // app is still settling after fixture import. Retry the user action
             // once before checking the active application's popup menu again.
@@ -125,7 +136,7 @@ final class ImportTest: BaseUITestCase, @unchecked Sendable {
             cell.click()
             cell.rightClick()
         }
-        let expectedTitles = ["打开", "评分", "旋转", "分享", "加入项目", "显示详情", "在 Finder 中显示", "删除"]
+        let expectedTitles = [TestCopy.string("contextMenuOpen"), TestCopy.string("inspectorLabelRating"), TestCopy.string("contextMenuRotateSubmenu"), TestCopy.string("a11yToolbarShare"), TestCopy.string("addToAlbum"), TestCopy.string("contextMenuShowInfo"), TestCopy.string("revealInFinder"), TestCopy.string("a11yToolbarDelete")]
         for title in expectedTitles {
             XCTAssertTrue(
                 contextMenuItems[title].waitForExistence(timeout: 2),
@@ -144,7 +155,7 @@ final class ImportTest: BaseUITestCase, @unchecked Sendable {
         XCTAssertTrue(cell.waitForExistence(timeout: 10), "Cell should appear after fixture import")
 
         cell.rightClick()
-        let adjustDate = app.windows["ImageGallery.MainWindow"].menuItems["调整日期与时间…"]
+        let adjustDate = app.windows["ImageGallery.MainWindow"].menuItems[TestCopy.string("adjustCaptureDate")]
         XCTAssertTrue(adjustDate.waitForExistence(timeout: 3))
         adjustDate.click()
 
@@ -171,7 +182,7 @@ final class ImportTest: BaseUITestCase, @unchecked Sendable {
         cell.click()
         app.typeKey(.delete, modifierFlags: [])
         let confirm = try XCTUnwrap(destructiveConfirmButton(
-            identifier: "confirmRecycleDelete", titles: ["移到最近删除"]
+            identifier: "confirmRecycleDelete", titles: [TestCopy.string("toolbarMoveToRecycleBin")]
         ))
         confirm.click()
         XCTAssertTrue(cell.waitForNonExistence(timeout: 4))
@@ -196,7 +207,7 @@ final class ImportTest: BaseUITestCase, @unchecked Sendable {
         let cell = firstPhotoCell()
         XCTAssertTrue(cell.waitForExistence(timeout: 10))
         cell.rightClick()
-        let rename = app.windows["ImageGallery.MainWindow"].menuItems["重命名"]
+        let rename = app.windows["ImageGallery.MainWindow"].menuItems[TestCopy.string("folderRename")]
         XCTAssertTrue(rename.waitForExistence(timeout: 3))
         rename.click()
         let field = app.sheets.textFields.firstMatch
@@ -227,7 +238,7 @@ final class FailedImportRecoveryUITest: BaseUITestCase, @unchecked Sendable {
         let summary = app.disclosureTriangles["importFailureDetails"]
         XCTAssertTrue(summary.waitForExistence(timeout: 5))
         let text = summary.label + (summary.value as? String ?? "")
-        XCTAssertTrue(text.contains("已导入 1 项") && text.contains("1 项失败"), text)
+        XCTAssertTrue(text.contains(TestCopy.format("messageImportedMaterials", 1)) && text.contains(TestCopy.format("messageFailedMaterials", 1)), text)
         let details = app.descendants(matching: .any)["messageCenterSurface"]
         let toggle = details.disclosureTriangles["importFailureDetails"]
         XCTAssertTrue(toggle.waitForExistence(timeout: 4), details.debugDescription)
@@ -241,7 +252,7 @@ final class FailedImportRecoveryUITest: BaseUITestCase, @unchecked Sendable {
         shot.lifetime = .keepAlways
         add(shot)
         select.click()
-        let cancel = app.buttons["取消"].firstMatch
+        let cancel = app.buttons[TestCopy.string("cancel")].firstMatch
         XCTAssertTrue(cancel.waitForExistence(timeout: 5))
         cancel.click()
         XCTAssertTrue(cancel.waitForNonExistence(timeout: 4))

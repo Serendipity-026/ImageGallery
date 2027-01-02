@@ -17,8 +17,8 @@ class ListSelectionAppearanceCase: BaseUITestCase, @unchecked Sendable {
         let originalSize = zoom.value as? String
         let mode = app.descendants(matching: .any)["libraryToolbarViewMode"]
         mode.click()
-        app.menuItems["列表"].click()
-        let table = app.outlines["素材列表"]
+        app.menuItems[TestCopy.string("layoutModeList")].click()
+        let table = app.outlines[TestCopy.string("a11yPhotoList")]
         let first = table.descendants(matching: .outlineRow).firstMatch
         XCTAssertTrue(first.waitForExistence(timeout: 8))
         XCTAssertTrue(zoom.waitForNonExistence(timeout: 4))
@@ -38,7 +38,7 @@ class ListSelectionAppearanceCase: BaseUITestCase, @unchecked Sendable {
         XCTAssertFalse(info.isSelected)
         info.click()
         let count = type(of: self).uiTestImportFixtureCount
-        XCTAssertTrue(app.staticTexts["已选 \(count) 项素材"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts[TestCopy.format("inspectorSelectedMaterials", count)].waitForExistence(timeout: 5))
         XCTAssertTrue(info.isSelected)
         captureDesignWindow(name + "-selection")
         let last = sizes.element(boundBy: count - 1)
@@ -97,7 +97,7 @@ class ListSelectionAppearanceCase: BaseUITestCase, @unchecked Sendable {
             XCTAssertEqual(selected.count, 3)
         }
         mode.click()
-        app.menuItems["网格"].click()
+        app.menuItems[TestCopy.string("layoutModeSquareFit")].click()
         XCTAssertTrue(zoom.waitForExistence(timeout: 4))
         XCTAssertEqual(zoom.value as? String, originalSize)
     }
@@ -113,8 +113,8 @@ final class ShortListSelectionUITest: ListSelectionAppearanceCase, @unchecked Se
     func testSelectionSurvivesInactiveWindow() {
         XCTAssertTrue(firstPhotoCell().waitForExistence(timeout: 12))
         app.descendants(matching: .any)["libraryToolbarViewMode"].click()
-        app.menuItems["列表"].click()
-        let table = app.outlines["素材列表"]
+        app.menuItems[TestCopy.string("layoutModeList")].click()
+        let table = app.outlines[TestCopy.string("a11yPhotoList")]
         let size = table.staticTexts["listFileSize"].firstMatch
         XCTAssertTrue(size.waitForExistence(timeout: 5))
         size.click()
@@ -173,13 +173,13 @@ final class NarrowListWorkspaceUITest: BaseUITestCase, @unchecked Sendable {
     func testListKeepsSearchAvailable() {
         XCTAssertTrue(firstPhotoCell().waitForExistence(timeout: 12))
         app.descendants(matching: .any)["libraryToolbarViewMode"].click()
-        app.menuItems["列表"].click()
-        let size = app.outlines["素材列表"].staticTexts["listFileSize"].firstMatch
+        app.menuItems[TestCopy.string("layoutModeList")].click()
+        let size = app.outlines[TestCopy.string("a11yPhotoList")].staticTexts["listFileSize"].firstMatch
         XCTAssertTrue(size.waitForExistence(timeout: 5))
         size.click()
         XCTAssertFalse(app.sliders["libraryThumbnailZoomSlider"].exists)
         captureDesignWindow("narrow-list")
-        let date = app.outlines["素材列表"].staticTexts["listFileDate"].firstMatch
+        let date = app.outlines[TestCopy.string("a11yPhotoList")].staticTexts["listFileDate"].firstMatch
         XCTAssertTrue(date.exists)
         XCTAssertLessThanOrEqual(date.frame.maxX, app.windows["ImageGallery.MainWindow"].frame.maxX)
         app.typeKey("f", modifierFlags: .command)

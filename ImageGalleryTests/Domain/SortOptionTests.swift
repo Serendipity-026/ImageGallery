@@ -35,18 +35,18 @@ struct SortOptionTests {
     // MARK: - 短标签按字段聚合
 
     @Test func captureTimeShortLabelIsSame() {
-        #expect(SortOption.importedAtDesc.shortLabel == "拍摄时间")
-        #expect(SortOption.importedAtAsc.shortLabel == "拍摄时间")
+        #expect(SortOption.importedAtDesc.shortLabel == TestCopy.string("sortCategoryImportTime"))
+        #expect(SortOption.importedAtAsc.shortLabel == TestCopy.string("sortCategoryImportTime"))
     }
 
     @Test func filenameShortLabelIsSame() {
-        #expect(SortOption.filenameAsc.shortLabel == "文件名")
-        #expect(SortOption.filenameDesc.shortLabel == "文件名")
+        #expect(SortOption.filenameAsc.shortLabel == TestCopy.string("sortCategoryFilename"))
+        #expect(SortOption.filenameDesc.shortLabel == TestCopy.string("sortCategoryFilename"))
     }
 
     @Test func fileSizeShortLabelIsSame() {
-        #expect(SortOption.fileSizeDesc.shortLabel == "文件大小")
-        #expect(SortOption.fileSizeAsc.shortLabel == "文件大小")
+        #expect(SortOption.fileSizeDesc.shortLabel == TestCopy.string("sortCategoryFileSize"))
+        #expect(SortOption.fileSizeAsc.shortLabel == TestCopy.string("sortCategoryFileSize"))
     }
 
     // MARK: - 方向切换

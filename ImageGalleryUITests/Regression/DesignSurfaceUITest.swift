@@ -65,8 +65,8 @@ class DesignSurfaceTestCase: BaseUITestCase, @unchecked Sendable {
         XCTAssertTrue(settings.waitForExistence(timeout: 5))
         XCTAssertTrue(settings.buttons["settingsResetAllButton"].waitForExistence(timeout: 5))
         capture("settings", in: settings)
-        let general = settings.buttons["通用"]
-        let library = settings.buttons["图库"]
+        let general = settings.buttons[TestCopy.string("settingsCategoryGeneral")]
+        let library = settings.buttons[TestCopy.string("settingsCategoryLibrary")]
         general.click()
         library.hover()
         capture("hover", in: settings)

@@ -108,6 +108,19 @@ DS-07.2 运行 [PanelContinuityUITest 与 InspectorScrollUITest](ImageGalleryUIT
 
 工程配置对 `ImageGallery`、`ImageGalleryTests`、`ImageGalleryUITests` 三个目标的 Debug 与 Release 均启用 `SWIFT_TREAT_WARNINGS_AS_ERRORS = YES`，本机构建与 CI 同口径。CI 的单元测试以 `-enableCodeCoverage YES` 运行，`xcrun xccov view --report --json` 的结果经 `scripts/coverage-summary.py` 汇总为覆盖率基线（总览、目标、分层与关键事务范围），写入 job summary 并随 `coverage-<run_id>` artifact 归档；第一阶段只记录基线，稳定后再为关键模块设只减不增阈值。跳过与条件测试登记在[跳过与条件测试台账](docs/quality/skipped-tests.md)，由 `scripts/tests/test_testing_config_contracts.py` 核对每个文件的跳过点数量与源码一致。
 
+## 测试文案与语言参数化
+
+UI 测试进程与 app 进程分离，读不到 app 编译后的 `Localizable.strings`；同时断言不应该把中文显示文本写死。`TestSupport/TestCopy.swift` 读取由 `python3 scripts/export-test-strings.py` 从 `ImageGallery/Localizable.xcstrings` 生成的 `TestSupport/TestLocalizations.json`（随两个测试目标编译），预期文案一律写成：
+
+```swift
+XCTAssertEqual(cell.value as? String, TestCopy.string("photoRatingSelected"))
+XCTAssertEqual(label, TestCopy.format("selectedCount", 3))
+```
+
+macOS 自带的菜单与工具栏标题（文件、设置…、窗口、服务、拷贝、更多工具栏项）不在 String Catalog 中，走 `TestSystemCopy` 的小表。`BaseUITestCase` 以 `TestLanguage.active` 启动 app（`-AppleLanguages` / `-AppleLocale` 与预期解析同一语言），默认简体中文；设置环境变量 `IG_TEST_LANGUAGE=zh-Hans|zh-Hant|en` 可整体切换（可在测试计划的环境变量里设置，并与测试计划语言保持一致）。`scripts/tests/test_test_strings_contracts.py` 校验目录 JSON 与 `Localizable.xcstrings` 同步、测试中引用的每个 key 都有三语译文，并检查两个测试目标都编入 `TestSupport`。`scripts/export-test-strings.py --check` 已接入 `scripts/run-static-analysis.py` 的 `test-strings` 门禁；修改 xcstrings 后重新生成 JSON。
+
+显式验证三语的测试（`Phase6VisualAndLocalizationTest`、`DesignGalleryUITest`、`LocalizedFilterPanelUITest` 等）保留各自的语言矩阵字面量；夹具文件名、markdown 内容、失败诊断说明仍可使用中文，不属于待解析的产品文案。
+
 ## 本轮回归场景
 
 [产品成熟度提升计划](docs/design/PRODUCT-MATURITY-PLAN-2026-12-12.md)中，恢复和导入场景对应 Phase 15，辅助功能断言对应 Phase 16，播放与焦点对应 Phase 17。视觉复验对应 Phase 18，后续交互、工作流、性能与交付验收见 Phase 19–22。

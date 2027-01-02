@@ -28,7 +28,7 @@ class AsyncFeedbackCase: BaseUITestCase, @unchecked Sendable {
         let toggle = app.buttons["mediaPlaybackToggle"]
         let loading = app.descendants(matching: .any)["mediaPlaybackLoading"]
         let failure = app.descendants(matching: .any)["mediaPlaybackError"]
-        let retry = app.buttons["重试"]
+        let retry = app.buttons[TestCopy.string("immersiveRetry")]
         XCTAssertTrue(toggle.wait(for: \.isEnabled, toEqual: true, timeout: 10))
         let origin = toggle.frame
         XCTAssertFalse(loading.exists)
@@ -48,7 +48,7 @@ class AsyncFeedbackCase: BaseUITestCase, @unchecked Sendable {
         XCTAssertTrue(toggle.wait(for: \.isEnabled, toEqual: true, timeout: 8))
         XCTAssertFalse(loading.exists)
         XCTAssertFalse(failure.exists)
-        XCTAssertEqual(toggle.label, "播放")
+        XCTAssertEqual(toggle.label, TestCopy.string("mediaPlaybackPlay"))
         XCTAssertEqual(toggle.frame, origin)
         captureDesignWindow(prefix + "ready")
     }
@@ -60,7 +60,7 @@ class AsyncFeedbackCase: BaseUITestCase, @unchecked Sendable {
         for attempt in 0...1 {
             cell.click()
             app.typeKey(.delete, modifierFlags: [])
-            let confirm = try XCTUnwrap(destructiveConfirmButton(identifier: "confirmRecycleDelete", titles: ["移到最近删除"]))
+            let confirm = try XCTUnwrap(destructiveConfirmButton(identifier: "confirmRecycleDelete", titles: [TestCopy.string("toolbarMoveToRecycleBin")]))
             if attempt == 0 {
                 captureDesignWindow(prefix + "dialog")
                 app.typeKey(.escape, modifierFlags: [])

@@ -19,18 +19,17 @@ struct Wave1A11yCrashTests {
 
     @Test func a11yShortcutPrefixIsLocked() {
         // 锁定 VoiceOver help 前缀 "快捷键"——防未来改动破坏 toolbar a11y
-        #expect(Copy.Settings.a11yShortcutPrefix == "快捷键")
+        #expect(Copy.Settings.a11yShortcutPrefix == TestCopy.string("a11yShortcutPrefix"))
     }
 
     @Test func a11yActionOnSelectedHintIncludesCount() {
-        #expect(Copy.Settings.a11yActionOnSelectedHint(5) == "对 5 项素材执行操作")
+        #expect(Copy.Settings.a11yActionOnSelectedHint(5) == TestCopy.format("a11yActionOnSelectedHint", 5))
     }
 
     // MARK: - Copy.Settings.helpRevealCrashLogs (V6.64.2)
 
     @Test func helpRevealCrashLogsIsLocked() {
-        #expect(Copy.Settings.helpRevealCrashLogs.contains("Finder"))
-        #expect(Copy.Settings.helpRevealCrashLogs.contains("崩溃") || Copy.Settings.helpRevealCrashLogs.contains("日志"))
+        #expect(Copy.Settings.helpRevealCrashLogs == TestCopy.string("helpRevealCrashLogs"))
     }
 
     // MARK: - AppVersion.shortString (V6.64.2)

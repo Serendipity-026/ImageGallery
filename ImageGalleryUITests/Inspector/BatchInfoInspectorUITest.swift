@@ -28,8 +28,8 @@ final class BatchInfoInspectorUITest: BaseUITestCase, @unchecked Sendable {
         XCTAssertTrue(inspector.waitForExistence(timeout: 3))
         XCTAssertFalse(app.dialogs["ImageGallery.BatchPhotoInspector"].exists,
                        "Batch details should remain in the Library window")
-        XCTAssertTrue(inspector.staticTexts["批量信息"].exists)
-        XCTAssertTrue(inspector.staticTexts["已选 3 项素材"].exists)
+        XCTAssertTrue(inspector.staticTexts[TestCopy.string("batchInfoTitle")].exists)
+        XCTAssertTrue(inspector.staticTexts[TestCopy.format("inspectorSelectedMaterials", 3)].exists)
 
         let grid = app.scrollViews["nativePhotoGrid"]
         XCTAssertTrue(grid.exists)
@@ -42,16 +42,16 @@ final class BatchInfoInspectorUITest: BaseUITestCase, @unchecked Sendable {
         let color = inspector.descendants(matching: .any)["batchPhotoInfoColorLabel"]
         XCTAssertTrue(color.waitForExistence(timeout: 3))
         let frame = color.frame
-        XCTAssertEqual(color.value as? String, "无色标")
+        XCTAssertEqual(color.value as? String, TestCopy.string("colorLabelNone"))
         color.hover()
         captureDesignWindow("feedback-color-hover")
         color.click()
-        let blue = app.menuItems["蓝色"]
+        let blue = app.menuItems[TestCopy.string("colorLabelBlue")]
         XCTAssertTrue(blue.waitForExistence(timeout: 3))
         app.typeKey(.escape, modifierFlags: [])
         XCTAssertTrue(blue.waitForNonExistence(timeout: 3))
         XCTAssertTrue(infoButton.isSelected)
-        XCTAssertEqual(color.value as? String, "无色标")
+        XCTAssertEqual(color.value as? String, TestCopy.string("colorLabelNone"))
         XCTAssertEqual(color.frame, frame)
         firstPhotoCell().hover()
         captureDesignWindow("type-batch")

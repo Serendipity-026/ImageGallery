@@ -51,7 +51,7 @@ final class VideoPresentationUITest: MediaPlaybackUITestBase, @unchecked Sendabl
         expectation(for: NSPredicate(format: "value BEGINSWITH '00:10'"), evaluatedWith: clock)
         waitForExpectations(timeout: 5)
         let toggle = app.buttons["mediaPlaybackToggle"]
-        XCTAssertEqual(toggle.label, "播放")
+        XCTAssertEqual(toggle.label, TestCopy.string("mediaPlaybackPlay"))
         slider.coordinate(withNormalizedOffset: CGVector(dx: 0.35, dy: 0.5)).hover()
         captureDesignWindow("video-position")
         toggle.click()
@@ -61,7 +61,7 @@ final class VideoPresentationUITest: MediaPlaybackUITestBase, @unchecked Sendabl
         thumb.click(forDuration: 0.2, thenDragTo: earlier)
         expectation(for: NSPredicate(format: "value MATCHES '00:0[3-6] / .*'"), evaluatedWith: clock)
         waitForExpectations(timeout: 5)
-        XCTAssertEqual(toggle.label, "暂停")
+        XCTAssertEqual(toggle.label, TestCopy.string("mediaPlaybackPause"))
     }
 
     @MainActor
@@ -89,7 +89,7 @@ final class VideoPresentationUITest: MediaPlaybackUITestBase, @unchecked Sendabl
         XCTAssertFalse(time.frame.intersects(rate.frame))
         rate.click()
         app.menuItems["1.5×"].firstMatch.click()
-        XCTAssertEqual(app.buttons["mediaPlaybackToggle"].label, "播放")
+        XCTAssertEqual(app.buttons["mediaPlaybackToggle"].label, TestCopy.string("mediaPlaybackPlay"))
         XCTAssertEqual(rate.value as? String, "1.5×")
         captureDesignWindow("video-controls")
         app.buttons["mediaPlaybackBackward"].click()
@@ -145,16 +145,16 @@ final class VideoContinuityUITest: MediaPlaybackUITestBase, @unchecked Sendable 
         app.typeKey("]", modifierFlags: [])
         XCTAssertEqual(rate.value as? String, "1.25×")
         app.typeKey("m", modifierFlags: [])
-        XCTAssertEqual(app.buttons["mediaPlaybackMute"].label, "取消静音")
+        XCTAssertEqual(app.buttons["mediaPlaybackMute"].label, TestCopy.string("mediaPlaybackUnmute"))
         app.typeKey("k", modifierFlags: [])
-        XCTAssertEqual(toggle.label, "暂停")
+        XCTAssertEqual(toggle.label, TestCopy.string("mediaPlaybackPause"))
         app.typeKey("[", modifierFlags: [])
         app.typeKey("[", modifierFlags: [])
         XCTAssertEqual(rate.value as? String, "0.75×")
         app.typeKey("\\", modifierFlags: [])
         XCTAssertEqual(rate.value as? String, "1×")
         app.typeKey("k", modifierFlags: [])
-        XCTAssertEqual(toggle.label, "播放")
+        XCTAssertEqual(toggle.label, TestCopy.string("mediaPlaybackPlay"))
         app.typeKey("j", modifierFlags: [])
         XCTAssertTrue((app.staticTexts["mediaPlaybackTime"].value as? String ?? "").hasPrefix("00:00"))
     }

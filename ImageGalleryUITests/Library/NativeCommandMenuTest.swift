@@ -46,8 +46,8 @@ final class NativeCommandMenuTest: BaseUITestCase, @unchecked Sendable {
         XCTAssertTrue(mainWindow.waitForExistence(timeout: 3))
         XCTAssertEqual(app.windows.count, 1)
 
-        app.menuBars.menuBarItems["窗口"].click()
-        let libraryItems = app.menuItems.matching(identifier: "显示图库")
+        app.menuBars.menuBarItems[TestSystemCopy.windowMenu.text].click()
+        let libraryItems = app.menuItems.matching(identifier: TestCopy.string("showLibraryWindow"))
         XCTAssertEqual(libraryItems.count, 1,
                        "The app should expose one distinct Show Library command")
         let libraryItem = libraryItems.firstMatch
@@ -88,8 +88,8 @@ final class NativeCommandMenuTest: BaseUITestCase, @unchecked Sendable {
                           "Closing the last window should keep the application alive")
 
         app.activate()
-        app.menuBars.menuBarItems["窗口"].click()
-        let libraryItems = app.menuItems.matching(identifier: "显示图库")
+        app.menuBars.menuBarItems[TestSystemCopy.windowMenu.text].click()
+        let libraryItems = app.menuItems.matching(identifier: TestCopy.string("showLibraryWindow"))
         XCTAssertEqual(libraryItems.count, 1,
                        "A windowless singleton scene should keep one Show Library command")
         let showMainWindow = libraryItems.firstMatch
@@ -103,9 +103,9 @@ final class NativeCommandMenuTest: BaseUITestCase, @unchecked Sendable {
 
     @MainActor
     func test_servicesMenuIsPreserved() {
-        app.menuBars.menuBarItems["ImageGallery"].click()
+        app.menuBars.menuBarItems[TestCopy.string("appName")].click()
         XCTAssertTrue(
-            app.menuItems["服务"].waitForExistence(timeout: 3),
+            app.menuItems[TestSystemCopy.servicesMenuItem.text].waitForExistence(timeout: 3),
             "The application menu should retain the system Services submenu"
         )
     }

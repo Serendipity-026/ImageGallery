@@ -47,8 +47,8 @@ final class ImmersiveViewTest: BaseUITestCase, @unchecked Sendable {
         let more = app.menuButtons["viewerToolbarMore"]
         XCTAssertTrue(more.waitForExistence(timeout: 5))
         more.click()
-        XCTAssertFalse(app.menuItems["显示胶片带（T）"].exists)
-        XCTAssertFalse(app.menuItems["隐藏胶片带（T）"].exists)
+        XCTAssertFalse(app.menuItems[TestCopy.string("viewerFilmstripShow")].exists)
+        XCTAssertFalse(app.menuItems[TestCopy.string("viewerFilmstripHide")].exists)
         app.typeKey(.escape, modifierFlags: [])
     }
 
@@ -58,7 +58,7 @@ final class ImmersiveViewTest: BaseUITestCase, @unchecked Sendable {
         let button = app.buttons["importMessagesButton"]
         XCTAssertTrue(button.waitForExistence(timeout: 5))
         button.click()
-        let heading = app.staticTexts["消息"]
+        let heading = app.staticTexts[TestCopy.string("messageCenterTitle")]
         XCTAssertTrue(heading.waitForExistence(timeout: 5))
         assertMessagesAnchored(to: button)
         app.typeKey(.escape, modifierFlags: [])
@@ -197,7 +197,7 @@ final class ImmersiveViewTest: BaseUITestCase, @unchecked Sendable {
         XCTAssertTrue(viewerMore.waitForExistence(timeout: 3),
                       "Viewer toolbar should expose the More menu")
         viewerMore.click()
-        XCTAssertTrue(app.menuItems["旋转"].waitForExistence(timeout: 2),
+        XCTAssertTrue(app.menuItems[TestCopy.string("contextMenuRotateSubmenu")].waitForExistence(timeout: 2),
                       "The More menu should keep rotation choices one level in")
         app.typeKey(.escape, modifierFlags: [])
         let inspectorButton = app.buttons["viewerToolbarInspector"]
@@ -332,9 +332,9 @@ final class ImmersiveViewTest: BaseUITestCase, @unchecked Sendable {
         XCTAssertTrue(returnedCell.waitForExistence(timeout: 5),
                       "Escape should return to the photo grid")
         let returnedValue = String(describing: returnedCell.value)
-        XCTAssertTrue(returnedValue.contains("已选中"),
+        XCTAssertTrue(returnedValue.contains(TestCopy.string("accessibilitySelected")),
                       "Returning should preserve the displayed photo selection")
-        XCTAssertTrue(returnedValue.contains("键盘焦点"),
+        XCTAssertTrue(returnedValue.contains(TestCopy.string("a11yPhotoKeyboardFocused")),
                       "Escape should restore keyboard focus to the displayed thumbnail")
         XCTAssertFalse(returnedValue.contains("当前查看照片"),
                        "Viewer history must not appear as a persistent photo state")
@@ -388,14 +388,14 @@ final class ImmersiveViewTest: BaseUITestCase, @unchecked Sendable {
         // The library has exactly two presentations: native grid and native
         // list. The list renderer is a macOS `Table`, so its rows carry the
         // photo's accessibility label shipped by the grid.
-        let listMode = app.menuItems["列表"]
+        let listMode = app.menuItems[TestCopy.string("layoutModeList")]
         XCTAssertTrue(listMode.waitForExistence(timeout: 2),
                       "The view-mode menu should offer the list presentation")
         listMode.click()
 
         // The list renderer is a macOS `Table`; AppKit publishes it as an
         // outline whose rows carry each photo's column cells as static text.
-        let list = app.outlines["素材列表"]
+        let list = app.outlines[TestCopy.string("a11yPhotoList")]
         XCTAssertTrue(list.waitForExistence(timeout: 3),
                       "The list presentation should mount the native photo table")
         captureDesignWindow("list")
@@ -411,14 +411,14 @@ final class ImmersiveViewTest: BaseUITestCase, @unchecked Sendable {
         app.buttons["viewerToolbarBack"].click()
 
         modeMenu.click()
-        let grid = app.menuItems["网格"]
+        let grid = app.menuItems[TestCopy.string("layoutModeSquareFit")]
         XCTAssertTrue(grid.waitForExistence(timeout: 2))
         grid.click()
 
         XCTAssertTrue(returnAnchor.waitForExistence(timeout: 3))
         XCTAssertTrue(returnAnchor.isHittable,
                       "Switching presentation must retain the Viewer return anchor in the visible grid")
-        XCTAssertTrue(String(describing: returnAnchor.value).contains("已选中"))
+        XCTAssertTrue(String(describing: returnAnchor.value).contains(TestCopy.string("accessibilitySelected")))
     }
 
     @MainActor
@@ -504,10 +504,10 @@ final class ImmersiveViewTest: BaseUITestCase, @unchecked Sendable {
     private func assertLibraryToolbarSemantics() {
         XCTAssertTrue(app.sliders["libraryThumbnailZoomSlider"].exists)
         XCTAssertFalse(app.buttons["libraryToolbarFavorite"].exists)
-        XCTAssertEqual(app.buttons["libraryToolbarImport"].label, "导入")
-        XCTAssertEqual(app.buttons["libraryToolbarExport"].label, "导出")
-        XCTAssertEqual(app.buttons["libraryToolbarDelete"].label, "移到最近删除")
-        XCTAssertEqual(app.buttons["importMessagesButton"].label, "消息")
+        XCTAssertEqual(app.buttons["libraryToolbarImport"].label, TestCopy.string("a11yToolbarImport"))
+        XCTAssertEqual(app.buttons["libraryToolbarExport"].label, TestCopy.string("a11yToolbarExport"))
+        XCTAssertEqual(app.buttons["libraryToolbarDelete"].label, TestCopy.string("toolbarMoveToRecycleBin"))
+        XCTAssertEqual(app.buttons["importMessagesButton"].label, TestCopy.string("messageCenterTitle"))
         XCTAssertTrue(
             app.descendants(matching: .any)["libraryToolbarSelectionActions"].exists,
             "The selection actions menu should stay mounted so Share remains reachable"
@@ -522,8 +522,8 @@ final class ImmersiveViewTest: BaseUITestCase, @unchecked Sendable {
     private func zoomMainWindowForToolbarProbe() {
         let window = app.windows["ImageGallery.MainWindow"]
         XCTAssertTrue(window.waitForExistence(timeout: 3))
-        app.menuBars.menuBarItems["窗口"].click()
-        let zoom = app.menuItems["缩放"]
+        app.menuBars.menuBarItems[TestSystemCopy.windowMenu.text].click()
+        let zoom = app.menuItems[TestCopy.string("zoomPopoverTitle")]
         XCTAssertTrue(zoom.waitForExistence(timeout: 2))
         zoom.click()
         let expectation = XCTNSPredicateExpectation(
@@ -615,22 +615,22 @@ final class ImmersiveViewTest: BaseUITestCase, @unchecked Sendable {
                       "Returning should keep the viewer's current photo in the grid")
         XCTAssertTrue(returnAnchor.isHittable,
                       "Returning should scroll the current photo into the visible grid viewport")
-        XCTAssertTrue(String(describing: returnAnchor.value).contains("已选中"),
+        XCTAssertTrue(String(describing: returnAnchor.value).contains(TestCopy.string("accessibilitySelected")),
                       "Returning should keep the displayed photo selected")
-        XCTAssertTrue(String(describing: returnAnchor.value).contains("键盘焦点"),
+        XCTAssertTrue(String(describing: returnAnchor.value).contains(TestCopy.string("a11yPhotoKeyboardFocused")),
                       "Returning should restore keyboard focus to the displayed photo")
         XCTAssertFalse(String(describing: returnAnchor.value).contains("当前查看照片"),
                        "Viewer history must not appear as a persistent AX state")
 
         let firstCell = firstPhotoCell()
         firstCell.click()
-        XCTAssertFalse(String(describing: firstCell.value).contains("键盘焦点"),
+        XCTAssertFalse(String(describing: firstCell.value).contains(TestCopy.string("a11yPhotoKeyboardFocused")),
                        "Pointer selection must not be mislabeled as keyboard focus")
         XCTAssertFalse(String(describing: returnAnchor.value).contains("当前查看照片"),
                        "Selecting another photo must not reveal stale Viewer history")
 
         app.typeKey(XCUIKeyboardKey.rightArrow, modifierFlags: [])
-        XCTAssertTrue(String(describing: returnAnchor.value).contains("键盘焦点"),
+        XCTAssertTrue(String(describing: returnAnchor.value).contains(TestCopy.string("a11yPhotoKeyboardFocused")),
                       "Arrow navigation must expose a keyboard-focus AX state")
     }
 

@@ -29,8 +29,8 @@ final class WorkspaceRoundTripUITest: BaseUITestCase, @unchecked Sendable {
         print("Selected item: \(target.label)")
         let mode = app.descendants(matching: .any)["libraryToolbarViewMode"]
         mode.click()
-        app.menuItems["列表"].click()
-        let table = app.outlines["素材列表"]
+        app.menuItems[TestCopy.string("layoutModeList")].click()
+        let table = app.outlines[TestCopy.string("a11yPhotoList")]
         XCTAssertTrue(table.waitForExistence(timeout: 5))
         let selected = table.descendants(matching: .outlineRow).matching(NSPredicate(format: "selected == true")).firstMatch
         XCTAssertTrue(selected.waitForExistence(timeout: 4))
@@ -49,7 +49,7 @@ final class WorkspaceRoundTripUITest: BaseUITestCase, @unchecked Sendable {
         XCTAssertTrue(size.isHittable)
         XCTAssertEqual(size.frame.midY, y, accuracy: 1)
         mode.click()
-        app.menuItems["网格"].click()
+        app.menuItems[TestCopy.string("layoutModeSquareFit")].click()
         XCTAssertTrue(grid.waitForExistence(timeout: 5))
         captureDesignWindow("audit-grid-remounted")
         let restored = try XCTUnwrap(selectedCell(grid.snapshot()))

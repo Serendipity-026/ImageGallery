@@ -15,8 +15,8 @@ final class SettingsWindowIsolationTest: BaseUITestCase, @unchecked Sendable {
         XCTAssertTrue(mainWindow.waitForExistence(timeout: 3))
         XCTAssertEqual(app.windows.count, 1)
 
-        app.menuBars.menuBarItems["ImageGallery"].click()
-        let settingsCommand = app.menuItems["设置…"]
+        app.menuBars.menuBarItems[TestCopy.string("appName")].click()
+        let settingsCommand = app.menuItems[TestSystemCopy.settingsMenuItem.text]
         XCTAssertTrue(settingsCommand.waitForExistence(timeout: 3))
         settingsCommand.click()
         let twoWindows = NSPredicate { _, _ in self.app.windows.count == 2 }
@@ -30,8 +30,8 @@ final class SettingsWindowIsolationTest: BaseUITestCase, @unchecked Sendable {
         XCTAssertEqual(app.windows.count, 2)
 
         settingsWindow.click()
-        app.menuBars.menuBarItems["文件"].click()
-        let importCommand = app.menuItems["导入文件…"]
+        app.menuBars.menuBarItems[TestSystemCopy.fileMenu.text].click()
+        let importCommand = app.menuItems[TestCopy.string("importAction") + "…"]
         XCTAssertTrue(importCommand.waitForExistence(timeout: 3))
         XCTAssertFalse(importCommand.isEnabled,
                        "Settings focus must not inherit main-window focused actions")
@@ -43,8 +43,8 @@ final class SettingsWindowIsolationTest: BaseUITestCase, @unchecked Sendable {
         XCTAssertEqual(app.windows.count, 1)
         XCTAssertNotEqual(app.state, .notRunning)
 
-        app.menuBars.menuBarItems["窗口"].click()
-        let showLibrary = app.menuItems["显示图库"]
+        app.menuBars.menuBarItems[TestSystemCopy.windowMenu.text].click()
+        let showLibrary = app.menuItems[TestCopy.string("showLibraryWindow")]
         XCTAssertTrue(showLibrary.waitForExistence(timeout: 3))
         showLibrary.click()
 

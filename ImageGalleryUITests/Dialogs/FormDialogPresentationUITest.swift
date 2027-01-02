@@ -37,7 +37,7 @@ final class SmartFolderDialogPresentationUITest: BaseUITestCase, @unchecked Send
     func test_createSmartFolderWithCapturedFilter() {
         let field = app.textFields["smartFolderName"]
         XCTAssertTrue(field.waitForExistence(timeout: 5), app.debugDescription)
-        let filterSummary = app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@ OR value CONTAINS %@", "1 星", "1 星")).firstMatch
+        let filterSummary = app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@ OR value CONTAINS %@", TestCopy.string("ratingStarsOne"), TestCopy.string("ratingStarsOne"))).firstMatch
         XCTAssertTrue(filterSummary.exists)
         field.click()
         field.typeText("Test Smart Folder")

@@ -24,7 +24,7 @@ final class FolderTest: BaseUITestCase, @unchecked Sendable {
         let messages = app.buttons["importMessagesButton"]
         XCTAssertTrue(messages.waitForExistence(timeout: 3))
         messages.click()
-        let heading = app.staticTexts["消息"]
+        let heading = app.staticTexts[TestCopy.string("messageCenterTitle")]
         XCTAssertTrue(heading.waitForExistence(timeout: 3))
         assertMessagesAnchored(to: messages)
         app.typeKey(.escape, modifierFlags: [])
@@ -41,15 +41,15 @@ final class FolderTest: BaseUITestCase, @unchecked Sendable {
         let sort = app.menuButtons["albumOverviewSort"]
         XCTAssertTrue(sort.exists)
         sort.click()
-        app.menuItems["最近创建"].click()
-        XCTAssertEqual(sort.value as? String, "最近创建")
+        app.menuItems[TestCopy.string("albumSortNewestCreated")].click()
+        XCTAssertEqual(sort.value as? String, TestCopy.string("albumSortNewestCreated"))
         sort.click()
-        app.menuItems["手动排序"].click()
-        XCTAssertEqual(sort.value as? String, "手动排序")
+        app.menuItems[TestCopy.string("albumSortManual")].click()
+        XCTAssertEqual(sort.value as? String, TestCopy.string("albumSortManual"))
         XCTAssertFalse(app.buttons["albumOverviewSearchButton"].exists)
         XCTAssertTrue(app.buttons["libraryToolbarSearchButton"].exists)
         app.buttons["albumOverviewCreate"].click()
-        let name = app.textFields["项目名称"]
+        let name = app.textFields[TestCopy.string("folderNamePlaceholder")]
         XCTAssertTrue(name.waitForExistence(timeout: 3))
         let window = app.windows["ImageGallery.MainWindow"]
         let sidebarRow = app.descendants(matching: .any)["sidebar-allPhotos"]
@@ -70,8 +70,8 @@ final class FolderTest: BaseUITestCase, @unchecked Sendable {
         XCTAssertTrue(app.searchFields["libraryToolbarSearch"].waitForExistence(timeout: 4))
         app.typeText("absent-ds092")
         app.typeKey(.return, modifierFlags: [])
-        XCTAssertTrue(app.staticTexts["没有搜索结果"].waitForExistence(timeout: 4))
-        app.buttons["清除搜索"].firstMatch.click()
+        XCTAssertTrue(app.staticTexts[TestCopy.string("emptyNoMatchSearch")].waitForExistence(timeout: 4))
+        app.buttons[TestCopy.string("clearSearch")].firstMatch.click()
         XCTAssertTrue(card.waitForExistence(timeout: 4))
     }
 
@@ -86,15 +86,15 @@ final class FolderTest: BaseUITestCase, @unchecked Sendable {
     func test_longAlbumNameRemainsDiscoverableInResizableSidebar() throws {
         let uniqueSuffix = String(UUID().uuidString.prefix(8))
         let longName = "2026 年夏季旅行与家人纪念照片精选收藏-\(uniqueSuffix)"
-        let fileMenu = app.menuBars.menuBarItems["文件"]
+        let fileMenu = app.menuBars.menuBarItems[TestSystemCopy.fileMenu.text]
         XCTAssertTrue(fileMenu.waitForExistence(timeout: 3))
         fileMenu.click()
 
-        let newAlbumItem = app.menuItems["新建项目…"]
+        let newAlbumItem = app.menuItems[TestCopy.string("menuNewAlbum") + "…"]
         XCTAssertTrue(newAlbumItem.waitForExistence(timeout: 3))
         newAlbumItem.click()
 
-        let nameField = app.textFields["项目名称"]
+        let nameField = app.textFields[TestCopy.string("folderNamePlaceholder")]
         XCTAssertTrue(nameField.waitForExistence(timeout: 3))
         nameField.typeText(longName)
         captureDesignWindow("create-album")
@@ -111,7 +111,7 @@ final class FolderTest: BaseUITestCase, @unchecked Sendable {
     @MainActor
     private var albumsDisclosure: XCUIElement {
         app.descendants(matching: .any)
-            .matching(NSPredicate(format: "label == %@", "项目"))
+            .matching(NSPredicate(format: "label == %@", TestCopy.string("sidebarSectionAlbums")))
             .firstMatch
     }
 }

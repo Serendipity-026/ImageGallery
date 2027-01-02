@@ -9,6 +9,7 @@ Current classification:
 - localization-catalog-audit: gate (all production references have three values)
 - project-layout: gate (target boundaries, advisory size report)
 - complexity-budgets: gate (candidate function complexity only ratchets down)
+- test-strings: gate (test string catalogue matches Localizable.xcstrings)
 - comment-style: gate (new Swift files follow header/English comment rules; @unchecked Sendable documents sync discipline)
 - docs-links: gate (documentation links resolve to existing files and headings)
 
@@ -133,6 +134,11 @@ def repo_wide_scans() -> list[tuple[str, str, list[str]]]:
             "complexity-budgets",
             "gate",
             [sys.executable, str(REPO_ROOT / "scripts" / "check-complexity.py")],
+        ),
+        (
+            "test-strings",
+            "gate",
+            [sys.executable, str(REPO_ROOT / "scripts" / "export-test-strings.py"), "--check"],
         ),
         (
             "tracked-asset-budget",

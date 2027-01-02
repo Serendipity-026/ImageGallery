@@ -27,8 +27,8 @@ final class DocumentContinuityUITest: BaseUITestCase, @unchecked Sendable {
         let results = app.staticTexts["Results"]
         XCTAssertTrue(results.waitForExistence(timeout: 4))
         app.typeKey(.leftArrow, modifierFlags: [])
-        let first = app.descendants(matching: .any)["第 1 页，共 2 页"]
-        let second = app.descendants(matching: .any)["第 2 页，共 2 页"]
+        let first = app.descendants(matching: .any)[TestCopy.format("a11yViewerPDFPagePosition", 1, 2)]
+        let second = app.descendants(matching: .any)[TestCopy.format("a11yViewerPDFPagePosition", 2, 2)]
         XCTAssertTrue(first.waitForExistence(timeout: 4))
         let window = app.windows["ImageGallery.MainWindow"]
         window.coordinate(withNormalizedOffset: CGVector(dx: 0.56, dy: 0.55)).scroll(byDeltaX: 0, deltaY: 3000)
@@ -96,10 +96,10 @@ final class EmptyDocumentUITest: BaseUITestCase, @unchecked Sendable {
         let cell = firstPhotoCell()
         XCTAssertTrue(cell.waitForExistence(timeout: 10))
         cell.doubleClick()
-        let first = app.descendants(matching: .any)["第 1 页，共 2 页"]
+        let first = app.descendants(matching: .any)[TestCopy.format("a11yViewerPDFPagePosition", 1, 2)]
         XCTAssertTrue(first.waitForExistence(timeout: 5))
         app.typeKey(.rightArrow, modifierFlags: [])
-        XCTAssertTrue(app.staticTexts["文档内容为空"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts[TestCopy.string("emptyDocument")].waitForExistence(timeout: 5))
         XCTAssertFalse(first.exists)
         captureDesignWindow("markdown-empty")
         app.typeKey(.leftArrow, modifierFlags: [])
@@ -122,7 +122,7 @@ final class UnreadablePDFUITest: BaseUITestCase, @unchecked Sendable {
         let cell = firstPhotoCell()
         XCTAssertTrue(cell.waitForExistence(timeout: 10))
         cell.doubleClick()
-        XCTAssertTrue(app.staticTexts["无法显示此 PDF"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts[TestCopy.string("unreadablePDF")].waitForExistence(timeout: 5))
         captureDesignWindow("pdf-unreadable")
         app.buttons["viewerToolbarBack"].click()
         XCTAssertTrue(cell.waitForExistence(timeout: 5))
@@ -142,7 +142,9 @@ final class MissingMarkdownUITest: BaseUITestCase, @unchecked Sendable {
         let cell = firstPhotoCell()
         XCTAssertTrue(cell.waitForExistence(timeout: 10))
         cell.doubleClick()
-        let failure = app.staticTexts.matching(NSPredicate(format: "value BEGINSWITH '无法读取文件'")).firstMatch
+        let failure = app.staticTexts.matching(
+            NSPredicate(format: "value BEGINSWITH %@", TestCopy.string("detailLoadFailed"))
+        ).firstMatch
         XCTAssertTrue(failure.waitForExistence(timeout: 6))
         XCTAssertFalse(app.staticTexts["Original"].exists)
         app.typeKey(.escape, modifierFlags: [])

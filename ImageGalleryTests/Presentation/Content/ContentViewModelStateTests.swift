@@ -188,7 +188,7 @@ struct ContentViewModelStateTests {
     @Test func currentViewTitle_forAllSidebar() {
         let model = Self.isolatedModel()
         model.sidebarSelection = .all
-        #expect(model.grid.currentViewTitle == "全部素材")
+        #expect(model.grid.currentViewTitle == TestCopy.string("gridViewTitleAll"))
     }
 
     @Test func currentViewTitle_forTrashUsesRecycleBin() {

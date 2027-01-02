@@ -8,13 +8,13 @@ final class FormDialogUITest: BaseUITestCase, @unchecked Sendable {
 
     @MainActor
     func test_shortcutsDialogOpensAndClosesWithEscape() {
-        app.menuBars.menuBarItems["帮助"].click()
-        let shortcuts = app.menuItems["键盘快捷键…"]
+        app.menuBars.menuBarItems[TestCopy.string("settingsHelpLabel")].click()
+        let shortcuts = app.menuItems[TestCopy.string("keyboardShortcutsMenu")]
         XCTAssertTrue(shortcuts.waitForExistence(timeout: 3))
         shortcuts.click()
         let title = app.staticTexts["appDialogTitle"]
         XCTAssertTrue(title.waitForExistence(timeout: 5))
-        XCTAssertTrue(title.label == "键盘快捷键" || title.value as? String == "键盘快捷键", title.debugDescription)
+        XCTAssertTrue(title.label == TestCopy.string("a11yKeyboardShortcuts") || title.value as? String == TestCopy.string("a11yKeyboardShortcuts"), title.debugDescription)
         app.typeKey(.escape, modifierFlags: [])
         XCTAssertTrue(title.waitForNonExistence(timeout: 3))
     }
@@ -40,7 +40,7 @@ final class FormDialogUITest: BaseUITestCase, @unchecked Sendable {
         app.typeText("/")
         XCTAssertFalse(apply.isEnabled)
         assertDialogBounds(apply)
-        let error = app.staticTexts.matching(NSPredicate(format: "value CONTAINS %@ OR label CONTAINS %@", "模板不能包含", "模板不能包含")).firstMatch
+        let error = app.staticTexts.matching(NSPredicate(format: "value CONTAINS %@ OR label CONTAINS %@", TestCopy.string("batchRenameTemplateInvalid"), TestCopy.string("batchRenameTemplateInvalid"))).firstMatch
         XCTAssertTrue(error.exists)
         XCTAssertLessThan(field.frame.maxY, error.frame.minY)
         XCTAssertLessThan(error.frame.maxY, apply.frame.minY)
@@ -80,7 +80,7 @@ final class FormDialogUITest: BaseUITestCase, @unchecked Sendable {
         }
         let heading = app.staticTexts["appDialogTitle"]
         XCTAssertTrue(heading.exists, "The form should have a visible heading")
-        XCTAssertTrue(heading.label == "新建智能项目" || heading.value as? String == "新建智能项目")
+        XCTAssertTrue(heading.label == TestCopy.string("sidebarNewSmartFolder") || heading.value as? String == TestCopy.string("sidebarNewSmartFolder"))
         let create = app.buttons["smartFolderCreate"]
         XCTAssertFalse(create.isEnabled)
         name.click()
@@ -191,7 +191,7 @@ final class RenamePreviewUITest: BaseUITestCase, @unchecked Sendable {
         let apply = app.buttons["batchRenameApply"]
         let initialGap = apply.frame.minY - field.frame.maxY
         app.typeText("same")
-        XCTAssertTrue(app.staticTexts["预览"].waitForExistence(timeout: 4))
+        XCTAssertTrue(app.staticTexts[TestCopy.string("batchRenamePreviewTitle")].waitForExistence(timeout: 4))
         XCTAssertGreaterThan(apply.frame.minY - field.frame.maxY, initialGap + 60)
         XCTAssertTrue(apply.isHittable)
         assertDialogBounds(apply)

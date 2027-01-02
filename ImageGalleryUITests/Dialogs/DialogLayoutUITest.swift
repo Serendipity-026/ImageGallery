@@ -76,7 +76,7 @@ extension BaseUITestCase {
         XCTAssertLessThanOrEqual(sheet.height, 420, line: line)
         XCTAssertTrue(window.contains(sheet), line: line)
         XCTAssertTrue(sheet.contains(action.frame), line: line)
-        let cancel = app.sheets.firstMatch.buttons["取消"]
+        let cancel = app.sheets.firstMatch.buttons[TestCopy.string("cancel")]
         if cancel.exists {
             XCTAssertEqual(cancel.frame.union(action.frame).midX, sheet.midX, accuracy: 1, line: line)
             XCTAssertEqual(cancel.frame.midY, action.frame.midY, accuracy: 1, line: line)

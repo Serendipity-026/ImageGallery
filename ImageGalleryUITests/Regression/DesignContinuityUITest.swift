@@ -40,7 +40,7 @@ class DesignContinuityCase: BaseUITestCase, @unchecked Sendable {
             let nodes = flatten(snap).filter { !$0.frame.isEmpty && snap.frame.contains($0.frame) }
             let photos = Set(nodes.filter { $0.identifier.hasPrefix("photoCell-") }.map(\.identifier))
             let rows = Set(nodes.filter { $0.identifier.hasPrefix("sidebar-") && !$0.identifier.contains("add-") }.map(\.identifier))
-            let attributes = ["类型", "尺寸", "文件大小", "比例", "素材日期", "路径", "文件夹"].filter { name in
+            let attributes = ["类型", TestCopy.string("inspectorLabelDimensions"), TestCopy.string("inspectorLabelFileSize"), TestCopy.string("inspectorAspectRatio"), TestCopy.string("inspectorMaterialDate"), TestCopy.string("inspectorLabelPath"), TestCopy.string("inspectorLabelFolder")].filter { name in
                 nodes.contains { $0.label == name || $0.label.hasPrefix(name + ",") || ($0.value as? String) == name }
             }
             print("DS08|\(mode)|\(state)|\(snap.frame.width)|\(photos.count)|\(rows.count)|\(attributes.count)")
@@ -90,8 +90,8 @@ final class ToolbarFeedbackUITest: BaseUITestCase, @unchecked Sendable {
         let sort = app.descendants(matching: .any)["libraryToolbarSort"]
         XCTAssertTrue(sort.waitForExistence(timeout: 5))
         let original = sort.value as? String
-        XCTAssertEqual(original, "文件名 A → Z")
-        let option = app.menuItems["文件名 Z → A"]
+        XCTAssertEqual(original, TestCopy.string("sortFilenameAsc"))
+        let option = app.menuItems[TestCopy.string("sortFilenameDesc")]
         sort.click()
         XCTAssertTrue(option.waitForExistence(timeout: 3))
         app.typeKey(.downArrow, modifierFlags: [])
@@ -100,10 +100,10 @@ final class ToolbarFeedbackUITest: BaseUITestCase, @unchecked Sendable {
         XCTAssertEqual(sort.value as? String, original)
         sort.click()
         option.click()
-        XCTAssertEqual(sort.value as? String, "文件名 Z → A")
+        XCTAssertEqual(sort.value as? String, TestCopy.string("sortFilenameDesc"))
         sort.click()
         app.typeKey(.escape, modifierFlags: [])
-        XCTAssertEqual(sort.value as? String, "文件名 Z → A")
+        XCTAssertEqual(sort.value as? String, TestCopy.string("sortFilenameDesc"))
         captureDesignWindow("feedback-sort")
     }
 

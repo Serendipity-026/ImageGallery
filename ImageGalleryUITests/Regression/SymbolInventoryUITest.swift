@@ -78,8 +78,8 @@ class SymbolInventoryCase: BaseUITestCase, @unchecked Sendable {
                           String(control.isEnabled)]
             print("DS05|" + fields.joined(separator: "|"))
             XCTAssertEqual(matches.count, 1, id)
-            if id == "libraryToolbarZoomIn" { XCTAssertEqual(control.label, "放大缩略图") }
-            if id == "libraryToolbarZoomOut" { XCTAssertEqual(control.label, "缩小缩略图") }
+            if id == "libraryToolbarZoomIn" { XCTAssertEqual(control.label, TestCopy.string("a11yToolbarZoomIn")) }
+            if id == "libraryToolbarZoomOut" { XCTAssertEqual(control.label, TestCopy.string("a11yToolbarZoomOut")) }
             XCTAssertEqual(y, 26, accuracy: 1, id)
             if control.elementType == .menuButton {
                 // This is the menu's AX child, distinct from the toolbar's outer slot.

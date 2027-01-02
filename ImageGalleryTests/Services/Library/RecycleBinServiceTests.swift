@@ -91,10 +91,10 @@ struct RecycleBinServiceTests {
     }
 
     @Test func trashRetentionDaysDisplayNameIsChineseWithDays() {
-        #expect(TrashRetentionDays.oneDay.displayName == "1 天")
-        #expect(TrashRetentionDays.sevenDays.displayName == "7 天")
-        #expect(TrashRetentionDays.thirtyDays.displayName == "30 天")
-        #expect(TrashRetentionDays.ninetyDays.displayName == "90 天")
+        #expect(TrashRetentionDays.oneDay.displayName == TestCopy.string("trashRetentionDaysOne"))
+        #expect(TrashRetentionDays.sevenDays.displayName == TestCopy.format("trashRetentionDays", 7))
+        #expect(TrashRetentionDays.thirtyDays.displayName == TestCopy.format("trashRetentionDays", 30))
+        #expect(TrashRetentionDays.ninetyDays.displayName == TestCopy.format("trashRetentionDays", 90))
     }
 
     @Test func trashRetentionDaysAllCasesHaveUniqueRawValue() {

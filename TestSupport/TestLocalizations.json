@@ -1,0 +1,6941 @@
+{
+  "languages": [
+    "zh-Hans",
+    "zh-Hant",
+    "en"
+  ],
+  "source": "ImageGallery/Localizable.xcstrings",
+  "strings": {
+    "%@\n\n%@": {
+      "en": "%@\n\n%@",
+      "zh-Hans": "%1$@\n\n%2$@",
+      "zh-Hant": "%@\n\n%@"
+    },
+    "%@ %lldpt": {
+      "en": "%@ %lldpt",
+      "zh-Hans": "%1$@ %2$lldpt",
+      "zh-Hant": "%@ %lldpt"
+    },
+    "%@, %@": {
+      "en": "%@, %@",
+      "zh-Hans": "%1$@, %2$@",
+      "zh-Hant": "%@, %@"
+    },
+    "%lld": {
+      "en": "%lld",
+      "zh-Hans": "%lld",
+      "zh-Hant": "%lld"
+    },
+    "%lld / %lld": {
+      "en": "%lld / %lld",
+      "zh-Hans": "%1$lld / %2$lld",
+      "zh-Hant": "%lld / %lld"
+    },
+    "%lld pt": {
+      "en": "%lld pt",
+      "zh-Hans": "%lld pt",
+      "zh-Hant": "%lld pt"
+    },
+    "%lld × %lld": {
+      "en": "%lld × %lld",
+      "zh-Hans": "%1$lld × %2$lld",
+      "zh-Hant": "%lld × %lld"
+    },
+    "%lld%%": {
+      "en": "%lld%%",
+      "zh-Hans": "%lld%%",
+      "zh-Hant": "%lld%%"
+    },
+    "%lld.": {
+      "en": "%lld.",
+      "zh-Hans": "%lld.",
+      "zh-Hant": "%lld."
+    },
+    "%lldpt": {
+      "en": "%lldpt",
+      "zh-Hans": "%lldpt",
+      "zh-Hant": "%lldpt"
+    },
+    "a11yActionOnSelectedHint": {
+      "en": "Perform action on %lld selected items",
+      "zh-Hans": "对 %lld 项素材执行操作",
+      "zh-Hant": "對 %lld 項素材執行操作"
+    },
+    "a11yAppLabel": {
+      "en": "Gallery",
+      "zh-Hans": "图库",
+      "zh-Hant": "圖庫"
+    },
+    "a11yBatchRenamePanel": {
+      "en": "Batch Rename panel",
+      "zh-Hans": "批量重命名面板",
+      "zh-Hant": "批次重新命名面板"
+    },
+    "a11yCreateSmartFolder": {
+      "en": "Create Smart Project",
+      "zh-Hans": "创建智能项目",
+      "zh-Hant": "建立智慧型專案"
+    },
+    "a11yDeleteAlbumFolder": {
+      "en": "Delete Project Folder",
+      "zh-Hans": "删除项目文件夹",
+      "zh-Hant": "刪除專案資料夾"
+    },
+    "a11yDeletePhoto": {
+      "en": "Delete current item, can be undone",
+      "zh-Hans": "删除当前素材，可撤销",
+      "zh-Hant": "刪除目前素材，可撤銷"
+    },
+    "a11yFilterPanel": {
+      "en": "Filter panel",
+      "zh-Hans": "筛选面板",
+      "zh-Hant": "篩選面板"
+    },
+    "a11yGridLabel": {
+      "en": "Item grid",
+      "zh-Hans": "素材网格",
+      "zh-Hant": "素材網格"
+    },
+    "a11yGridLoading": {
+      "en": "Loading, please wait",
+      "zh-Hans": "加载中, 请稍候",
+      "zh-Hant": "載入中, 請稍候"
+    },
+    "a11yGridPhotoCount": {
+      "en": "Showing %lld items",
+      "zh-Hans": "显示 %lld 项素材",
+      "zh-Hant": "顯示 %lld 項"
+    },
+    "a11yGridPhotoCountOne": {
+      "en": "Showing 1 item",
+      "zh-Hans": "显示 1 项素材",
+      "zh-Hant": "顯示 1 項"
+    },
+    "a11yImmersiveLabel": {
+      "en": "Immersive photo view",
+      "zh-Hans": "图片沉浸视图",
+      "zh-Hant": "圖片沉浸視圖"
+    },
+    "a11yImmersiveNextHint": {
+      "en": "Show next",
+      "zh-Hans": "显示下一项",
+      "zh-Hant": "顯示下一項"
+    },
+    "a11yImmersivePrevHint": {
+      "en": "Show previous",
+      "zh-Hans": "显示上一项",
+      "zh-Hant": "顯示上一項"
+    },
+    "a11yKeyboardShortcuts": {
+      "en": "Keyboard Shortcuts",
+      "zh-Hans": "键盘快捷键",
+      "zh-Hant": "鍵盤快速鍵"
+    },
+    "a11yLibraryHealthIssuesFound": {
+      "en": "Library health check completed with %lld issues",
+      "zh-Hans": "图库健康检查完成，发现 %lld 个问题",
+      "zh-Hant": "圖庫健康檢查完成，發現 %lld 個問題"
+    },
+    "a11yMarkupEditor": {
+      "en": "Markup editor",
+      "zh-Hans": "标注编辑",
+      "zh-Hant": "標示編輯器"
+    },
+    "a11yOpenPhotoHint": {
+      "en": "Press Return or double-click to open the item",
+      "zh-Hans": "按 Return 或双击打开素材",
+      "zh-Hant": "按 Return 或按兩下來打開素材"
+    },
+    "a11yPhotoKeyboardFocused": {
+      "en": "Keyboard focus",
+      "zh-Hans": "键盘焦点",
+      "zh-Hant": "鍵盤焦點"
+    },
+    "a11yPhotoList": {
+      "en": "Media list",
+      "zh-Hans": "素材列表",
+      "zh-Hant": "素材列表"
+    },
+    "a11yPhotoUnavailable": {
+      "en": "Original unavailable",
+      "zh-Hans": "原文件不可用",
+      "zh-Hant": "原片不可用"
+    },
+    "a11yRenamePhoto": {
+      "en": "Rename current item",
+      "zh-Hans": "重命名当前素材",
+      "zh-Hant": "重新命名目前素材"
+    },
+    "a11ySectionCollapseHint": {
+      "en": "Click to expand",
+      "zh-Hans": "点击展开",
+      "zh-Hant": "點按以折疊"
+    },
+    "a11ySectionCollapsed": {
+      "en": "Collapsed",
+      "zh-Hans": "已折叠",
+      "zh-Hant": "已折疊"
+    },
+    "a11ySectionExpandHint": {
+      "en": "Click to collapse",
+      "zh-Hans": "点击折叠",
+      "zh-Hant": "點按以展開"
+    },
+    "a11ySectionExpanded": {
+      "en": "Expanded",
+      "zh-Hans": "已展开",
+      "zh-Hant": "已展開"
+    },
+    "a11yShortcutPrefix": {
+      "en": "Shortcut",
+      "zh-Hans": "快捷键",
+      "zh-Hant": "鍵盤快速鍵"
+    },
+    "a11ySidebarLabel": {
+      "en": "Sidebar",
+      "zh-Hans": "侧栏",
+      "zh-Hant": "側欄"
+    },
+    "a11ySidebarSectionCount": {
+      "en": "%lld / %lld sections expanded",
+      "zh-Hans": "%1$lld / %2$lld 段展开",
+      "zh-Hant": "%1$lld / %2$lld 段展開"
+    },
+    "a11yThumbnailCellHint": {
+      "en": "Click to select, double-click to open, or ⌘-click to select multiple items",
+      "zh-Hans": "单击选中，双击查看大图，按住 ⌘ 键单击可多选",
+      "zh-Hant": "按一下選取，按兩下開啟大圖，按住 ⌘ 鍵並按一下可多選"
+    },
+    "a11yToastUndoButton": {
+      "en": "Undo action",
+      "zh-Hans": "撤销操作",
+      "zh-Hant": "撤銷操作"
+    },
+    "a11yToastUndoButtonHint": {
+      "en": "Undo the action described in this message",
+      "zh-Hans": "撤销这条消息对应的操作",
+      "zh-Hant": "復原此訊息對應的操作"
+    },
+    "a11yToolbarBack": {
+      "en": "Back",
+      "zh-Hans": "后退",
+      "zh-Hant": "後退"
+    },
+    "a11yToolbarBackHint": {
+      "en": "Go to previous sidebar section",
+      "zh-Hans": "返回上一个 sidebar section",
+      "zh-Hant": "返回上一個側邊欄區段"
+    },
+    "a11yToolbarCancelImport": {
+      "en": "Cancel import",
+      "zh-Hans": "取消导入",
+      "zh-Hant": "取消匯入"
+    },
+    "a11yToolbarDelete": {
+      "en": "Delete",
+      "zh-Hans": "删除",
+      "zh-Hant": "刪除"
+    },
+    "a11yToolbarExport": {
+      "en": "Export",
+      "zh-Hans": "导出",
+      "zh-Hant": "匯出"
+    },
+    "a11yToolbarFilter": {
+      "en": "Filter",
+      "zh-Hans": "筛选",
+      "zh-Hant": "篩選"
+    },
+    "a11yToolbarForward": {
+      "en": "Forward",
+      "zh-Hans": "前进",
+      "zh-Hant": "前進"
+    },
+    "a11yToolbarForwardHint": {
+      "en": "Go to next sidebar section",
+      "zh-Hans": "前进到下一个 sidebar section",
+      "zh-Hant": "前進到下一個側邊欄區段"
+    },
+    "a11yToolbarHideSidebar": {
+      "en": "Hide sidebar",
+      "zh-Hans": "隐藏 sidebar",
+      "zh-Hant": "隱藏側邊欄"
+    },
+    "a11yToolbarImport": {
+      "en": "Import",
+      "zh-Hans": "导入",
+      "zh-Hant": "匯入"
+    },
+    "a11yToolbarImportProgress": {
+      "en": "Import progress",
+      "zh-Hans": "导入进度",
+      "zh-Hant": "匯入進度"
+    },
+    "a11yToolbarMore": {
+      "en": "More",
+      "zh-Hans": "更多",
+      "zh-Hant": "更多"
+    },
+    "a11yToolbarNoActiveFilters": {
+      "en": "No filters applied",
+      "zh-Hans": "未应用筛选条件",
+      "zh-Hant": "未套用篩選條件"
+    },
+    "a11yToolbarPreview": {
+      "en": "Preview",
+      "zh-Hans": "预览",
+      "zh-Hant": "預覽"
+    },
+    "a11yToolbarShare": {
+      "en": "Share",
+      "zh-Hans": "分享",
+      "zh-Hant": "分享"
+    },
+    "a11yToolbarShowSidebar": {
+      "en": "Show sidebar",
+      "zh-Hans": "显示 sidebar",
+      "zh-Hant": "顯示側邊欄"
+    },
+    "a11yToolbarSidebar": {
+      "en": "Sidebar",
+      "zh-Hans": "边栏",
+      "zh-Hant": "邊欄"
+    },
+    "a11yToolbarSort": {
+      "en": "Sort",
+      "zh-Hans": "排序",
+      "zh-Hant": "排序"
+    },
+    "a11yToolbarSortOptions": {
+      "en": "Sort options",
+      "zh-Hans": "排序选项",
+      "zh-Hant": "排序選項"
+    },
+    "a11yToolbarThumbnailSize": {
+      "en": "Thumbnail size",
+      "zh-Hans": "缩略图大小",
+      "zh-Hant": "縮圖大小"
+    },
+    "a11yToolbarView": {
+      "en": "View",
+      "zh-Hans": "视图",
+      "zh-Hant": "視圖"
+    },
+    "a11yToolbarZoomIn": {
+      "en": "Zoom in thumbnails",
+      "zh-Hans": "放大缩略图",
+      "zh-Hant": "放大縮圖"
+    },
+    "a11yToolbarZoomInHint": {
+      "en": "Increase thumbnail size",
+      "zh-Hans": "增大缩略图尺寸",
+      "zh-Hant": "增大縮圖尺寸"
+    },
+    "a11yToolbarZoomOut": {
+      "en": "Zoom out thumbnails",
+      "zh-Hans": "缩小缩略图",
+      "zh-Hant": "縮小縮圖"
+    },
+    "a11yToolbarZoomOutHint": {
+      "en": "Decrease thumbnail size",
+      "zh-Hans": "减小缩略图尺寸",
+      "zh-Hant": "減小縮圖尺寸"
+    },
+    "a11yViewerCurrentPosition": {
+      "en": "Current position: item %lld of %lld",
+      "zh-Hans": "当前位置：第 %lld 项，共 %lld 项",
+      "zh-Hant": "目前位置：第 %lld 項，共 %lld 項"
+    },
+    "a11yViewerFilmstripHide": {
+      "en": "Hide Filmstrip",
+      "zh-Hans": "隐藏胶片带",
+      "zh-Hant": "隱藏膠片帶"
+    },
+    "a11yViewerFilmstripPreview": {
+      "en": "Release to switch to photo %lld of %lld",
+      "zh-Hans": "松手切换至第 %lld 张，共 %lld 张",
+      "zh-Hant": "鬆手切換至第 %lld 張，共 %lld 張"
+    },
+    "a11yViewerInspectorHidden": {
+      "en": "Details hidden",
+      "zh-Hans": "详情已隐藏",
+      "zh-Hant": "詳細資訊已隱藏"
+    },
+    "a11yViewerInspectorShown": {
+      "en": "Details shown",
+      "zh-Hans": "详情已显示",
+      "zh-Hant": "詳細資訊已顯示"
+    },
+    "a11yViewerPDFPagePosition": {
+      "en": "Page %lld of %lld",
+      "zh-Hans": "第 %lld 页，共 %lld 页",
+      "zh-Hant": "第 %lld 頁，共 %lld 頁"
+    },
+    "a11yViewerPhotoChanged": {
+      "en": "%@, item %lld of %lld",
+      "zh-Hans": "%@，第 %lld 项，共 %lld 项",
+      "zh-Hant": "%@，第 %lld 項，共 %lld 項"
+    },
+    "accentColorBlue": {
+      "en": "Blue",
+      "zh-Hans": "蓝色",
+      "zh-Hant": "藍色"
+    },
+    "accentColorGraphite": {
+      "en": "Graphite",
+      "zh-Hans": "石墨色",
+      "zh-Hant": "石墨色"
+    },
+    "accentColorGreen": {
+      "en": "Green",
+      "zh-Hans": "绿色",
+      "zh-Hant": "綠色"
+    },
+    "accentColorOrange": {
+      "en": "Orange",
+      "zh-Hans": "橙色",
+      "zh-Hant": "橙色"
+    },
+    "accentColorPink": {
+      "en": "Pink",
+      "zh-Hans": "粉色",
+      "zh-Hant": "粉色"
+    },
+    "accentColorPurple": {
+      "en": "Purple",
+      "zh-Hans": "紫色",
+      "zh-Hant": "紫色"
+    },
+    "accentColorRed": {
+      "en": "Red",
+      "zh-Hans": "红色",
+      "zh-Hant": "紅色"
+    },
+    "accentColorSystem": {
+      "en": "Follow System",
+      "zh-Hans": "跟随系统",
+      "zh-Hant": "跟隨系統"
+    },
+    "accentColorYellow": {
+      "en": "Yellow",
+      "zh-Hans": "黄色",
+      "zh-Hant": "黃色"
+    },
+    "accessibilityRatingSuffix": {
+      "en": ", rated %lld out of 5",
+      "zh-Hans": "，%lld 星",
+      "zh-Hant": "，%lld 星"
+    },
+    "accessibilitySelected": {
+      "en": "Selected",
+      "zh-Hans": "已选中",
+      "zh-Hant": "已選取"
+    },
+    "accessibilitySelectedSuffix": {
+      "en": ", selected",
+      "zh-Hans": "，已选中",
+      "zh-Hant": "，已選取"
+    },
+    "accessibilityUnselected": {
+      "en": "Not selected",
+      "zh-Hans": "未选中",
+      "zh-Hant": "未選取"
+    },
+    "activeFilterBadge": {
+      "en": "Active filters: %lld",
+      "zh-Hans": "%lld 项筛选",
+      "zh-Hant": "%lld 項篩選"
+    },
+    "activeFiltersClear": {
+      "en": "Clear Filters",
+      "zh-Hans": "清除筛选",
+      "zh-Hant": "清除篩選"
+    },
+    "activeFiltersClearAllTooltip": {
+      "en": "Clear all filters",
+      "zh-Hans": "清除所有筛选条件",
+      "zh-Hant": "清除所有篩選條件"
+    },
+    "activeFiltersRemoveFilterTooltip": {
+      "en": "Remove this filter",
+      "zh-Hans": "移除此筛选",
+      "zh-Hant": "移除此篩選"
+    },
+    "activeFiltersTitle": {
+      "en": "Active Filters",
+      "zh-Hans": "当前筛选",
+      "zh-Hant": "目前篩選"
+    },
+    "addTag": {
+      "en": "Add Tag",
+      "zh-Hans": "添加标签",
+      "zh-Hant": "加入標籤"
+    },
+    "addTagAction": {
+      "en": "Add Tag",
+      "zh-Hans": "加标签",
+      "zh-Hant": "加標籤"
+    },
+    "addTagHint": {
+      "en": "Click + to add a tag",
+      "zh-Hans": "点击 + 添加标签",
+      "zh-Hant": "點按 + 加入標籤"
+    },
+    "addToAlbum": {
+      "en": "Add to Project",
+      "zh-Hans": "加入项目",
+      "zh-Hant": "加入專案"
+    },
+    "adjustCaptureDate": {
+      "en": "Adjust Date and Time…",
+      "zh-Hans": "调整日期与时间…",
+      "zh-Hant": "調整日期與時間…"
+    },
+    "aiChecking": {
+      "en": "Checking…",
+      "zh-Hans": "正在检测…",
+      "zh-Hant": "正在偵測…"
+    },
+    "aiDenied": {
+      "en": "Access denied",
+      "zh-Hans": "访问被拒绝",
+      "zh-Hant": "存取遭拒"
+    },
+    "aiDetected": {
+      "en": "Detected · Not connected",
+      "zh-Hans": "已检测到 · 未连接",
+      "zh-Hant": "已偵測到 · 未連線"
+    },
+    "aiDetection": {
+      "en": "Capability check",
+      "zh-Hans": "能力检测",
+      "zh-Hant": "能力偵測"
+    },
+    "aiExternal": {
+      "en": "Optional apps",
+      "zh-Hans": "可选外部应用",
+      "zh-Hant": "可選外部應用程式"
+    },
+    "aiFallback": {
+      "en": "Local check failed. Manual selection remains available. No external service will be used.",
+      "zh-Hans": "本机检测未通过。仍可手动选片，不会切换到外部服务。",
+      "zh-Hant": "本機偵測未通過。仍可手動選片，不會切換到外部服務。"
+    },
+    "aiLocal": {
+      "en": "On this Mac",
+      "zh-Hans": "本机分析",
+      "zh-Hant": "本機分析"
+    },
+    "aiMissing": {
+      "en": "Not detected",
+      "zh-Hans": "未检测到",
+      "zh-Hant": "未偵測到"
+    },
+    "aiPrivacy": {
+      "en": "Checks run on this Mac without reading your library or uploading photos.",
+      "zh-Hans": "仅在本机检测，不读取图库，不上传照片。",
+      "zh-Hant": "僅在本機偵測，不讀取圖庫，不上傳照片。"
+    },
+    "aiReady": {
+      "en": "Available locally",
+      "zh-Hans": "本机可用",
+      "zh-Hant": "本機可用"
+    },
+    "aiRefresh": {
+      "en": "Check again",
+      "zh-Hans": "重新检测",
+      "zh-Hant": "重新偵測"
+    },
+    "aiScope": {
+      "en": "Checks installation without opening apps. Authorization, image support and processing location are unverified.",
+      "zh-Hans": "仅检查安装情况，不启动应用。授权、图片支持和处理位置均未验证。",
+      "zh-Hant": "僅檢查安裝情況，不啟動應用程式。授權、圖片支援和處理位置均未驗證。"
+    },
+    "aiTimeout": {
+      "en": "Timed out",
+      "zh-Hans": "检测超时",
+      "zh-Hant": "偵測逾時"
+    },
+    "aiTitle": {
+      "en": "AI & Analysis",
+      "zh-Hans": "AI 与智能分析",
+      "zh-Hant": "AI 與智慧分析"
+    },
+    "aiUnavailable": {
+      "en": "Unavailable",
+      "zh-Hans": "暂不可用",
+      "zh-Hant": "暫時無法使用"
+    },
+    "aiVision": {
+      "en": "Checks similarity and aesthetic scoring with a test image. No subscription required.",
+      "zh-Hans": "用内置测试图检查相似度分析和审美评分，无需订阅。",
+      "zh-Hant": "用內建測試圖檢查相似度分析和美感評分，無需訂閱。"
+    },
+    "albumAdjustOrder": {
+      "en": "Adjust Order",
+      "zh-Hans": "调整顺序",
+      "zh-Hant": "調整順序"
+    },
+    "albumAdjustOrderHint": {
+      "en": "Drag projects into the order you want. Pinned projects still appear first.",
+      "zh-Hans": "拖动项目到理想位置。置顶项目仍会优先显示。",
+      "zh-Hant": "將專案拖曳到理想位置。置頂專案仍會優先顯示。"
+    },
+    "albumCreateChild": {
+      "en": "New Subproject",
+      "zh-Hans": "新建子项目",
+      "zh-Hant": "新增子專案"
+    },
+    "albumFolderAdd": {
+      "en": "Add",
+      "zh-Hans": "添加",
+      "zh-Hant": "新增"
+    },
+    "albumFolderDeleteHint": {
+      "en": "Delete this folder; its projects will be kept.",
+      "zh-Hans": "删除文件夹；其中项目会保留。",
+      "zh-Hant": "刪除此資料夾；其中的專案會保留。"
+    },
+    "albumFolderEmptyMessage": {
+      "en": "Create a folder, then place projects in it from the project menu.",
+      "zh-Hans": "创建文件夹后，可在项目菜单中将项目放入其中。",
+      "zh-Hant": "建立資料夾後，可從專案選單將專案放入其中。"
+    },
+    "albumFolderEmptyTitle": {
+      "en": "No Project Folders Yet",
+      "zh-Hans": "还没有项目文件夹",
+      "zh-Hant": "尚未有專案資料夾"
+    },
+    "albumFolderManage": {
+      "en": "Manage Folders",
+      "zh-Hans": "管理文件夹",
+      "zh-Hant": "管理資料夾"
+    },
+    "albumFolderManageHint": {
+      "en": "Folders only organize the display hierarchy of projects; they do not move or delete photos.",
+      "zh-Hans": "文件夹只整理项目的显示层级，不会移动或删除其中的素材。",
+      "zh-Hant": "資料夾只整理專案的顯示層級，不會移動或刪除其中的素材。"
+    },
+    "albumFolderManagerTitle": {
+      "en": "Manage Project Folders",
+      "zh-Hans": "管理项目文件夹",
+      "zh-Hant": "管理專案資料夾"
+    },
+    "albumFolderName": {
+      "en": "Folder Name",
+      "zh-Hans": "文件夹名称",
+      "zh-Hant": "資料夾名稱"
+    },
+    "albumFolderNone": {
+      "en": "No Folder",
+      "zh-Hans": "不放入文件夹",
+      "zh-Hant": "不放入資料夾"
+    },
+    "albumFolderParent": {
+      "en": "Parent Folder",
+      "zh-Hans": "上级文件夹",
+      "zh-Hant": "上層資料夾"
+    },
+    "albumFolderTopLevel": {
+      "en": "Top Level",
+      "zh-Hans": "顶层",
+      "zh-Hant": "最上層"
+    },
+    "albumMoveToFolder": {
+      "en": "Move to Project Folder",
+      "zh-Hans": "移到项目文件夹",
+      "zh-Hant": "移到專案資料夾"
+    },
+    "albumMoveToParent": {
+      "en": "Move Project To",
+      "zh-Hans": "移动项目至",
+      "zh-Hant": "將專案移至"
+    },
+    "albumOverviewEmptyMessage": {
+      "en": "Create a project to see it here.",
+      "zh-Hans": "创建项目后，它会显示在这里。",
+      "zh-Hant": "建立專案後，它會顯示在這裡。"
+    },
+    "albumOverviewEmptyTitle": {
+      "en": "No Projects Yet",
+      "zh-Hans": "还没有项目",
+      "zh-Hant": "尚未有專案"
+    },
+    "albumOverviewSearch": {
+      "en": "Search Projects",
+      "zh-Hans": "搜索项目",
+      "zh-Hant": "搜尋專案"
+    },
+    "albumPin": {
+      "en": "Pin Project",
+      "zh-Hans": "置顶项目",
+      "zh-Hant": "置頂專案"
+    },
+    "albumResetCover": {
+      "en": "Use Automatic Cover",
+      "zh-Hans": "恢复自动封面",
+      "zh-Hant": "恢復自動封面"
+    },
+    "albumSetCustomCover": {
+      "en": "Set as Project Cover",
+      "zh-Hans": "设为项目封面",
+      "zh-Hant": "設為專案封面"
+    },
+    "albumSheetSave": {
+      "en": "Save",
+      "zh-Hans": "保存",
+      "zh-Hant": "儲存"
+    },
+    "albumSort": {
+      "en": "Sort",
+      "zh-Hans": "排序",
+      "zh-Hant": "排序"
+    },
+    "albumSortManual": {
+      "en": "Manual Order",
+      "zh-Hans": "手动排序",
+      "zh-Hant": "手動排序"
+    },
+    "albumSortName": {
+      "en": "Name",
+      "zh-Hans": "名称",
+      "zh-Hant": "名稱"
+    },
+    "albumSortNewestCreated": {
+      "en": "Newest Created",
+      "zh-Hans": "最近创建",
+      "zh-Hant": "最近建立"
+    },
+    "albumUnpin": {
+      "en": "Unpin Project",
+      "zh-Hans": "取消置顶",
+      "zh-Hant": "取消置頂"
+    },
+    "alertDeleteNPhotos": {
+      "en": "Move %lld items to Recently Deleted?",
+      "zh-Hans": "将 %lld 项移到「最近删除」？",
+      "zh-Hant": "將 %lld 項移到「最近刪除」？"
+    },
+    "alertDeleteSingleItem": {
+      "en": "Move 1 item to Recently Deleted?",
+      "zh-Hans": "将 1 项移到「最近删除」？",
+      "zh-Hant": "將 1 項移到「最近刪除」？"
+    },
+    "allAlbumsTitle": {
+      "en": "All Projects",
+      "zh-Hans": "全部项目",
+      "zh-Hant": "全部專案"
+    },
+    "allTagsTitle": {
+      "en": "All Tags",
+      "zh-Hans": "全部标签",
+      "zh-Hant": "所有標籤"
+    },
+    "appName": {
+      "en": "ImageGallery",
+      "zh-Hans": "ImageGallery",
+      "zh-Hant": "ImageGallery"
+    },
+    "appearanceModeDark": {
+      "en": "Dark",
+      "zh-Hans": "深色",
+      "zh-Hant": "深色"
+    },
+    "appearanceModeLight": {
+      "en": "Light",
+      "zh-Hans": "浅色",
+      "zh-Hant": "淺色"
+    },
+    "appearanceModeSystem": {
+      "en": "System",
+      "zh-Hans": "跟随系统",
+      "zh-Hant": "跟隨系統"
+    },
+    "apply": {
+      "en": "Apply",
+      "zh-Hans": "应用",
+      "zh-Hant": "套用"
+    },
+    "autoDeleteAfterDays": {
+      "en": "Permanently delete after %@",
+      "zh-Hans": "%@后自动永久清除",
+      "zh-Hant": "%@後自動永久清除"
+    },
+    "availableOriginalsRestored": {
+      "en": "%lld original files are available again",
+      "zh-Hans": "%lld 个原文件已恢复可用",
+      "zh-Hant": "%lld 張原片已恢復可用"
+    },
+    "batchInfoApplyDateHint": {
+      "en": "Dates differ. The field shows the first item’s date.",
+      "zh-Hans": "日期不同，输入框显示首项日期。",
+      "zh-Hant": "日期不同，輸入框顯示首項日期。"
+    },
+    "batchInfoMixedValue": {
+      "en": "Mixed",
+      "zh-Hans": "混合",
+      "zh-Hant": "混合"
+    },
+    "batchInfoNoItems": {
+      "en": "No items available",
+      "zh-Hans": "暂无可用项目",
+      "zh-Hant": "暫無可用項目"
+    },
+    "batchInfoNoneValue": {
+      "en": "None",
+      "zh-Hans": "无",
+      "zh-Hant": "無"
+    },
+    "batchInfoSelectionCount": {
+      "en": "Count",
+      "zh-Hans": "数量",
+      "zh-Hant": "數量"
+    },
+    "batchInfoSelectionRequired": {
+      "en": "Select at least two items for batch information",
+      "zh-Hans": "批量信息需要选择至少两项素材",
+      "zh-Hant": "批次資訊需要至少選取兩項素材"
+    },
+    "batchInfoSelectionSection": {
+      "en": "Selected Items",
+      "zh-Hans": "所选素材",
+      "zh-Hant": "所選素材"
+    },
+    "batchInfoSharedDateHint": {
+      "en": "Undo changes from the Edit menu.",
+      "zh-Hans": "可从“编辑”菜单撤销。",
+      "zh-Hant": "可從「編輯」選單復原。"
+    },
+    "batchInfoShowHelp": {
+      "en": "Show information for selected items",
+      "zh-Hans": "显示所选素材的信息",
+      "zh-Hant": "顯示所選素材的資訊"
+    },
+    "batchInfoTitle": {
+      "en": "Batch Info",
+      "zh-Hans": "批量信息",
+      "zh-Hant": "批次資訊"
+    },
+    "batchRatingFailed": {
+      "en": "Batch rating failed",
+      "zh-Hans": "批量评分失败",
+      "zh-Hant": "批次評分失敗"
+    },
+    "batchRenameCollisionWarning": {
+      "en": "Template would produce %lld duplicate names — Apply will auto-append _1 _2 suffixes.",
+      "zh-Hans": "预览中有 %lld 个重名文件，应用时会自动添加 _1、_2 等后缀。",
+      "zh-Hant": "範本會產生 %lld 個重名 — Apply 時會自動加 _1 _2 後綴"
+    },
+    "batchRenameFailure": {
+      "en": "Batch rename failed: %@",
+      "zh-Hans": "批量重命名失败：%@",
+      "zh-Hant": "批次重新命名失敗：%@"
+    },
+    "batchRenamePreviewSuffix": {
+      "en": "of %lld files",
+      "zh-Hans": "共 %lld 个文件",
+      "zh-Hant": "共 %lld 個檔案"
+    },
+    "batchRenamePreviewTitle": {
+      "en": "Preview",
+      "zh-Hans": "预览",
+      "zh-Hant": "預覽"
+    },
+    "batchRenameSheetTitle": {
+      "en": "Rename %lld files",
+      "zh-Hans": "重命名 %lld 个文件",
+      "zh-Hant": "重新命名 %lld 個檔案"
+    },
+    "batchRenameTemplateInvalid": {
+      "en": "The template cannot contain /, :, \\, or control characters.",
+      "zh-Hans": "模板不能包含 /、:、\\ 或控制字符",
+      "zh-Hant": "範本不能包含 /、:、\\ 或控制字元"
+    },
+    "batchRenameTemplatePlaceholder": {
+      "en": "file_{n:3}",
+      "zh-Hans": "file_{n:3}",
+      "zh-Hant": "file_{n:3}"
+    },
+    "batchRenameTemplateTitle": {
+      "en": "Template",
+      "zh-Hans": "模板",
+      "zh-Hant": "範本"
+    },
+    "batchRenameTitle": {
+      "en": "Batch rename",
+      "zh-Hans": "批量重命名",
+      "zh-Hant": "批量重新命名"
+    },
+    "batchRenameTokenHint": {
+      "en": "Available placeholders: {n} sequence · {n:N} zero-padded · {originalName} original name",
+      "zh-Hans": "可用占位符：{n} 序列号 · {n:N} 零填充 · {originalName} 原文件名",
+      "zh-Hant": "可用佔位符：{n} 序列號 · {n:N} 零填充 · {originalName} 原檔案名"
+    },
+    "builtWithStack": {
+      "en": "Built with SwiftUI + SwiftData",
+      "zh-Hans": "Built with SwiftUI + SwiftData",
+      "zh-Hant": "Built with SwiftUI + SwiftData"
+    },
+    "cancel": {
+      "en": "Cancel",
+      "zh-Hans": "取消",
+      "zh-Hant": "取消"
+    },
+    "cancelMultiSelect": {
+      "en": "Cancel Multi-Select (Esc)",
+      "zh-Hans": "取消多选 (Esc)",
+      "zh-Hant": "取消多選 (Esc)"
+    },
+    "captureDateEditorCount": {
+      "en": "Set the same capture date for %lld photos. Originals will not be modified.",
+      "zh-Hans": "将为 %lld 张照片设置同一拍摄时间。原片不会被修改。",
+      "zh-Hant": "將為 %lld 張照片設定相同拍攝時間。原始檔不會被修改。"
+    },
+    "captureDateEditorTitle": {
+      "en": "Adjust Capture Date",
+      "zh-Hans": "调整拍摄时间",
+      "zh-Hant": "調整拍攝時間"
+    },
+    "clearAllFilters": {
+      "en": "Clear All",
+      "zh-Hans": "清除全部",
+      "zh-Hant": "清除全部"
+    },
+    "clearMenu": {
+      "en": "Clear Menu",
+      "zh-Hans": "清空菜单",
+      "zh-Hant": "清空選單"
+    },
+    "clearRating": {
+      "en": "Clear Rating",
+      "zh-Hans": "清除评分",
+      "zh-Hant": "清除評分"
+    },
+    "clearRecentSearches": {
+      "en": "Clear recent searches",
+      "zh-Hans": "清空最近搜索",
+      "zh-Hant": "清空最近搜尋"
+    },
+    "clearSearch": {
+      "en": "Clear Search",
+      "zh-Hans": "清除搜索",
+      "zh-Hant": "清除搜尋"
+    },
+    "clearSelectionRating": {
+      "en": "Clear ratings for %lld items",
+      "zh-Hans": "清除 %lld 项素材的评分",
+      "zh-Hant": "清除 %lld 項素材的評分"
+    },
+    "codeCopied": {
+      "en": "Copied",
+      "zh-Hans": "已复制",
+      "zh-Hant": "已複製"
+    },
+    "colorLabel": {
+      "en": "Color Label",
+      "zh-Hans": "色标",
+      "zh-Hant": "色標"
+    },
+    "colorLabelBlue": {
+      "en": "Blue",
+      "zh-Hans": "蓝色",
+      "zh-Hant": "藍色"
+    },
+    "colorLabelGreen": {
+      "en": "Green",
+      "zh-Hans": "绿色",
+      "zh-Hant": "綠色"
+    },
+    "colorLabelNone": {
+      "en": "No Color Label",
+      "zh-Hans": "无色标",
+      "zh-Hant": "無色標"
+    },
+    "colorLabelOrange": {
+      "en": "Orange",
+      "zh-Hans": "橙色",
+      "zh-Hant": "橙色"
+    },
+    "colorLabelPink": {
+      "en": "Pink",
+      "zh-Hans": "粉红色",
+      "zh-Hant": "粉紅色"
+    },
+    "colorLabelPurple": {
+      "en": "Purple",
+      "zh-Hans": "紫色",
+      "zh-Hant": "紫色"
+    },
+    "colorLabelRed": {
+      "en": "Red",
+      "zh-Hans": "红色",
+      "zh-Hant": "紅色"
+    },
+    "colorLabelUndo": {
+      "en": "Set Color Label",
+      "zh-Hans": "设置色标",
+      "zh-Hant": "設定色標"
+    },
+    "colorLabelYellow": {
+      "en": "Yellow",
+      "zh-Hans": "黄色",
+      "zh-Hant": "黃色"
+    },
+    "confirm": {
+      "en": "OK",
+      "zh-Hans": "确定",
+      "zh-Hant": "確定"
+    },
+    "confirmPermanentMany": {
+      "en": "Permanently delete the %lld selected items?",
+      "zh-Hans": "永久删除选中的 %lld 项素材？",
+      "zh-Hant": "永久刪除所選的 %lld 項素材？"
+    },
+    "confirmPermanentSingle": {
+      "en": "Permanently delete the selected item?",
+      "zh-Hans": "永久删除选中的 1 项素材？",
+      "zh-Hant": "永久刪除所選的 1 項素材？"
+    },
+    "contextMenuEdit": {
+      "en": "Edit",
+      "zh-Hans": "编辑",
+      "zh-Hant": "編輯"
+    },
+    "contextMenuOpen": {
+      "en": "Open",
+      "zh-Hans": "打开",
+      "zh-Hant": "開啟"
+    },
+    "contextMenuRotateLeft": {
+      "en": "Rotate Left",
+      "zh-Hans": "向左旋转",
+      "zh-Hant": "向左旋轉"
+    },
+    "contextMenuRotateRight": {
+      "en": "Rotate Right",
+      "zh-Hans": "向右旋转",
+      "zh-Hant": "向右旋轉"
+    },
+    "contextMenuRotateSubmenu": {
+      "en": "Rotate",
+      "zh-Hans": "旋转",
+      "zh-Hant": "旋轉"
+    },
+    "contextMenuShare": {
+      "en": "Share",
+      "zh-Hans": "分享",
+      "zh-Hant": "分享"
+    },
+    "contextMenuShowInfo": {
+      "en": "Show Details",
+      "zh-Hans": "显示详情",
+      "zh-Hant": "顯示詳細資訊"
+    },
+    "contextMenuViewSubmenu": {
+      "en": "View",
+      "zh-Hans": "视图",
+      "zh-Hant": "視圖"
+    },
+    "copiedToPasteboard": {
+      "en": "Copied %lld photos",
+      "zh-Hans": "已复制 %lld 张图片",
+      "zh-Hant": "已複製 %lld 張圖片"
+    },
+    "copyAction": {
+      "en": "Copy",
+      "zh-Hans": "复制",
+      "zh-Hant": "複製"
+    },
+    "copyCode": {
+      "en": "Copy Code",
+      "zh-Hans": "复制代码",
+      "zh-Hant": "複製程式碼"
+    },
+    "copyFilename": {
+      "en": "Copy Filename",
+      "zh-Hans": "复制文件名",
+      "zh-Hant": "複製檔案名"
+    },
+    "create": {
+      "en": "Create",
+      "zh-Hans": "创建",
+      "zh-Hant": "創建"
+    },
+    "databaseInitFailed": {
+      "en": "Library cannot start",
+      "zh-Hans": "图库无法启动",
+      "zh-Hant": "圖庫無法啟動"
+    },
+    "databaseInitFailedHint": {
+      "en": "SwiftData store corrupted or incompatible with this version.",
+      "zh-Hans": "SwiftData 存储损坏，或当前版本不兼容旧数据库。",
+      "zh-Hant": "SwiftData 存儲损坏，或当前版本不兼容旧資料庫。"
+    },
+    "databaseInitQuit": {
+      "en": "Quit",
+      "zh-Hans": "退出",
+      "zh-Hant": "退出"
+    },
+    "databaseInitReset": {
+      "en": "Reset Database (delete all local data)",
+      "zh-Hans": "重置数据库（删除本地所有数据）",
+      "zh-Hant": "重置資料庫（刪除本地所有數據）"
+    },
+    "databaseInitResetConfirm": {
+      "en": "Reset will permanently delete all photo records, folders, tags, and Recently Deleted. Original imported photos on disk will not be deleted. Continue?",
+      "zh-Hans": "重置会永久删除所有照片记录、文件夹、标签和「最近删除」。导入的原图文件不会删除（仍在 Finder 里）。确定要继续吗？",
+      "zh-Hant": "重置會永久刪除所有照片記錄、資料夾、標籤和「最近刪除」。匯入的原圖檔案不會刪除（仍在 Finder 裡）。確定要繼續嗎？"
+    },
+    "databaseInitResetSuccess": {
+      "en": "Database reset",
+      "zh-Hans": "数据库已重置",
+      "zh-Hant": "資料庫已重置"
+    },
+    "dateSectionCollapse": {
+      "en": "Click to collapse this section",
+      "zh-Hans": "点击折叠此段",
+      "zh-Hant": "點按折疊此段"
+    },
+    "dateSectionCount": {
+      "en": "%lld items",
+      "zh-Hans": "%lld 张",
+      "zh-Hant": "%lld 張"
+    },
+    "dateSectionCountOne": {
+      "en": "1 item",
+      "zh-Hans": "1 张",
+      "zh-Hant": "1 張"
+    },
+    "dateSectionExpand": {
+      "en": "Click to expand this section",
+      "zh-Hans": "点击展开此段",
+      "zh-Hant": "點按展開此段"
+    },
+    "dateSectionMonthLabel": {
+      "en": "%lld",
+      "zh-Hans": "%lld 月",
+      "zh-Hant": "%lld 月"
+    },
+    "dateSectionThisMonth": {
+      "en": "This Month",
+      "zh-Hans": "本月",
+      "zh-Hant": "本月"
+    },
+    "dateSectionThisWeek": {
+      "en": "This Week",
+      "zh-Hans": "本周",
+      "zh-Hant": "本週"
+    },
+    "dateSectionToday": {
+      "en": "Today",
+      "zh-Hans": "今天",
+      "zh-Hant": "今天"
+    },
+    "dateSectionYearLabel": {
+      "en": "%lld",
+      "zh-Hans": "%lld 年",
+      "zh-Hant": "%lld 年"
+    },
+    "dateSectionYesterday": {
+      "en": "Yesterday",
+      "zh-Hans": "昨天",
+      "zh-Hant": "昨天"
+    },
+    "daysBadge": {
+      "en": "%lld",
+      "zh-Hans": "%lld",
+      "zh-Hant": "%lld"
+    },
+    "daysRemaining": {
+      "en": "%lld",
+      "zh-Hans": "%lld",
+      "zh-Hant": "%lld"
+    },
+    "delete": {
+      "en": "Delete",
+      "zh-Hans": "删除",
+      "zh-Hant": "刪除"
+    },
+    "deleteAlbum": {
+      "en": "Delete Project",
+      "zh-Hans": "删除项目",
+      "zh-Hant": "刪除專案"
+    },
+    "deleteConfirmTitle": {
+      "en": "Delete this photo?",
+      "zh-Hans": "确定要删除这张图片吗？",
+      "zh-Hant": "確定要刪除這張圖片吗？"
+    },
+    "deleteFolder": {
+      "en": "Delete Folder",
+      "zh-Hans": "删除文件夹",
+      "zh-Hant": "刪除資料夾"
+    },
+    "deletePhotoConfirm": {
+      "en": "The photo will be removed from the library and the file permanently deleted.",
+      "zh-Hans": "图片将从图库中移除，文件也会被永久删除。",
+      "zh-Hant": "圖片将從圖庫中移除，檔案也會被永久刪除。"
+    },
+    "deletePhotoConfirmWithTerms": {
+      "en": "%@ will be removed from %@ and permanently deleted.",
+      "zh-Hans": "%@将从%@中移除，文件也会被永久删除。",
+      "zh-Hant": "%@將從%@中移除，檔案也會被永久刪除。"
+    },
+    "deletePhotosConfirm": {
+      "en": "You have %@ to restore your selection before permanent deletion.",
+      "zh-Hans": "可在 %@内从「最近删除」恢复，之后将永久删除。",
+      "zh-Hant": "可在 %@內從「最近刪除」復原，之後將永久刪除。"
+    },
+    "deleteSmartFolder": {
+      "en": "Delete Smart Project",
+      "zh-Hans": "删除智能项目",
+      "zh-Hant": "刪除智慧型專案"
+    },
+    "deleteTag": {
+      "en": "Delete Tag",
+      "zh-Hans": "删除标签",
+      "zh-Hant": "刪除標籤"
+    },
+    "detailLoadFailed": {
+      "en": "Cannot read file, may have been moved or deleted",
+      "zh-Hans": "无法读取文件, 可能已被移动或删除",
+      "zh-Hant": "無法讀取檔案, 可能已被移動或刪除"
+    },
+    "detailNextHelp": {
+      "en": "Next (→)",
+      "zh-Hans": "下一张 (→)",
+      "zh-Hant": "下一張 (→)"
+    },
+    "detailNoRating": {
+      "en": "Unrated",
+      "zh-Hans": "未评分",
+      "zh-Hant": "未評分"
+    },
+    "detailPrevHelp": {
+      "en": "Previous (←)",
+      "zh-Hans": "上一张 (←)",
+      "zh-Hant": "上一張 (←)"
+    },
+    "detailShowInFinder": {
+      "en": "Reveal in Finder",
+      "zh-Hans": "在 Finder 中显示",
+      "zh-Hant": "在 Finder 中顯示"
+    },
+    "diskBrowserClearSearchAndFilters": {
+      "en": "Clear Search and Filters",
+      "zh-Hans": "清除搜索和筛选",
+      "zh-Hant": "清除搜尋和篩選"
+    },
+    "diskBrowserEmptyFolder": {
+      "en": "This Folder Is Empty",
+      "zh-Hans": "此文件夹为空",
+      "zh-Hant": "此資料夾為空"
+    },
+    "diskBrowserEnclosingFolder": {
+      "en": "Enclosing Folder",
+      "zh-Hans": "上一级",
+      "zh-Hant": "上一層"
+    },
+    "diskBrowserKindFile": {
+      "en": "File",
+      "zh-Hans": "文件",
+      "zh-Hant": "檔案"
+    },
+    "diskBrowserKindFolder": {
+      "en": "Folder",
+      "zh-Hans": "文件夹",
+      "zh-Hant": "資料夾"
+    },
+    "diskBrowserNoMatchingFiles": {
+      "en": "No Matching Files",
+      "zh-Hans": "没有匹配的文件",
+      "zh-Hant": "沒有符合的檔案"
+    },
+    "diskBrowserOpenFile": {
+      "en": "View File",
+      "zh-Hans": "查看文件",
+      "zh-Hant": "檢視檔案"
+    },
+    "diskBrowserOpenFolder": {
+      "en": "Open Folder",
+      "zh-Hans": "打开文件夹",
+      "zh-Hant": "打開資料夾"
+    },
+    "diskBrowserQuickLook": {
+      "en": "Quick Look",
+      "zh-Hans": "快速查看",
+      "zh-Hant": "快速查看"
+    },
+    "diskBrowserReadFailurePrefix": {
+      "en": "Check the disk connection and folder access permissions.",
+      "zh-Hans": "请检查磁盘连接和文件夹访问权限。",
+      "zh-Hant": "請檢查磁碟連線和資料夾存取權限。"
+    },
+    "diskBrowserRefresh": {
+      "en": "Refresh",
+      "zh-Hans": "刷新",
+      "zh-Hant": "重新整理"
+    },
+    "diskBrowserReselectFolder": {
+      "en": "Choose Folder Again…",
+      "zh-Hans": "重新选择文件夹…",
+      "zh-Hant": "重新選擇資料夾…"
+    },
+    "diskBrowserSearchPlaceholder": {
+      "en": "Search This Folder",
+      "zh-Hans": "搜索当前文件夹",
+      "zh-Hant": "搜尋此資料夾"
+    },
+    "diskBrowserUnreadableFolder": {
+      "en": "Unable to Read Folder",
+      "zh-Hans": "无法读取文件夹",
+      "zh-Hant": "無法讀取資料夾"
+    },
+    "diskFolderChooseMessage": {
+      "en": "Choose a folder to browse. Files stay where they are and are not copied into the library.",
+      "zh-Hans": "选择要浏览的文件夹。文件保留在原位置，不会复制到素材库。",
+      "zh-Hant": "選擇要瀏覽的資料夾。檔案會留在原來的位置，不會拷貝到素材庫。"
+    },
+    "diskFolderChoosePrompt": {
+      "en": "Choose Folder",
+      "zh-Hans": "选择文件夹",
+      "zh-Hant": "選擇資料夾"
+    },
+    "diskFolderFallback": {
+      "en": "Folder",
+      "zh-Hans": "文件夹",
+      "zh-Hant": "資料夾"
+    },
+    "diskSidebarAddFolderFailedTitle": {
+      "en": "Unable to Add Folder",
+      "zh-Hans": "无法添加文件夹",
+      "zh-Hant": "無法加入資料夾"
+    },
+    "diskSidebarAddFolderHelp": {
+      "en": "Add a Local Folder",
+      "zh-Hans": "添加本地文件夹",
+      "zh-Hant": "加入本機資料夾"
+    },
+    "diskSidebarSectionTitle": {
+      "en": "Folders",
+      "zh-Hans": "文件夹",
+      "zh-Hant": "資料夾"
+    },
+    "diskTreeAuthorizeFolder": {
+      "en": "Authorize Folder Access…",
+      "zh-Hans": "授权访问文件夹…",
+      "zh-Hant": "授權存取資料夾…"
+    },
+    "diskTreeAuthorizeFolderHelp": {
+      "en": "Authorize folder access",
+      "zh-Hans": "授权访问文件夹",
+      "zh-Hant": "授權存取資料夾"
+    },
+    "diskTreeCollapse": {
+      "en": "Collapse",
+      "zh-Hans": "折叠",
+      "zh-Hant": "收合"
+    },
+    "diskTreeExpand": {
+      "en": "Expand",
+      "zh-Hans": "展开",
+      "zh-Hant": "展開"
+    },
+    "diskTreeRemoveFromSidebar": {
+      "en": "Remove from Sidebar",
+      "zh-Hans": "从侧栏移除",
+      "zh-Hant": "從側邊欄移除"
+    },
+    "diskViewerBackToFolder": {
+      "en": "Back to Folder",
+      "zh-Hans": "返回文件夹",
+      "zh-Hant": "返回資料夾"
+    },
+    "diskViewerNextItem": {
+      "en": "Next",
+      "zh-Hans": "下一个",
+      "zh-Hant": "下一個"
+    },
+    "diskViewerPreviousItem": {
+      "en": "Previous",
+      "zh-Hans": "上一个",
+      "zh-Hant": "上一個"
+    },
+    "diskViewerZoomToFit": {
+      "en": "Zoom to Fit",
+      "zh-Hans": "适合窗口",
+      "zh-Hant": "符合視窗大小"
+    },
+    "done": {
+      "en": "Done",
+      "zh-Hans": "完成",
+      "zh-Hant": "完成"
+    },
+    "dropPreviewApply": {
+      "en": "Release to organize %lld",
+      "zh-Hans": "松开整理 %lld 项",
+      "zh-Hant": "放開整理 %lld 項"
+    },
+    "dropPreviewNoChange": {
+      "en": "Already here",
+      "zh-Hans": "已在此处",
+      "zh-Hant": "已在此處"
+    },
+    "dropReleaseToImport": {
+      "en": "Release to Import",
+      "zh-Hans": "松开导入",
+      "zh-Hant": "松開匯入"
+    },
+    "dropSupportedTypes": {
+      "en": "Supports image files / folders",
+      "zh-Hans": "支持图片文件 / 文件夹",
+      "zh-Hant": "支援圖片檔案 / 資料夾"
+    },
+    "duplicateChooseAsKeeper": {
+      "en": "Choose to Keep",
+      "zh-Hans": "选择保留",
+      "zh-Hant": "選擇保留"
+    },
+    "duplicateCleanupAction": {
+      "en": "Review and Clean…",
+      "zh-Hans": "检查并清理…",
+      "zh-Hant": "檢查並清理…"
+    },
+    "duplicateCleanupComplete": {
+      "en": "Moved %1$lld duplicates to Recently Deleted and merged %2$lld details",
+      "zh-Hans": "已将 %1$lld 张重复照片移到最近删除，并合并 %2$lld 项信息",
+      "zh-Hant": "已將 %1$lld 張重複照片移到最近刪除，並合併 %2$lld 項資訊"
+    },
+    "duplicateCleanupConfirmAction": {
+      "en": "Merge and Move to Recently Deleted",
+      "zh-Hans": "合并并移到最近删除",
+      "zh-Hant": "合併並移到最近刪除"
+    },
+    "duplicateCleanupConfirmMessage": {
+      "en": "Merge ratings, notes, tags, projects, and capture details into each keeper, then move the other %lld photos to Recently Deleted.",
+      "zh-Hans": "将所选保留项合并评分、备注、标签、项目和拍摄信息，其余 %lld 项素材移到最近删除。",
+      "zh-Hant": "將所選保留項合併評分、備註、標籤、專案和拍攝資訊，其餘 %lld 項素材移到最近刪除。"
+    },
+    "duplicateCleanupConfirmTitle": {
+      "en": "Merge Details and Clean Duplicates?",
+      "zh-Hans": "合并信息并清理重复照片？",
+      "zh-Hant": "合併資訊並清理重複照片？"
+    },
+    "duplicateCleanupFailed": {
+      "en": "Could not process duplicates: %@",
+      "zh-Hans": "处理重复项失败：%@",
+      "zh-Hant": "處理重複項目失敗：%@"
+    },
+    "duplicateGroupPhotoCount": {
+      "en": "%lld identical photos",
+      "zh-Hans": "%lld 张相同照片",
+      "zh-Hant": "%lld 張相同照片"
+    },
+    "duplicateGroupTitle": {
+      "en": "Duplicate Group %lld",
+      "zh-Hans": "重复组 %lld",
+      "zh-Hant": "重複組 %lld"
+    },
+    "duplicateKeepSelectedAction": {
+      "en": "Keep Selected, Remove Others…",
+      "zh-Hans": "保留所选，移除其余…",
+      "zh-Hant": "保留所選，移除其餘…"
+    },
+    "duplicateKeepThisCopy": {
+      "en": "Keep This Copy",
+      "zh-Hans": "保留此项",
+      "zh-Hant": "保留此項"
+    },
+    "duplicateReasonAvailable": {
+      "en": "Original available",
+      "zh-Hans": "原始文件可用",
+      "zh-Hant": "原始檔案可用"
+    },
+    "duplicateReasonMetadata": {
+      "en": "More complete details",
+      "zh-Hans": "信息更完整",
+      "zh-Hant": "資訊更完整"
+    },
+    "duplicateReasonNewer": {
+      "en": "Imported recently",
+      "zh-Hans": "最近导入",
+      "zh-Hant": "最近匯入"
+    },
+    "duplicateReasonRating": {
+      "en": "Higher rating",
+      "zh-Hans": "评分较高",
+      "zh-Hant": "評分較高"
+    },
+    "duplicateRecommendedBadge": {
+      "en": "Recommended",
+      "zh-Hans": "推荐",
+      "zh-Hant": "推薦"
+    },
+    "duplicateReviewEmptyDetail": {
+      "en": "No photos with identical file content were found in the library.",
+      "zh-Hans": "图库中没有具有相同文件内容的照片。",
+      "zh-Hant": "圖庫中沒有具有相同檔案內容的照片。"
+    },
+    "duplicateReviewShortLabel": {
+      "en": "Groups",
+      "zh-Hans": "重复组",
+      "zh-Hant": "重複組"
+    },
+    "duplicateReviewSubtitle": {
+      "en": "%1$lld groups · %2$lld photos",
+      "zh-Hans": "%1$lld 组 · %2$lld 张照片",
+      "zh-Hant": "%1$lld 組 · %2$lld 張照片"
+    },
+    "duplicateReviewTitle": {
+      "en": "Duplicate Photos",
+      "zh-Hans": "重复照片",
+      "zh-Hant": "重複照片"
+    },
+    "duplicatesCleanable": {
+      "en": "%lld cleanable · %@",
+      "zh-Hans": "可清理 %lld 张 · %@",
+      "zh-Hant": "可清理 %lld 張 · %@"
+    },
+    "duplicatesExplanation": {
+      "en": "Choose what to keep in each group. Items moved to Recently Deleted are permanently deleted after %@.",
+      "zh-Hans": "逐组确认保留项。移到「最近删除」的素材将在 %@后永久删除。",
+      "zh-Hant": "逐組確認保留項目。移到「最近刪除」的素材將在 %@後永久刪除。"
+    },
+    "duplicatesFoundBreakdown": {
+      "en": "Found %lld existing / %lld new files",
+      "zh-Hans": "发现 %lld 张已存在 / %lld 张新文件",
+      "zh-Hant": "發現 %lld 張已存在 / %lld 張新檔案"
+    },
+    "duplicatesFoundGroups": {
+      "en": "%lld duplicate groups found",
+      "zh-Hans": "发现 %lld 组重复",
+      "zh-Hant": "發现 %lld 組重複"
+    },
+    "duplicatesNone": {
+      "en": "No duplicates",
+      "zh-Hans": "暂无重复图",
+      "zh-Hant": "暂無重複圖"
+    },
+    "empty": {
+      "en": "Empty",
+      "zh-Hans": "清空",
+      "zh-Hant": "清空"
+    },
+    "emptyDocument": {
+      "en": "This document is empty.",
+      "zh-Hans": "文档内容为空",
+      "zh-Hant": "文件內容為空"
+    },
+    "emptyDuplicates": {
+      "en": "No duplicates",
+      "zh-Hans": "未发现重复素材",
+      "zh-Hant": "没有重複的圖片"
+    },
+    "emptyFolder": {
+      "en": "No items in this project yet",
+      "zh-Hans": "这个项目还没有素材",
+      "zh-Hant": "這個專案還沒有素材"
+    },
+    "emptyFolderInName": {
+      "en": "「%@」还没有素材",
+      "zh-Hans": "「%@」还没有素材",
+      "zh-Hant": "「%@」還沒有素材"
+    },
+    "emptyGridHint": {
+      "en": "Drag in photos or adjust the filters",
+      "zh-Hans": "拖入图片或调整筛选条件",
+      "zh-Hant": "拖入照片或調整篩選條件"
+    },
+    "emptyLargeFiles": {
+      "en": "No photos larger than 5 MB",
+      "zh-Hans": "还没有大于 5 MB 的大图",
+      "zh-Hant": "没有大于 5 MB 的圖"
+    },
+    "emptyLibrary": {
+      "en": "Library is empty",
+      "zh-Hans": "图库还是空的",
+      "zh-Hant": "圖庫還是空的"
+    },
+    "emptyLibraryHint": {
+      "en": "Drag photos here, or click ⌘O to import",
+      "zh-Hans": "把图片拖到这里，或点击 ⌘O 导入",
+      "zh-Hant": "把圖片拖到這裡，或點擊 ⌘O 匯入"
+    },
+    "emptyNoMatchCombined": {
+      "en": "No items match both your search and filters",
+      "zh-Hans": "没有同时符合搜索和筛选条件的素材",
+      "zh-Hant": "沒有同時符合搜尋與篩選條件的素材"
+    },
+    "emptyNoMatchFilter": {
+      "en": "No items match these filters",
+      "zh-Hans": "没有符合筛选条件的素材",
+      "zh-Hant": "沒有符合篩選條件的素材"
+    },
+    "emptyNoMatchSearch": {
+      "en": "No search results",
+      "zh-Hans": "没有搜索结果",
+      "zh-Hant": "沒有搜尋結果"
+    },
+    "emptyNoPhotosYet": {
+      "en": "Your library is empty",
+      "zh-Hans": "图库中还没有素材",
+      "zh-Hant": "圖庫中還沒有素材"
+    },
+    "emptyNoTags": {
+      "en": "No tags yet",
+      "zh-Hans": "还没有标签",
+      "zh-Hant": "還沒有標籤"
+    },
+    "emptyNoTagsHint": {
+      "en": "Create a tag to categorize your photos",
+      "zh-Hans": "新建一个标签，给照片打上分类标记",
+      "zh-Hant": "新增一個標籤，給照片打上分類標記"
+    },
+    "emptyRecent7Days": {
+      "en": "No new photos in the last 7 days",
+      "zh-Hans": "最近 7 天没有新素材",
+      "zh-Hant": "最近 7 天没有新圖"
+    },
+    "emptyRecycleBin": {
+      "en": "Recently Deleted is Empty",
+      "zh-Hans": "最近删除为空",
+      "zh-Hant": "最近刪除為空"
+    },
+    "emptyRecycleBinAction": {
+      "en": "Delete All",
+      "zh-Hans": "全部删除",
+      "zh-Hant": "全部刪除"
+    },
+    "emptyRecycleBinConfirm": {
+      "en": "All items in Recently Deleted will be permanently deleted. This cannot be undone.",
+      "zh-Hans": "「最近删除」中的所有素材将被永久删除。此操作无法撤销。",
+      "zh-Hant": "最近刪除中的所有素材將被永久刪除，無法復原。"
+    },
+    "emptyRecycleBinConfirmTitle": {
+      "en": "Empty Recently Deleted?",
+      "zh-Hans": "清空「最近删除」？",
+      "zh-Hant": "清空「最近刪除」？"
+    },
+    "emptyRecycleBinFailed": {
+      "en": "Could not empty Recently Deleted: %@",
+      "zh-Hans": "清空「最近删除」失败：%@",
+      "zh-Hant": "清空「最近刪除」失敗：%@"
+    },
+    "emptyRecycleBinHelp": {
+      "en": "Permanently delete all items in Recently Deleted. This cannot be undone.",
+      "zh-Hans": "永久删除「最近删除」中的所有素材，无法撤销",
+      "zh-Hant": "永久刪除「最近刪除」中的所有素材，無法復原"
+    },
+    "emptyScopedInName": {
+      "en": "No items in “%@”",
+      "zh-Hans": "「%@」中还没有素材",
+      "zh-Hant": "「%@」中暫無項目"
+    },
+    "emptySmartFolder": {
+      "en": "No items in this smart project yet",
+      "zh-Hans": "这个智能项目中还没有素材",
+      "zh-Hant": "這個智慧型專案中還沒有素材"
+    },
+    "emptyTag": {
+      "en": "No items with this tag",
+      "zh-Hans": "还没有带此标签的素材",
+      "zh-Hant": "還沒有帶此標籤的素材"
+    },
+    "emptyTagInName": {
+      "en": "No items tagged #%@",
+      "zh-Hans": "还没有带「#%@」标签的素材",
+      "zh-Hant": "還沒有帶「#%@」標籤的素材"
+    },
+    "emptyUnfiled": {
+      "en": "No unfiled photos",
+      "zh-Hans": "没有待整理的素材",
+      "zh-Hant": "没有待整理的圖片"
+    },
+    "exportFailed": {
+      "en": "Export failed: %@",
+      "zh-Hans": "导出失败：%@",
+      "zh-Hant": "匯出失敗：%@"
+    },
+    "exportPanelPrompt": {
+      "en": "Export",
+      "zh-Hans": "导出",
+      "zh-Hant": "匯出"
+    },
+    "exportPanelTitle": {
+      "en": "Choose Export Location",
+      "zh-Hans": "选择导出位置",
+      "zh-Hant": "選擇匯出位置"
+    },
+    "exportProgressCancelling": {
+      "en": "Canceling Export",
+      "zh-Hans": "正在取消导出",
+      "zh-Hant": "正在取消匯出"
+    },
+    "exportProgressSummary": {
+      "en": "Exporting %1$lld of %2$lld",
+      "zh-Hans": "正在导出 %1$lld / %2$lld",
+      "zh-Hant": "正在匯出 %1$lld / %2$lld"
+    },
+    "exportQualityPercent": {
+      "en": "%lld%%",
+      "zh-Hans": "%lld%%",
+      "zh-Hant": "%lld%%"
+    },
+    "exported": {
+      "en": "Exported %lld photos",
+      "zh-Hans": "已导出 %lld 张图片",
+      "zh-Hant": "已匯出 %lld 張圖片"
+    },
+    "exportedOne": {
+      "en": "Exported 1 photo",
+      "zh-Hans": "已导出 1 张图片",
+      "zh-Hant": "已匯出 1 張圖片"
+    },
+    "externalMediaOpenFailed": {
+      "en": "Couldn’t open “%@”. Check that the file exists and that an app that can open it is installed.",
+      "zh-Hans": "无法打开“%@”。请检查文件是否存在以及是否安装了可打开它的应用。",
+      "zh-Hant": "無法開啟「%@」。請檢查檔案是否存在，以及是否安裝了可開啟它的應用程式。"
+    },
+    "fatalContactSupportHint": {
+      "en": "Attach the log from Help > Reveal Crash Logs when contacting the developer.",
+      "zh-Hans": "请在「帮助 → 显示崩溃日志」中附 log 反馈给开发者。",
+      "zh-Hant": "請從「輔助說明 → 顯示當機記錄」附上記錄並回報給開發者。"
+    },
+    "fatalErrorTitle": {
+      "en": "Critical Error",
+      "zh-Hans": "严重错误",
+      "zh-Hant": "嚴重錯誤"
+    },
+    "filter": {
+      "en": "Filter",
+      "zh-Hans": "筛选",
+      "zh-Hant": "篩選"
+    },
+    "filterActiveConditions": {
+      "en": "Active conditions: %lld",
+      "zh-Hans": "已选 %lld 项条件",
+      "zh-Hant": "已選 %lld 項條件"
+    },
+    "filterAllDocumentFormats": {
+      "en": "All Document Formats",
+      "zh-Hans": "全部文档格式",
+      "zh-Hant": "所有文件格式"
+    },
+    "filterAnySize": {
+      "en": "Any Size",
+      "zh-Hans": "不限大小",
+      "zh-Hant": "不限大小"
+    },
+    "filterCategoryFolder": {
+      "en": "Folder",
+      "zh-Hans": "文件夹",
+      "zh-Hant": "資料夾"
+    },
+    "filterCategoryRating": {
+      "en": "Rating",
+      "zh-Hans": "评分",
+      "zh-Hant": "評分"
+    },
+    "filterCategoryShape": {
+      "en": "Shape",
+      "zh-Hans": "形状",
+      "zh-Hant": "形狀"
+    },
+    "filterClearKeepsSearch": {
+      "en": "Clear filters but keep the search text and current scope",
+      "zh-Hans": "清除筛选条件，保留搜索词和当前范围",
+      "zh-Hant": "清除篩選條件，保留搜尋詞和目前範圍"
+    },
+    "filterCloseLabel": {
+      "en": "Close Filter",
+      "zh-Hans": "关闭筛选",
+      "zh-Hant": "關閉篩選"
+    },
+    "filterDateFrom": {
+      "en": "From ",
+      "zh-Hans": "从 ",
+      "zh-Hant": "從 "
+    },
+    "filterDateThrough": {
+      "en": "Through ",
+      "zh-Hans": "截至 ",
+      "zh-Hant": "截至 "
+    },
+    "filterDocumentFormat": {
+      "en": "Document Format",
+      "zh-Hans": "文档格式",
+      "zh-Hant": "文件格式"
+    },
+    "filterDocumentFormatMixedHint": {
+      "en": "Document format only narrows documents; other selected types are unaffected.",
+      "zh-Hans": "文档格式只限制文档，不影响其他已选类型。",
+      "zh-Hant": "文件格式只限制文件，不影響其他已選類型。"
+    },
+    "filterEndDate": {
+      "en": "End Date",
+      "zh-Hans": "结束日期",
+      "zh-Hant": "結束日期"
+    },
+    "filterFileSize": {
+      "en": "File Size",
+      "zh-Hans": "文件大小",
+      "zh-Hant": "檔案大小"
+    },
+    "filterImportDate": {
+      "en": "Import Date",
+      "zh-Hans": "导入日期",
+      "zh-Hant": "匯入日期"
+    },
+    "filterImportDateHint": {
+      "en": "Filters by the date added to the library, including both selected days.",
+      "zh-Hans": "按加入图库的日期筛选，包含所选起止日期。",
+      "zh-Hant": "依加入圖庫的日期篩選，包含所選起訖日期。"
+    },
+    "filterMinimumRating": {
+      "en": "Minimum Rating",
+      "zh-Hans": "最低评分",
+      "zh-Hant": "最低評分"
+    },
+    "filterMissingProjectNumber": {
+      "en": "Unavailable project %lld",
+      "zh-Hans": "不可用项目 %lld",
+      "zh-Hant": "不可用專案 %lld"
+    },
+    "filterMissingTagNumber": {
+      "en": "Unavailable tag %lld",
+      "zh-Hans": "不可用标签 %lld",
+      "zh-Hant": "不可用標籤 %lld"
+    },
+    "filterMoreConditionsCount": {
+      "en": "Active conditions: %lld",
+      "zh-Hans": "%lld 项已选条件",
+      "zh-Hant": "%lld 項已選條件"
+    },
+    "filterMoreOptions": {
+      "en": "More Filters",
+      "zh-Hans": "更多筛选",
+      "zh-Hant": "更多篩選"
+    },
+    "filterMultipleTypesHint": {
+      "en": "Matches any selected type; other filters also apply.",
+      "zh-Hans": "匹配任一已选类型；其他筛选条件同时生效。",
+      "zh-Hant": "符合任一所選類型；其他篩選條件同時生效。"
+    },
+    "filterPopoverMinRating": {
+      "en": "≥%lld/5",
+      "zh-Hans": "≥%lld 星",
+      "zh-Hant": "≥%lld 星"
+    },
+    "filterRemoveConditionHint": {
+      "en": "View or remove individual filter conditions",
+      "zh-Hans": "查看或移除单个筛选条件",
+      "zh-Hant": "查看或移除個別篩選條件"
+    },
+    "filterRemoveUnavailableSmartConditions": {
+      "en": "Remove Unavailable Conditions",
+      "zh-Hans": "移除不可用条件",
+      "zh-Hant": "移除不可用條件"
+    },
+    "filterResizeLabel": {
+      "en": "Adjust filter panel width",
+      "zh-Hans": "调整筛选面板宽度",
+      "zh-Hant": "調整篩選面板寬度"
+    },
+    "filterShowAll": {
+      "en": "Show All",
+      "zh-Hans": "显示全部",
+      "zh-Hant": "顯示全部"
+    },
+    "filterShowAllRatings": {
+      "en": "Show all ratings",
+      "zh-Hans": "显示全部评分",
+      "zh-Hant": "顯示所有評分"
+    },
+    "filterShowLess": {
+      "en": "Show Less",
+      "zh-Hans": "收起",
+      "zh-Hant": "收合"
+    },
+    "filterShowMinimumRating": {
+      "en": "Show ratings of %lld or higher",
+      "zh-Hans": "显示 %lld 星及以上",
+      "zh-Hant": "顯示 %lld 星以上"
+    },
+    "filterSizeWebHint": {
+      "en": "Webpage items show the size of their local linked file.",
+      "zh-Hans": "网页素材显示本地链接文件的大小。",
+      "zh-Hant": "網頁素材顯示本機連結檔案的大小。"
+    },
+    "filterSmartProjectUnavailableCleanup": {
+      "en": "This smart project references unavailable projects or tags. Removing those conditions may match more items.",
+      "zh-Hans": "智能项目引用了不可用的项目或标签。移除这些条件可能增加匹配素材。",
+      "zh-Hant": "智慧型專案引用了不可用的專案或標籤。移除這些條件可能增加符合的素材。"
+    },
+    "filterStartDate": {
+      "en": "Start Date",
+      "zh-Hans": "起始日期",
+      "zh-Hant": "起始日期"
+    },
+    "filterTagMatchAll": {
+      "en": "All Tags",
+      "zh-Hans": "全部标签",
+      "zh-Hant": "全部標籤"
+    },
+    "filterTagMatchAny": {
+      "en": "Any Tag",
+      "zh-Hans": "任一标签",
+      "zh-Hant": "任一標籤"
+    },
+    "filterTagMatchMode": {
+      "en": "Tag Matching",
+      "zh-Hans": "标签匹配方式",
+      "zh-Hant": "標籤比對方式"
+    },
+    "filterTagModeAll": {
+      "en": "Tags: All",
+      "zh-Hans": "标签：全部匹配",
+      "zh-Hant": "標籤：全部符合"
+    },
+    "filterUnavailableProject": {
+      "en": "Unavailable project",
+      "zh-Hans": "不可用的项目",
+      "zh-Hant": "無法使用的專案"
+    },
+    "filterUnavailableTag": {
+      "en": "Unavailable tag",
+      "zh-Hans": "不可用的标签",
+      "zh-Hant": "無法使用的標籤"
+    },
+    "filterUnrated": {
+      "en": "Unrated",
+      "zh-Hans": "未评分",
+      "zh-Hant": "未評分"
+    },
+    "filterWithCount": {
+      "en": "Filter (%lld)",
+      "zh-Hans": "筛选 (%lld)",
+      "zh-Hant": "篩選 (%lld)"
+    },
+    "folderCreate": {
+      "en": "Create",
+      "zh-Hans": "创建",
+      "zh-Hant": "建立"
+    },
+    "folderDelete": {
+      "en": "Delete",
+      "zh-Hans": "删除",
+      "zh-Hant": "刪除"
+    },
+    "folderNamePlaceholder": {
+      "en": "Folder name",
+      "zh-Hans": "项目名称",
+      "zh-Hant": "資料夾名称"
+    },
+    "folderNameUnfiledFallback": {
+      "en": "Unfiled",
+      "zh-Hans": "未整理",
+      "zh-Hant": "未整理"
+    },
+    "folderOperationFailed": {
+      "en": "Failed to %1$@ folder: %2$@",
+      "zh-Hans": "文件夹%1$@失败：%2$@",
+      "zh-Hant": "資料夾%1$@失敗：%2$@"
+    },
+    "folderRename": {
+      "en": "Rename",
+      "zh-Hans": "重命名",
+      "zh-Hant": "重新命名"
+    },
+    "folderReorder": {
+      "en": "Reorder",
+      "zh-Hans": "排序",
+      "zh-Hant": "排序"
+    },
+    "fontScaleCompact": {
+      "en": "Compact",
+      "zh-Hans": "紧凑",
+      "zh-Hant": "緊湊"
+    },
+    "fontScaleDefault": {
+      "en": "Default",
+      "zh-Hans": "默认",
+      "zh-Hant": "預設"
+    },
+    "fontScaleLarge": {
+      "en": "Large",
+      "zh-Hans": "超大",
+      "zh-Hant": "超大"
+    },
+    "fontScaleRelaxed": {
+      "en": "Relaxed",
+      "zh-Hans": "舒适",
+      "zh-Hant": "舒適"
+    },
+    "gridTitleLargeFiles": {
+      "en": "Large Files (>5MB)",
+      "zh-Hans": "大文件（>5MB）",
+      "zh-Hant": "大圖 (>5MB)"
+    },
+    "gridTitleRecent7Days": {
+      "en": "Recent 7 Days",
+      "zh-Hans": "最近 7 天",
+      "zh-Hant": "最近 7 天"
+    },
+    "gridTitleSearch": {
+      "en": "Search: %@",
+      "zh-Hans": "搜索: %@",
+      "zh-Hant": "搜尋: %@"
+    },
+    "gridViewTitleAll": {
+      "en": "All Items",
+      "zh-Hans": "全部素材",
+      "zh-Hant": "全部素材"
+    },
+    "helpRevealCrashLogs": {
+      "en": "Reveal crash logs in Finder",
+      "zh-Hans": "在 Finder 中显示崩溃日志",
+      "zh-Hant": "在 Finder 中顯示崩潰日誌"
+    },
+    "hideSidebar": {
+      "en": "Hide Sidebar",
+      "zh-Hans": "隐藏侧边栏",
+      "zh-Hant": "隱藏側邊欄"
+    },
+    "hintAddTagInDetail": {
+      "en": "Add this tag in the Details panel.",
+      "zh-Hans": "在素材详情中添加此标签。",
+      "zh-Hant": "在素材的詳細資訊中加入此標籤。"
+    },
+    "hintAutoImportToFolder": {
+      "en": "Add media to this project to see it here",
+      "zh-Hans": "将素材加入此项目，即可在这里查看",
+      "zh-Hant": "將素材加入此專案，即可在這裡查看"
+    },
+    "hintDuplicatesAuto": {
+      "en": "Duplicates appear here automatically",
+      "zh-Hans": "导入相同的照片后，会自动归入这里",
+      "zh-Hant": "重複圖會自動出现在這裡"
+    },
+    "hintFilterAdjust": {
+      "en": "Try fewer filters or clear them all.",
+      "zh-Hans": "放宽筛选条件，或清除筛选。",
+      "zh-Hant": "放寬篩選條件，或清除篩選。"
+    },
+    "hintLargeFiles": {
+      "en": "超过 5 MB 的照片会自动归入这里",
+      "zh-Hans": "超过 5 MB 的照片会自动归入这里",
+      "zh-Hant": "超過 5 MB 的照片會自動歸入這裡"
+    },
+    "hintMoveToFolder": {
+      "en": "Drag items to a project in the sidebar to organize them.",
+      "zh-Hans": "将素材拖到侧栏的项目中即可归档。",
+      "zh-Hant": "將素材拖到側邊欄的專案中即可歸檔。"
+    },
+    "hintRecent7Days": {
+      "en": "导入新照片后会按时间顺序自动出现在这里",
+      "zh-Hans": "导入新照片后会按时间顺序自动出现在这里",
+      "zh-Hant": "匯入新照片後會按時間順序自動出現在這裡"
+    },
+    "hintScopedImport": {
+      "en": "Imported %@ will appear here",
+      "zh-Hans": "导入%@后会显示在这里",
+      "zh-Hant": "匯入%@後會顯示在這裡"
+    },
+    "hintScopedWeb": {
+      "en": "Web pages saved from the browser extension will appear here",
+      "zh-Hans": "从浏览器扩展收藏网页后会显示在这里",
+      "zh-Hant": "從瀏覽器擴充功能收藏網頁後會顯示在這裡"
+    },
+    "hintSearchAndFilterAdjust": {
+      "en": "Clear the search to keep your filters, or clear the filters to keep your search.",
+      "zh-Hans": "清除搜索会保留筛选条件，清除筛选会保留搜索词。",
+      "zh-Hant": "清除搜尋會保留篩選條件，清除篩選會保留搜尋詞。"
+    },
+    "hintSearchOther": {
+      "en": "Try another keyword or clear the search.",
+      "zh-Hans": "换个关键词，或清除搜索。",
+      "zh-Hant": "換個關鍵字，或清除搜尋。"
+    },
+    "hintSmartFolderAdjust": {
+      "en": "Adjust this smart project’s filters or return to All Items.",
+      "zh-Hans": "调整智能项目的条件，或返回「全部素材」。",
+      "zh-Hant": "調整智慧型專案的條件，或返回「全部素材」。"
+    },
+    "hintStartImport": {
+      "en": "Drag files here or press ⌘O. Files are copied into the library. Originals stay in place.",
+      "zh-Hans": "拖入文件或文件夹，也可按 ⌘O 导入。\n图库保存副本，原文件不变。",
+      "zh-Hant": "拖入檔案或按 ⌘O 匯入。檔案會複製到圖庫，原始檔案會留在原處。"
+    },
+    "hintTrashAutoPurge": {
+      "en": "Deleted assets appear here and are permanently removed after %@.",
+      "zh-Hans": "删除的素材会出现在这里，%@后自动永久清除",
+      "zh-Hant": "刪除的素材會出現在這裡，%@後自動永久清除"
+    },
+    "imageDimensions": {
+      "en": "%lld × %lld",
+      "zh-Hans": "%lld × %lld",
+      "zh-Hant": "%lld × %lld"
+    },
+    "immersiveCloseHelp": {
+      "en": "Close (Esc)",
+      "zh-Hans": "关闭 (Esc)",
+      "zh-Hant": "關閉 (Esc)"
+    },
+    "immersiveLoadFailedSubtitle": {
+      "en": "Load failed",
+      "zh-Hans": "加载失败",
+      "zh-Hant": "載入失敗"
+    },
+    "immersiveNextHelp": {
+      "en": "Next (→)",
+      "zh-Hans": "下一张 (→)",
+      "zh-Hant": "下一張 (→)"
+    },
+    "immersivePhotoPlaceholder": {
+      "en": "Photo",
+      "zh-Hans": "Photo",
+      "zh-Hant": "照片"
+    },
+    "immersivePrevHelp": {
+      "en": "Previous (←)",
+      "zh-Hans": "上一张 (←)",
+      "zh-Hant": "上一張 (←)"
+    },
+    "immersiveRetry": {
+      "en": "Retry",
+      "zh-Hans": "重试",
+      "zh-Hant": "重試"
+    },
+    "immersiveRevealInFinder": {
+      "en": "Reveal in Finder",
+      "zh-Hans": "在 Finder 中显示",
+      "zh-Hant": "在 Finder 中顯示"
+    },
+    "immersiveSupportedFormats": {
+      "en": "Supported formats: JPG, PNG, HEIC, TIFF, BMP, GIF, WebP",
+      "zh-Hans": "支持格式: JPG, PNG, HEIC, TIFF, BMP, GIF, WebP",
+      "zh-Hant": "支援格式: JPG, PNG, HEIC, TIFF, BMP, GIF, WebP"
+    },
+    "immersiveUnsupportedFormatTitle": {
+      "en": "Unsupported format",
+      "zh-Hans": "不支持此格式",
+      "zh-Hant": "不支援此格式"
+    },
+    "importAction": {
+      "en": "Import Media",
+      "zh-Hans": "导入文件",
+      "zh-Hant": "匯入媒體"
+    },
+    "importAll": {
+      "en": "Import All (may duplicate)",
+      "zh-Hans": "全部导入（可能重复）",
+      "zh-Hant": "全部匯入（可能重複）"
+    },
+    "importCancelled": {
+      "en": "Import Canceled",
+      "zh-Hans": "导入已取消",
+      "zh-Hant": "匯入已取消"
+    },
+    "importDuplicateMessage": {
+      "en": "Photos already in the library can be skipped or imported again.",
+      "zh-Hans": "已在图库中的图片可以选择跳过或仍要导入。",
+      "zh-Hant": "已在圖庫中的圖片可以選擇跳過或仍要匯入。"
+    },
+    "importFailed": {
+      "en": "Import failed: %@",
+      "zh-Hans": "导入失败：%@",
+      "zh-Hant": "匯入失敗：%@"
+    },
+    "importInboxCancelled": {
+      "en": "Canceled",
+      "zh-Hans": "已取消",
+      "zh-Hant": "已取消"
+    },
+    "importInboxCancelledCount": {
+      "en": "Cancelled %lld",
+      "zh-Hans": "已取消 %lld 张",
+      "zh-Hant": "已取消 %lld 張"
+    },
+    "importInboxContinueOrganizing": {
+      "en": "Continue Organizing",
+      "zh-Hans": "继续整理",
+      "zh-Hant": "繼續整理"
+    },
+    "importInboxDetails": {
+      "en": "View Results",
+      "zh-Hans": "导入明细",
+      "zh-Hant": "檢視結果"
+    },
+    "importInboxDismiss": {
+      "en": "Dismiss",
+      "zh-Hans": "关闭",
+      "zh-Hant": "關閉"
+    },
+    "importInboxFailed": {
+      "en": "Failed",
+      "zh-Hans": "失败",
+      "zh-Hant": "失敗"
+    },
+    "importInboxImported": {
+      "en": "Imported",
+      "zh-Hans": "已导入",
+      "zh-Hant": "已匯入"
+    },
+    "importInboxSkipped": {
+      "en": "Skipped",
+      "zh-Hans": "已跳过",
+      "zh-Hant": "已略過"
+    },
+    "importInboxSummary": {
+      "en": "Imported %1$lld · Skipped %2$lld · Failed %3$lld",
+      "zh-Hans": "导入 %1$lld · 跳过 %2$lld · 失败 %3$lld",
+      "zh-Hant": "匯入 %1$lld · 略過 %2$lld · 失敗 %3$lld"
+    },
+    "importInboxTitle": {
+      "en": "Import Complete",
+      "zh-Hans": "导入完成",
+      "zh-Hant": "匯入完成"
+    },
+    "importLocationMissingMessage": {
+      "en": "The previously selected folder has been moved or deleted. Please select a new one.",
+      "zh-Hans": "之前选择的文件夹已被移动或删除, 请重新选择。",
+      "zh-Hant": "之前選擇的資料夾已被移動或刪除, 請重新選擇。"
+    },
+    "importLocationMissingTitle": {
+      "en": "Default import location does not exist",
+      "zh-Hans": "默认导入位置不存在",
+      "zh-Hant": "預設匯入位置不存在"
+    },
+    "importLocationPermissionDeniedMessage": {
+      "en": "Cannot access the default import location. Please grant ImageGallery permission in System Settings.",
+      "zh-Hans": "无法访问默认导入位置, 请在系统设置中允许 ImageGallery 访问该文件夹。",
+      "zh-Hant": "無法存取預設匯入位置, 請在系統設定中允許 ImageGallery 存取該資料夾。"
+    },
+    "importMessageCancelled": {
+      "en": "Cancelled %lld",
+      "zh-Hans": "取消 %lld 张",
+      "zh-Hant": "取消 %lld 張"
+    },
+    "importMessageEmptyResult": {
+      "en": "No images to import",
+      "zh-Hans": "没有图片需要导入",
+      "zh-Hant": "沒有圖片需要匯入"
+    },
+    "importMessageFailed": {
+      "en": "%lld failed",
+      "zh-Hans": "%lld 张失败",
+      "zh-Hant": "%lld 張失敗"
+    },
+    "importMessageImported": {
+      "en": "Imported %lld images",
+      "zh-Hans": "已导入 %lld 张",
+      "zh-Hant": "已匯入 %lld 張"
+    },
+    "importMessageSkipped": {
+      "en": "Skipped %lld",
+      "zh-Hans": "跳过 %lld 张",
+      "zh-Hant": "略過 %lld 張"
+    },
+    "importNoImagesFound": {
+      "en": "No supported images, videos, audio, or documents found.",
+      "zh-Hans": "未找到可导入的文件",
+      "zh-Hant": "找不到可匯入的圖片、影片、音訊或文件"
+    },
+    "importPanelTitle": {
+      "en": "Choose Media or Folder",
+      "zh-Hans": "选择文件或文件夹",
+      "zh-Hant": "選擇媒體檔案或資料夾"
+    },
+    "importProgressCancel": {
+      "en": "Cancel",
+      "zh-Hans": "取消",
+      "zh-Hant": "取消"
+    },
+    "importProgressCancelling": {
+      "en": "Canceling Import",
+      "zh-Hans": "正在取消导入",
+      "zh-Hant": "正在取消匯入"
+    },
+    "importProgressChecking": {
+      "en": "Preparing Import",
+      "zh-Hans": "正在检查重复文件",
+      "zh-Hant": "正在準備匯入"
+    },
+    "importProgressDownloading": {
+      "en": "Preparing Import",
+      "zh-Hans": "正在下载文件",
+      "zh-Hant": "正在準備匯入"
+    },
+    "importProgressIndeterminateTitle": {
+      "en": "ImageGallery — Importing…",
+      "zh-Hans": "ImageGallery — 导入中…",
+      "zh-Hant": "ImageGallery — 匯入中…"
+    },
+    "importProgressPreparing": {
+      "en": "Preparing Import",
+      "zh-Hans": "正在准备导入",
+      "zh-Hant": "正在準備匯入"
+    },
+    "importProgressSummary": {
+      "en": "Importing %1$lld of %2$lld",
+      "zh-Hans": "正在导入 %1$lld / %2$lld",
+      "zh-Hant": "正在匯入 %1$lld / %2$lld"
+    },
+    "importProgressTitle": {
+      "en": "ImageGallery — Importing %1$lld/%2$lld (%3$lld%%)",
+      "zh-Hans": "ImageGallery — 导入中 %1$lld/%2$lld (%3$lld%%)",
+      "zh-Hant": "ImageGallery — 匯入中 %1$lld/%2$lld (%3$lld%%)"
+    },
+    "importRetryBusy": {
+      "en": "Finish or cancel the current import before retrying failed items.",
+      "zh-Hans": "请先完成或取消当前导入，再重试失败的素材。",
+      "zh-Hant": "請先完成或取消目前的匯入，再重試失敗的素材。"
+    },
+    "imported": {
+      "en": "Imported %lld photos",
+      "zh-Hans": "已导入 %lld 张图片",
+      "zh-Hant": "已匯入 %lld 張圖片"
+    },
+    "importedOne": {
+      "en": "Imported 1 photo",
+      "zh-Hans": "已导入 1 张图片",
+      "zh-Hant": "已匯入 1 張圖片"
+    },
+    "importedPartial": {
+      "en": "Imported %lld, %lld failed",
+      "zh-Hans": "已导入 %lld 张，%lld 张失败",
+      "zh-Hant": "已匯入 %lld 張，%lld 張失敗"
+    },
+    "inspectorAspectRatio": {
+      "en": "Aspect Ratio",
+      "zh-Hans": "比例",
+      "zh-Hant": "比例"
+    },
+    "inspectorBatchApplyHint": {
+      "en": "Changes apply to all selected items.",
+      "zh-Hans": "修改将应用到所有已选素材。",
+      "zh-Hant": "修改將套用到所有已選素材。"
+    },
+    "inspectorBatchDateMixedSources": {
+      "en": "Date sources differ.",
+      "zh-Hans": "日期来源不同。",
+      "zh-Hant": "日期來源不同。"
+    },
+    "inspectorCloseLabel": {
+      "en": "Close Details Panel",
+      "zh-Hans": "关闭详情面板",
+      "zh-Hant": "關閉詳細資訊面板"
+    },
+    "inspectorDateSourceEdited": {
+      "en": "Source: manually set",
+      "zh-Hans": "来源：手动设置",
+      "zh-Hant": "來源：手動設定"
+    },
+    "inspectorDateSourceExif": {
+      "en": "Source: capture metadata",
+      "zh-Hans": "来源：拍摄元数据",
+      "zh-Hant": "來源：拍攝中繼資料"
+    },
+    "inspectorDateSourceFile": {
+      "en": "Source: file creation date",
+      "zh-Hans": "来源：文件创建时间",
+      "zh-Hant": "來源：檔案建立時間"
+    },
+    "inspectorDateSourceImport": {
+      "en": "Source: import date",
+      "zh-Hans": "来源：导入时间",
+      "zh-Hant": "來源：匯入時間"
+    },
+    "inspectorHelpToggle": {
+      "en": "Show / Hide Details Panel (I)",
+      "zh-Hans": "显示 / 隐藏详情面板 (I)",
+      "zh-Hant": "顯示 / 隱藏詳細資訊面板 (I)"
+    },
+    "inspectorLabelAperture": {
+      "en": "Aperture",
+      "zh-Hans": "光圈",
+      "zh-Hant": "光圈"
+    },
+    "inspectorLabelCamera": {
+      "en": "Camera",
+      "zh-Hans": "相机",
+      "zh-Hant": "相機"
+    },
+    "inspectorLabelColorSpace": {
+      "en": "Color Space",
+      "zh-Hans": "色彩空间",
+      "zh-Hant": "色彩空間"
+    },
+    "inspectorLabelDimensions": {
+      "en": "Dimensions",
+      "zh-Hans": "尺寸",
+      "zh-Hant": "尺寸"
+    },
+    "inspectorLabelFileSize": {
+      "en": "File Size",
+      "zh-Hans": "文件大小",
+      "zh-Hant": "檔案大小"
+    },
+    "inspectorLabelFilename": {
+      "en": "Filename",
+      "zh-Hans": "文件名",
+      "zh-Hant": "檔案名"
+    },
+    "inspectorLabelFocalLength": {
+      "en": "Focal Length",
+      "zh-Hans": "焦距",
+      "zh-Hant": "焦距"
+    },
+    "inspectorLabelFolder": {
+      "en": "Folder",
+      "zh-Hans": "文件夹",
+      "zh-Hant": "資料夾"
+    },
+    "inspectorLabelISO": {
+      "en": "ISO",
+      "zh-Hans": "感光度",
+      "zh-Hant": "感光度"
+    },
+    "inspectorLabelImported": {
+      "en": "Import Date",
+      "zh-Hans": "导入时间",
+      "zh-Hant": "匯入時間"
+    },
+    "inspectorLabelLens": {
+      "en": "Lens",
+      "zh-Hans": "镜头",
+      "zh-Hant": "鏡頭"
+    },
+    "inspectorLabelNote": {
+      "en": "Note",
+      "zh-Hans": "备注",
+      "zh-Hant": "備註"
+    },
+    "inspectorLabelOrientation": {
+      "en": "Orientation",
+      "zh-Hans": "方向",
+      "zh-Hant": "方向"
+    },
+    "inspectorLabelPath": {
+      "en": "Path",
+      "zh-Hans": "路径",
+      "zh-Hant": "路徑"
+    },
+    "inspectorLabelRating": {
+      "en": "Rating",
+      "zh-Hans": "评分",
+      "zh-Hant": "評分"
+    },
+    "inspectorLabelShutter": {
+      "en": "Shutter Speed",
+      "zh-Hans": "快门",
+      "zh-Hant": "快門"
+    },
+    "inspectorLabelTags": {
+      "en": "Tags",
+      "zh-Hans": "标签",
+      "zh-Hant": "標籤"
+    },
+    "inspectorLabelTakenAt": {
+      "en": "Date Captured",
+      "zh-Hans": "拍摄时间",
+      "zh-Hant": "拍攝時間"
+    },
+    "inspectorMaterialDate": {
+      "en": "Date",
+      "zh-Hans": "素材日期",
+      "zh-Hant": "素材日期"
+    },
+    "inspectorMediaDuration": {
+      "en": "Duration",
+      "zh-Hans": "时长",
+      "zh-Hant": "時長"
+    },
+    "inspectorNoTags": {
+      "en": "No Tags",
+      "zh-Hans": "无标签",
+      "zh-Hant": "無標籤"
+    },
+    "inspectorNoteAccessibilityHint": {
+      "en": "Notes save automatically and can be used to find this item in search",
+      "zh-Hans": "备注会自动保存，也可以通过搜索找到这项素材",
+      "zh-Hant": "備註會自動儲存，也可以透過搜尋找到這項素材"
+    },
+    "inspectorNotePlaceholder": {
+      "en": "Add a note…",
+      "zh-Hans": "添加备注…",
+      "zh-Hant": "加入備註…"
+    },
+    "inspectorPDFPageCount": {
+      "en": "Pages: %lld",
+      "zh-Hans": "%lld 页",
+      "zh-Hant": "%lld 頁"
+    },
+    "inspectorPDFPages": {
+      "en": "Pages",
+      "zh-Hans": "页数",
+      "zh-Hant": "頁數"
+    },
+    "inspectorSectionAlbum": {
+      "en": "Organize",
+      "zh-Hans": "整理",
+      "zh-Hant": "整理"
+    },
+    "inspectorSectionBasic": {
+      "en": "Basic Information",
+      "zh-Hans": "基础信息",
+      "zh-Hant": "基礎資訊"
+    },
+    "inspectorSectionEXIF": {
+      "en": "EXIF",
+      "zh-Hans": "EXIF",
+      "zh-Hant": "EXIF"
+    },
+    "inspectorSectionEditable": {
+      "en": "Photo Information",
+      "zh-Hans": "照片信息",
+      "zh-Hant": "照片資訊"
+    },
+    "inspectorSectionImage": {
+      "en": "Image Information",
+      "zh-Hans": "图片信息",
+      "zh-Hant": "圖片資訊"
+    },
+    "inspectorSectionLocation": {
+      "en": "File Location",
+      "zh-Hans": "文件位置",
+      "zh-Hant": "檔案位置"
+    },
+    "inspectorSelectedMaterials": {
+      "en": "%lld items selected",
+      "zh-Hans": "已选 %lld 项素材",
+      "zh-Hant": "已選 %lld 項素材"
+    },
+    "keepNewestPerGroup": {
+      "en": "Keep Newest per Group",
+      "zh-Hans": "保留每组最新",
+      "zh-Hant": "保留每組最新"
+    },
+    "keyboardShortcutsMenu": {
+      "en": "Keyboard Shortcuts…",
+      "zh-Hans": "键盘快捷键…",
+      "zh-Hant": "鍵盤快速鍵…"
+    },
+    "keyboardShortcutsTitle": {
+      "en": "Keyboard Shortcuts",
+      "zh-Hans": "键盘快捷键",
+      "zh-Hant": "鍵盤快速鍵"
+    },
+    "languageEn": {
+      "en": "English",
+      "zh-Hans": "English",
+      "zh-Hant": "English"
+    },
+    "languageLabel": {
+      "en": "Language",
+      "zh-Hans": "语言",
+      "zh-Hant": "語言"
+    },
+    "languageZhHans": {
+      "en": "Simplified Chinese",
+      "zh-Hans": "简体中文",
+      "zh-Hant": "簡體中文"
+    },
+    "languageZhHant": {
+      "en": "Traditional Chinese",
+      "zh-Hans": "繁體中文",
+      "zh-Hant": "繁體中文"
+    },
+    "layoutMode": {
+      "en": "Layout",
+      "zh-Hans": "布局模式",
+      "zh-Hant": "佈局模式"
+    },
+    "layoutModeList": {
+      "en": "List",
+      "zh-Hans": "列表",
+      "zh-Hant": "列表"
+    },
+    "layoutModeSquareFit": {
+      "en": "Grid",
+      "zh-Hans": "网格",
+      "zh-Hant": "網格"
+    },
+    "legacyImportLocationMigrationFailed": {
+      "en": "The legacy default import location could not be migrated. Please re-select in Preferences.",
+      "zh-Hans": "旧版默认导入位置无法迁移, 请在偏好设置中重新选择",
+      "zh-Hant": "舊版預設匯入位置無法遷移, 請在偏好設定中重新選擇"
+    },
+    "libraryHealthCancelled": {
+      "en": "Scan cancelled. The library was not changed.",
+      "zh-Hans": "扫描已取消，图库未发生更改。",
+      "zh-Hant": "掃描已取消，圖庫未發生變更。"
+    },
+    "libraryHealthCheckAction": {
+      "en": "Check Library…",
+      "zh-Hans": "检查图库…",
+      "zh-Hant": "檢查圖庫…"
+    },
+    "libraryHealthFailed": {
+      "en": "Library Check Could Not Be Completed",
+      "zh-Hans": "未能完成图库健康检查",
+      "zh-Hant": "未能完成圖庫健康檢查"
+    },
+    "libraryHealthFilenameMismatch": {
+      "en": "Mismatched Filename Records",
+      "zh-Hans": "文件名记录不一致",
+      "zh-Hant": "檔名記錄不一致"
+    },
+    "libraryHealthHealthy": {
+      "en": "No Issues Found",
+      "zh-Hans": "未发现问题",
+      "zh-Hant": "未發現問題"
+    },
+    "libraryHealthHealthyDetail": {
+      "en": "Original files and library records are consistent.",
+      "zh-Hans": "原始文件与图库记录保持一致。",
+      "zh-Hant": "原始檔案與圖庫記錄保持一致。"
+    },
+    "libraryHealthInvalidCaptureSource": {
+      "en": "Invalid Capture Date Sources",
+      "zh-Hans": "无效的拍摄时间来源",
+      "zh-Hant": "無效的拍攝時間來源"
+    },
+    "libraryHealthInvalidRating": {
+      "en": "Out-of-range Ratings",
+      "zh-Hans": "超出范围的评分",
+      "zh-Hant": "超出範圍的評分"
+    },
+    "libraryHealthManualAction": {
+      "en": "The original file must be located manually",
+      "zh-Hans": "需要手动重新定位原始文件",
+      "zh-Hant": "需要手動重新定位原始檔案"
+    },
+    "libraryHealthMissingOriginal": {
+      "en": "Missing Original Files",
+      "zh-Hans": "缺失的原始文件",
+      "zh-Hant": "缺失的原始檔案"
+    },
+    "libraryHealthOrphanMembership": {
+      "en": "Invalid Project Memberships",
+      "zh-Hans": "失效的项目关系",
+      "zh-Hant": "失效的專案關係"
+    },
+    "libraryHealthOrphanMetadata": {
+      "en": "Orphaned Metadata Records",
+      "zh-Hans": "孤立的元数据记录",
+      "zh-Hant": "孤立的元資料記錄"
+    },
+    "libraryHealthReadOnlyNote": {
+      "en": "Scanning is always read-only. Missing original files are never deleted automatically.",
+      "zh-Hans": "扫描始终只读，绝不会自动删除原始文件缺失的照片记录。",
+      "zh-Hant": "掃描始終唯讀，絕不會自動刪除原始檔案缺失的照片記錄。"
+    },
+    "libraryHealthRepairAll": {
+      "en": "Repair Safe Issues",
+      "zh-Hans": "修复可安全处理的问题",
+      "zh-Hant": "修復可安全處理的問題"
+    },
+    "libraryHealthRepairCancelled": {
+      "en": "Repair cancelled. Unsaved changes were rolled back.",
+      "zh-Hans": "修复已取消，未保存的更改已回滚。",
+      "zh-Hant": "修復已取消，未儲存的變更已回復。"
+    },
+    "libraryHealthRepairComplete": {
+      "en": "Repair complete. The library was scanned again.",
+      "zh-Hans": "修复完成，已重新扫描图库。",
+      "zh-Hant": "修復完成，已重新掃描圖庫。"
+    },
+    "libraryHealthRepairConfirmAction": {
+      "en": "Repair",
+      "zh-Hans": "修复",
+      "zh-Hant": "修復"
+    },
+    "libraryHealthRepairConfirmMessage": {
+      "en": "This will repair %lld safe-to-fix issue(s). Successful repairs cannot be undone automatically. Continue?",
+      "zh-Hans": "将修复 %lld 个可安全处理的问题。修复成功后无法自动撤销，确定继续吗？",
+      "zh-Hant": "將修復 %lld 個可安全處理的問題。修復成功後無法自動還原，確定繼續嗎？"
+    },
+    "libraryHealthRepairConfirmTitle": {
+      "en": "Repair library issues?",
+      "zh-Hans": "确认修复图库问题？",
+      "zh-Hant": "確認修復圖庫問題？"
+    },
+    "libraryHealthRepairing": {
+      "en": "Repairing…",
+      "zh-Hans": "正在修复…",
+      "zh-Hant": "正在修復…"
+    },
+    "libraryHealthRetry": {
+      "en": "Retry",
+      "zh-Hans": "重试",
+      "zh-Hant": "重試"
+    },
+    "libraryHealthRollbackNote": {
+      "en": "Repairs run in one database transaction. Cancellation or save failure rolls back changes; successful repairs cannot be undone automatically.",
+      "zh-Hans": "修复在单次数据库事务中完成；取消或保存失败会回滚。成功修复后无法自动撤销。",
+      "zh-Hant": "修復在單次資料庫交易中完成；取消或儲存失敗會回復。成功修復後無法自動還原。"
+    },
+    "libraryHealthSafeRepair": {
+      "en": "Can be repaired safely",
+      "zh-Hans": "可以安全修复",
+      "zh-Hant": "可以安全修復"
+    },
+    "libraryHealthScan": {
+      "en": "Scan",
+      "zh-Hans": "开始扫描",
+      "zh-Hant": "開始掃描"
+    },
+    "libraryHealthScanning": {
+      "en": "Scanning…",
+      "zh-Hans": "正在扫描…",
+      "zh-Hant": "正在掃描…"
+    },
+    "libraryHealthSubtitle": {
+      "en": "Check original files, metadata, and project memberships without changing the library during scanning.",
+      "zh-Hans": "检查原始文件、元数据和项目关系，扫描过程不会更改图库。",
+      "zh-Hant": "檢查原始檔案、元資料和專案關係，掃描過程不會更改圖庫。"
+    },
+    "libraryHealthTitle": {
+      "en": "Library Health",
+      "zh-Hans": "图库健康检查",
+      "zh-Hant": "圖庫健康檢查"
+    },
+    "libraryInUseMessage": {
+      "en": "Another ImageGallery process is using this library. Quit the other instance, then try again. The current library has not been changed.",
+      "zh-Hans": "另一个 ImageGallery 进程正在使用此图库。请先退出另一个实例，再重试。当前图库未被修改。",
+      "zh-Hant": "另一個 ImageGallery 程序正在使用此圖庫。請先結束另一個實例，再重試。目前圖庫未被修改。"
+    },
+    "libraryInUseTitle": {
+      "en": "Library Is in Use",
+      "zh-Hans": "图库正在使用中",
+      "zh-Hant": "圖庫正在使用中"
+    },
+    "libraryLockFailedMessage": {
+      "en": "The library could not be locked safely. Check the data folder permissions, then try again. The current library has not been changed.",
+      "zh-Hans": "无法安全锁定图库。请检查数据目录的权限，然后重试。当前图库未被修改。",
+      "zh-Hant": "無法安全鎖定圖庫。請檢查資料目錄的權限，然後重試。目前圖庫未被修改。"
+    },
+    "libraryLockFailedTitle": {
+      "en": "Cannot Access the Library",
+      "zh-Hans": "无法取得图库访问权限",
+      "zh-Hant": "無法取得圖庫存取權限"
+    },
+    "manageTags": {
+      "en": "Manage Tags",
+      "zh-Hans": "管理标签",
+      "zh-Hant": "管理標籤"
+    },
+    "markupMenu": {
+      "en": "Markup…",
+      "zh-Hans": "标注...",
+      "zh-Hant": "標示..."
+    },
+    "markupSaveFailed": {
+      "en": "Markup save failed",
+      "zh-Hans": "标注保存失败",
+      "zh-Hant": "標示保存失敗"
+    },
+    "markupSheetCancel": {
+      "en": "Cancel",
+      "zh-Hans": "取消",
+      "zh-Hant": "取消"
+    },
+    "markupSheetDone": {
+      "en": "Done",
+      "zh-Hans": "完成",
+      "zh-Hant": "完成"
+    },
+    "markupStrokeMedium": {
+      "en": "Medium",
+      "zh-Hans": "中",
+      "zh-Hant": "中"
+    },
+    "markupStrokeThick": {
+      "en": "Thick",
+      "zh-Hans": "粗",
+      "zh-Hant": "粗"
+    },
+    "markupStrokeThin": {
+      "en": "Thin",
+      "zh-Hans": "细",
+      "zh-Hant": "細"
+    },
+    "markupStrokeWidth": {
+      "en": "Stroke width",
+      "zh-Hans": "笔触粗细",
+      "zh-Hant": "筆畫粗細"
+    },
+    "markupToolEraser": {
+      "en": "Eraser",
+      "zh-Hans": "橡皮擦",
+      "zh-Hant": "橡皮擦"
+    },
+    "markupToolLasso": {
+      "en": "Lasso",
+      "zh-Hans": "套索",
+      "zh-Hant": "套索"
+    },
+    "markupToolMarker": {
+      "en": "Marker",
+      "zh-Hans": "记号笔",
+      "zh-Hant": "記號筆"
+    },
+    "markupToolPen": {
+      "en": "Pen",
+      "zh-Hans": "钢笔",
+      "zh-Hant": "鋼筆"
+    },
+    "markupUndoLastStroke": {
+      "en": "Undo last stroke",
+      "zh-Hans": "撤销最后一笔",
+      "zh-Hant": "還原上一筆"
+    },
+    "marqueeAddLabel": {
+      "en": "Add",
+      "zh-Hans": "添加",
+      "zh-Hant": "加入"
+    },
+    "marqueeCountLabel": {
+      "en": "Selected",
+      "zh-Hans": "已选",
+      "zh-Hant": "已選"
+    },
+    "marqueeRemoveLabel": {
+      "en": "Remove",
+      "zh-Hans": "减选",
+      "zh-Hant": "減選"
+    },
+    "materialSize10To100MB": {
+      "en": "10–100 MB",
+      "zh-Hans": "10–100 MB",
+      "zh-Hant": "10–100 MB"
+    },
+    "materialSize1To10MB": {
+      "en": "1–10 MB",
+      "zh-Hans": "1–10 MB",
+      "zh-Hant": "1–10 MB"
+    },
+    "materialSizeAtLeast100MB": {
+      "en": "100 MB or more",
+      "zh-Hans": "100 MB 及以上",
+      "zh-Hant": "100 MB 以上"
+    },
+    "materialSizeUnder1MB": {
+      "en": "Under 1 MB",
+      "zh-Hans": "小于 1 MB",
+      "zh-Hant": "小於 1 MB"
+    },
+    "mediaKindAudio": {
+      "en": "Audio",
+      "zh-Hans": "音频",
+      "zh-Hant": "音訊"
+    },
+    "mediaKindDocument": {
+      "en": "Document",
+      "zh-Hans": "文档",
+      "zh-Hant": "文件"
+    },
+    "mediaKindImage": {
+      "en": "Image",
+      "zh-Hans": "图片",
+      "zh-Hant": "圖片"
+    },
+    "mediaKindVideo": {
+      "en": "Video",
+      "zh-Hans": "视频",
+      "zh-Hant": "影片"
+    },
+    "mediaKindWeb": {
+      "en": "Webpage",
+      "zh-Hans": "网页",
+      "zh-Hant": "網頁"
+    },
+    "mediaOpenExternalHint": {
+      "en": "Press to open in the default app",
+      "zh-Hans": "按下在默认应用中打开",
+      "zh-Hant": "按下以在預設應用程式中開啟"
+    },
+    "mediaOpenPreviewHint": {
+      "en": "Press to open the preview",
+      "zh-Hans": "按下打开预览",
+      "zh-Hant": "按下開啟預覽"
+    },
+    "mediaPlaybackBackward": {
+      "en": "Back 10 seconds",
+      "zh-Hans": "后退 10 秒",
+      "zh-Hant": "後退 10 秒"
+    },
+    "mediaPlaybackBuffering": {
+      "en": "Buffering…",
+      "zh-Hans": "正在缓冲…",
+      "zh-Hant": "正在緩衝…"
+    },
+    "mediaPlaybackFailed": {
+      "en": "Unable to play this media",
+      "zh-Hans": "无法播放此媒体文件",
+      "zh-Hant": "無法播放此媒體檔案"
+    },
+    "mediaPlaybackForward": {
+      "en": "Forward 10 seconds",
+      "zh-Hans": "前进 10 秒",
+      "zh-Hant": "前進 10 秒"
+    },
+    "mediaPlaybackMute": {
+      "en": "Mute",
+      "zh-Hans": "静音",
+      "zh-Hant": "靜音"
+    },
+    "mediaPlaybackPause": {
+      "en": "Pause",
+      "zh-Hans": "暂停",
+      "zh-Hant": "暫停"
+    },
+    "mediaPlaybackPlay": {
+      "en": "Play",
+      "zh-Hans": "播放",
+      "zh-Hant": "播放"
+    },
+    "mediaPlaybackPosition": {
+      "en": "Playback position",
+      "zh-Hans": "播放进度",
+      "zh-Hant": "播放進度"
+    },
+    "mediaPlaybackRate": {
+      "en": "Playback Speed",
+      "zh-Hans": "播放速度",
+      "zh-Hant": "播放速度"
+    },
+    "mediaPlaybackRetry": {
+      "en": "Retry",
+      "zh-Hans": "重试",
+      "zh-Hant": "重試"
+    },
+    "mediaPlaybackUnmute": {
+      "en": "Unmute",
+      "zh-Hans": "取消静音",
+      "zh-Hant": "取消靜音"
+    },
+    "mediaPlaybackVolume": {
+      "en": "Volume",
+      "zh-Hans": "音量",
+      "zh-Hant": "音量"
+    },
+    "mediaSeekInterrupted": {
+      "en": "Seek interrupted. Current position restored.",
+      "zh-Hans": "定位中断，已恢复当前播放位置",
+      "zh-Hant": "定位中斷，已恢復目前播放位置"
+    },
+    "menuDeselectAll": {
+      "en": "Deselect All",
+      "zh-Hans": "取消全选",
+      "zh-Hant": "取消全選"
+    },
+    "menuEmptyTrash": {
+      "en": "Empty Recently Deleted…",
+      "zh-Hans": "清空「最近删除」…",
+      "zh-Hant": "清空「最近刪除」…"
+    },
+    "menuEmptyTrashTooltip": {
+      "en": "Permanently delete all items in Recently Deleted. This cannot be undone.",
+      "zh-Hans": "永久删除「最近删除」中的所有素材，无法撤销",
+      "zh-Hant": "永久刪除「最近刪除」中的所有素材，無法復原"
+    },
+    "menuExport": {
+      "en": "Export…",
+      "zh-Hans": "导出…",
+      "zh-Hant": "匯出…"
+    },
+    "menuImage": {
+      "en": "Image",
+      "zh-Hans": "图像",
+      "zh-Hant": "影像"
+    },
+    "menuImportFolder": {
+      "en": "Import Folder…",
+      "zh-Hans": "导入文件夹…",
+      "zh-Hant": "匯入資料夾…"
+    },
+    "menuNewAlbum": {
+      "en": "New Project",
+      "zh-Hans": "新建项目",
+      "zh-Hant": "新增專案"
+    },
+    "menuSearch": {
+      "en": "Search",
+      "zh-Hans": "搜索",
+      "zh-Hant": "搜尋"
+    },
+    "menuSelectAll": {
+      "en": "Select All",
+      "zh-Hans": "全选",
+      "zh-Hant": "全選"
+    },
+    "menuShare": {
+      "en": "Share…",
+      "zh-Hans": "分享…",
+      "zh-Hant": "分享…"
+    },
+    "menuStartSpeaking": {
+      "en": "Start Speaking",
+      "zh-Hans": "开始朗读",
+      "zh-Hant": "開始朗讀"
+    },
+    "menuToggleInspector": {
+      "en": "Show/Hide Details Panel",
+      "zh-Hans": "显示/隐藏详情面板",
+      "zh-Hant": "顯示/隱藏詳細資訊面板"
+    },
+    "menuToggleSortDirection": {
+      "en": "Toggle Sort Direction",
+      "zh-Hans": "切换排序方向",
+      "zh-Hant": "切換排序方向"
+    },
+    "messageActiveStatus": {
+      "en": "Operation status available",
+      "zh-Hans": "有当前操作状态",
+      "zh-Hant": "有目前操作狀態"
+    },
+    "messageAffectedFiles": {
+      "en": "View Results",
+      "zh-Hans": "涉及文件",
+      "zh-Hant": "檢視結果"
+    },
+    "messageCancelledMaterials": {
+      "en": "Cancelled %lld",
+      "zh-Hans": "取消 %lld 项",
+      "zh-Hant": "取消 %lld 項"
+    },
+    "messageCenterHelp": {
+      "en": "View operation status and import history",
+      "zh-Hans": "查看操作状态和导入历史",
+      "zh-Hant": "查看操作狀態和匯入記錄"
+    },
+    "messageCenterTitle": {
+      "en": "Messages",
+      "zh-Hans": "消息",
+      "zh-Hant": "訊息"
+    },
+    "messageClearHistory": {
+      "en": "Clear History",
+      "zh-Hans": "清除历史",
+      "zh-Hant": "清除記錄"
+    },
+    "messageClearHistoryHelp": {
+      "en": "Clear import history without affecting current operations",
+      "zh-Hans": "清除导入历史，不影响当前操作",
+      "zh-Hant": "清除匯入記錄，不影響目前操作"
+    },
+    "messageClose": {
+      "en": "Close Messages",
+      "zh-Hans": "关闭消息",
+      "zh-Hant": "關閉訊息"
+    },
+    "messageCurrentStatus": {
+      "en": "Current status",
+      "zh-Hans": "当前状态",
+      "zh-Hant": "目前狀態"
+    },
+    "messageEmptyImportResult": {
+      "en": "No items to import",
+      "zh-Hans": "没有素材需要导入",
+      "zh-Hant": "沒有素材需要匯入"
+    },
+    "messageFailedMaterials": {
+      "en": "%lld failed",
+      "zh-Hans": "%lld 项失败",
+      "zh-Hant": "%lld 項失敗"
+    },
+    "messageFailureDetails": {
+      "en": "View failure details (%lld)",
+      "zh-Hans": "查看失败详情（%lld）",
+      "zh-Hant": "查看失敗詳情（%lld）"
+    },
+    "messageHistoryEmpty": {
+      "en": "No message history",
+      "zh-Hans": "暂无历史消息",
+      "zh-Hant": "暫無歷史訊息"
+    },
+    "messageImportFailed": {
+      "en": "Import failed",
+      "zh-Hans": "导入失败",
+      "zh-Hant": "匯入失敗"
+    },
+    "messageImportHistory": {
+      "en": "Import history",
+      "zh-Hans": "导入历史",
+      "zh-Hant": "匯入記錄"
+    },
+    "messageImportedMaterials": {
+      "en": "Imported %lld",
+      "zh-Hans": "已导入 %lld 项",
+      "zh-Hant": "已匯入 %lld 項"
+    },
+    "messageNoUnread": {
+      "en": "No unread messages",
+      "zh-Hans": "没有未读消息",
+      "zh-Hant": "沒有未讀訊息"
+    },
+    "messageRemove": {
+      "en": "Remove this message",
+      "zh-Hans": "清除此消息",
+      "zh-Hant": "清除此訊息"
+    },
+    "messageRetryItem": {
+      "en": "Retry this item",
+      "zh-Hans": "重试此素材",
+      "zh-Hant": "重試此素材"
+    },
+    "messageSelectFiles": {
+      "en": "Choose files to import again…",
+      "zh-Hans": "重新选择文件导入…",
+      "zh-Hant": "重新選擇檔案匯入…"
+    },
+    "messageSelectFilesHelp": {
+      "en": "Choose the files to import again",
+      "zh-Hans": "重新选择需要导入的文件",
+      "zh-Hant": "重新選擇需要匯入的檔案"
+    },
+    "messageSkippedMaterials": {
+      "en": "Skipped %lld",
+      "zh-Hans": "跳过 %lld 项",
+      "zh-Hant": "略過 %lld 項"
+    },
+    "messageUnreadCount": {
+      "en": "%lld unread messages",
+      "zh-Hans": "%lld 条未读消息",
+      "zh-Hant": "%lld 則未讀訊息"
+    },
+    "minRatingStars": {
+      "en": "≥ %lld/5",
+      "zh-Hans": "≥ %lld 星",
+      "zh-Hant": "≥ %lld 星"
+    },
+    "moveToFolder": {
+      "en": "Move to Folder",
+      "zh-Hans": "移动到文件夹",
+      "zh-Hant": "移至資料夾"
+    },
+    "moveToRecycleBinFailed": {
+      "en": "Move to Recently Deleted failed: %@",
+      "zh-Hans": "移到「最近删除」失败：%@",
+      "zh-Hant": "移到「最近刪除」失敗：%@"
+    },
+    "movedDuplicates": {
+      "en": "Moved %lld duplicates to Recently Deleted",
+      "zh-Hans": "已移到「最近删除」 %lld 张重复图",
+      "zh-Hant": "已移到「最近刪除」 %lld 張重複圖"
+    },
+    "movedDuplicatesOne": {
+      "en": "Moved 1 duplicate to Recently Deleted",
+      "zh-Hans": "已移到「最近删除」 1 张重复图",
+      "zh-Hant": "已移到「最近刪除」 1 張重複圖"
+    },
+    "movedToRecycleBin": {
+      "en": "Moved to Recently Deleted. Items will be permanently deleted in %@.",
+      "zh-Hans": "已移到「最近删除」（%@后永久删除）",
+      "zh-Hant": "已移到「最近刪除」（%@後永久刪除）"
+    },
+    "newAlbum": {
+      "en": "New Project",
+      "zh-Hans": "新建项目",
+      "zh-Hant": "新增專案"
+    },
+    "newFileNamePlaceholder": {
+      "en": "New file name",
+      "zh-Hans": "新文件名",
+      "zh-Hant": "新檔案名"
+    },
+    "newFolder": {
+      "en": "New Folder",
+      "zh-Hans": "新建文件夹",
+      "zh-Hant": "新建資料夾"
+    },
+    "newFolderHint": {
+      "en": "Choose \"Skip\" to avoid duplicates.",
+      "zh-Hans": "选\\\"跳过\\\"避免重复导入。",
+      "zh-Hant": "選\\\"跳過\\\"避免重複匯入。"
+    },
+    "newFolderPrompt": {
+      "en": "Name the new folder",
+      "zh-Hans": "为新文件夹命名",
+      "zh-Hant": "為新資料夾命名"
+    },
+    "newTag": {
+      "en": "New Tag",
+      "zh-Hans": "新建标签",
+      "zh-Hant": "新增標籤"
+    },
+    "nextPhoto": {
+      "en": "Next",
+      "zh-Hans": "下一张",
+      "zh-Hant": "下一張"
+    },
+    "noRecentFiles": {
+      "en": "No Recent Files",
+      "zh-Hans": "无最近文件",
+      "zh-Hant": "無最近檔案"
+    },
+    "ok": {
+      "en": "OK",
+      "zh-Hans": "好",
+      "zh-Hant": "好"
+    },
+    "onboardingMarqueeTitle": {
+      "en": "Marquee Select",
+      "zh-Hans": "拖动鼠标框选多张照片",
+      "zh-Hant": "拖動滑鼠框選多張照片"
+    },
+    "openInDefaultApp": {
+      "en": "Open in Default App",
+      "zh-Hans": "在默认应用中打开",
+      "zh-Hant": "在預設應用程式中開啟"
+    },
+    "openRecent": {
+      "en": "Open Recent",
+      "zh-Hans": "最近打开",
+      "zh-Hant": "最近開啟"
+    },
+    "pendingPhotoNotFound": {
+      "en": "The specified photo was not found. It may be in Recently Deleted or outside the current filter.",
+      "zh-Hans": "未找到指定照片。可能在「最近删除」或当前筛选外。",
+      "zh-Hant": "未找到指定照片。可能在「最近刪除」或目前篩選外。"
+    },
+    "permanentDeletionMissingPhoto": {
+      "en": "The selected photo is no longer in the database and cannot be safely deleted permanently.",
+      "zh-Hans": "所选照片已不在数据库中，无法安全永久删除。",
+      "zh-Hant": "所選照片已不在資料庫中，無法安全永久刪除。"
+    },
+    "permanentDeletionUnsavedPhoto": {
+      "en": "Selected photos have pending changes in this or another window. Save or cancel those edits, then retry permanent deletion.",
+      "zh-Hans": "所选照片在当前或其他窗口仍有未保存的修改。请先保存或取消这些编辑，再重试永久删除。",
+      "zh-Hant": "所選照片在目前或其他視窗仍有未儲存的修改。請先儲存或取消這些編輯，再重試永久刪除。"
+    },
+    "permanentlyDeleteSelected": {
+      "en": "Permanently Delete Selected",
+      "zh-Hans": "永久删除选中",
+      "zh-Hant": "永久刪除所選項目"
+    },
+    "permanentlyDeleteWarning": {
+      "en": "Selected items will be permanently deleted. This cannot be undone.",
+      "zh-Hans": "将永久删除所选素材。此操作无法撤销。",
+      "zh-Hant": "將永久刪除所選素材。此操作無法復原。"
+    },
+    "permanentlyDeleted": {
+      "en": "Permanently deleted %lld items",
+      "zh-Hans": "已永久删除 %lld 项素材",
+      "zh-Hant": "已永久刪除 %lld 項素材"
+    },
+    "permanentlyDeletedOne": {
+      "en": "Permanently deleted 1 item",
+      "zh-Hans": "已永久删除 1 项素材",
+      "zh-Hant": "已永久刪除 1 項素材"
+    },
+    "photoAddTag": {
+      "en": "Add Tag",
+      "zh-Hans": "添加标签",
+      "zh-Hant": "加入標籤"
+    },
+    "photoBatchRename": {
+      "en": "Batch Rename",
+      "zh-Hans": "批量重命名",
+      "zh-Hant": "批量重新命名"
+    },
+    "photoBatchRenameUndo": {
+      "en": "Undo Batch Rename",
+      "zh-Hans": "撤销批量重命名",
+      "zh-Hant": "撤銷批量重新命名"
+    },
+    "photoClearRating": {
+      "en": "Clear Rating",
+      "zh-Hans": "清除评分",
+      "zh-Hant": "清除評分"
+    },
+    "photoCount": {
+      "en": "%lld",
+      "zh-Hans": "%lld",
+      "zh-Hant": "%lld"
+    },
+    "photoFolderAssign": {
+      "en": "Move to",
+      "zh-Hans": "移动到",
+      "zh-Hant": "移動到"
+    },
+    "photoFolderMoveFailed": {
+      "en": "Failed to %1$@ photo %2$@: %3$@",
+      "zh-Hans": "照片%1$@%2$@失败：%3$@",
+      "zh-Hant": "照片%1$@%2$@失敗：%3$@"
+    },
+    "photoFolderNameSuffix": {
+      "en": "to %@",
+      "zh-Hans": "到 %@",
+      "zh-Hant": "到 %@"
+    },
+    "photoFolderRemove": {
+      "en": "Remove from Folder",
+      "zh-Hans": "移出",
+      "zh-Hant": "移出"
+    },
+    "photoMetadataUpdateFailed": {
+      "en": "Failed to %1$@ photo: %2$@",
+      "zh-Hans": "照片%1$@失败：%2$@",
+      "zh-Hant": "照片%1$@失敗：%2$@"
+    },
+    "photoPosition": {
+      "en": "%lld / %lld",
+      "zh-Hans": "%lld / %lld",
+      "zh-Hant": "%lld / %lld"
+    },
+    "photoPosition1Indexed": {
+      "en": "%lld / %lld",
+      "zh-Hans": "%lld / %lld",
+      "zh-Hant": "%lld / %lld"
+    },
+    "photoRatingClearHint": {
+      "en": "Clear rating",
+      "zh-Hans": "清除评分",
+      "zh-Hant": "清除評分"
+    },
+    "photoRatingClearLabel": {
+      "en": "Clear rating for %@",
+      "zh-Hans": "清除 %@ 的评分",
+      "zh-Hant": "清除 %@ 的評分"
+    },
+    "photoRatingCompactHint": {
+      "en": "Choose rating",
+      "zh-Hans": "选择评分",
+      "zh-Hant": "選擇評分"
+    },
+    "photoRatingCompactLabel": {
+      "en": "Rating",
+      "zh-Hans": "评分",
+      "zh-Hant": "評分"
+    },
+    "photoRatingNoneShort": {
+      "en": "None",
+      "zh-Hans": "未评",
+      "zh-Hant": "未評"
+    },
+    "photoRatingSelected": {
+      "en": "Rated to this level",
+      "zh-Hans": "已评到此星级",
+      "zh-Hant": "已評至此星級"
+    },
+    "photoRatingSetHint": {
+      "en": "Rate %ld out of 5",
+      "zh-Hans": "设为 %ld 星",
+      "zh-Hant": "設為 %ld 星"
+    },
+    "photoRatingSetLabel": {
+      "en": "Rate %@ %ld out of 5",
+      "zh-Hans": "%@ 设为 %ld 星",
+      "zh-Hant": "%@ 設為 %ld 星"
+    },
+    "photoRatingUnrated": {
+      "en": "Unrated",
+      "zh-Hans": "未评分",
+      "zh-Hant": "未評分"
+    },
+    "photoRatingUnselected": {
+      "en": "Not rated to this level",
+      "zh-Hans": "未评到此星级",
+      "zh-Hant": "未評至此星級"
+    },
+    "photoRatingValueFormat": {
+      "en": "%ld out of 5",
+      "zh-Hans": "%ld 星",
+      "zh-Hant": "%ld 星"
+    },
+    "photoRemoveTag": {
+      "en": "Remove Tag",
+      "zh-Hans": "移除标签",
+      "zh-Hant": "移除標籤"
+    },
+    "photoRename": {
+      "en": "Rename",
+      "zh-Hans": "重命名",
+      "zh-Hant": "重新命名"
+    },
+    "photoRenameInvalidOrExists": {
+      "en": "The name is invalid, the file already exists, or renaming failed.",
+      "zh-Hans": "名称无效、文件已存在或重命名失败",
+      "zh-Hant": "名稱無效、檔案已存在或重新命名失敗"
+    },
+    "photoRenamePreservesExtension": {
+      "en": "Enter a new name. The file extension stays unchanged.",
+      "zh-Hans": "输入新名称，文件扩展名将保持不变。",
+      "zh-Hant": "輸入新名稱，檔案副檔名將保持不變。"
+    },
+    "photoSetCaptureDate": {
+      "en": "set capture date",
+      "zh-Hans": "设置拍摄时间",
+      "zh-Hant": "設定拍攝時間"
+    },
+    "photoSetNote": {
+      "en": "save note",
+      "zh-Hans": "保存备注",
+      "zh-Hant": "儲存備註"
+    },
+    "photoSetRating": {
+      "en": "Set Rating",
+      "zh-Hans": "设置评分",
+      "zh-Hant": "設定評分"
+    },
+    "photoShapeLandscape": {
+      "en": "Landscape",
+      "zh-Hans": "横图",
+      "zh-Hant": "橫圖"
+    },
+    "photoShapePortrait": {
+      "en": "Portrait",
+      "zh-Hans": "竖图",
+      "zh-Hant": "豎圖"
+    },
+    "photoShapeSquare": {
+      "en": "Square",
+      "zh-Hans": "方形",
+      "zh-Hant": "方形"
+    },
+    "previousPhoto": {
+      "en": "Previous",
+      "zh-Hans": "上一张",
+      "zh-Hant": "上一張"
+    },
+    "purgeExpiredFailed": {
+      "en": "Could not remove expired items: %@",
+      "zh-Hans": "清理过期素材失败：%@",
+      "zh-Hant": "清理過期素材失敗：%@"
+    },
+    "purgeItemsFailed": {
+      "en": "Could not permanently delete selected items: %@",
+      "zh-Hans": "永久删除所选素材失败：%@",
+      "zh-Hant": "永久刪除所選素材失敗：%@"
+    },
+    "ratingAny": {
+      "en": "All",
+      "zh-Hans": "全部",
+      "zh-Hant": "全部"
+    },
+    "ratingCategory": {
+      "en": "Rating",
+      "zh-Hans": "评分",
+      "zh-Hant": "評分"
+    },
+    "ratingCurrent": {
+      "en": "Rated %lld out of 5 (click to clear)",
+      "zh-Hans": "当前 %lld 星（点击清除）",
+      "zh-Hant": "目前 %lld 星（點擊清除）"
+    },
+    "ratingSetTo": {
+      "en": "Rate %lld out of 5",
+      "zh-Hans": "设为 %lld 星",
+      "zh-Hant": "設為 %lld 星"
+    },
+    "ratingStars": {
+      "en": "%lld stars",
+      "zh-Hans": "%lld 星",
+      "zh-Hant": "%lld 星"
+    },
+    "ratingStarsAccessibility": {
+      "en": "%lld-star rating",
+      "zh-Hans": "%lld 星评分",
+      "zh-Hant": "%lld 星評分"
+    },
+    "ratingStarsOne": {
+      "en": "1 star",
+      "zh-Hans": "1 星",
+      "zh-Hant": "1 星"
+    },
+    "recentFile": {
+      "en": "%lld. %@",
+      "zh-Hans": "%lld. %@",
+      "zh-Hant": "%lld. %@"
+    },
+    "recentSearches": {
+      "en": "Recent Searches",
+      "zh-Hans": "最近搜索",
+      "zh-Hant": "最近搜尋"
+    },
+    "recordsDeletedPendingCleanup": {
+      "en": "Deleted %lld records; some files still need cleanup",
+      "zh-Hans": "已删除 %lld 条记录，部分文件待清理",
+      "zh-Hant": "已刪除 %lld 筆記錄，部分檔案待清理"
+    },
+    "recordsDeletedPendingCleanupOne": {
+      "en": "Deleted 1 record; some files still need cleanup",
+      "zh-Hans": "已删除 1 条记录，部分文件待清理",
+      "zh-Hant": "已刪除 1 筆記錄，部分檔案待清理"
+    },
+    "recycleBinCount": {
+      "en": "%lld items in Recently Deleted",
+      "zh-Hans": "「最近删除」中有 %lld 项素材",
+      "zh-Hant": "「最近刪除」中有 %lld 項素材"
+    },
+    "recycleBinCountOne": {
+      "en": "1 item in Recently Deleted",
+      "zh-Hans": "「最近删除」中有 1 项素材",
+      "zh-Hant": "「最近刪除」中有 1 項素材"
+    },
+    "recycleBinOperationFailed": {
+      "en": "Recently Deleted operation failed: %@",
+      "zh-Hans": "「最近删除」操作失败：%@",
+      "zh-Hant": "「最近刪除」操作失敗：%@"
+    },
+    "recycleBinSubtitle": {
+      "en": "Deleted items go to Recently Deleted first, and are permanently deleted after the number of days below.",
+      "zh-Hans": "删除的图片会先进入最近删除，超过下面设置的天数后会被自动永久删除。",
+      "zh-Hant": "刪除的素材會先進入最近刪除，超過下面設定的天數後會被自動永久刪除。"
+    },
+    "recycledBinEmptied": {
+      "en": "Permanently deleted %lld items",
+      "zh-Hans": "已永久删除 %lld 项素材",
+      "zh-Hant": "已永久刪除 %lld 項素材"
+    },
+    "redo": {
+      "en": "Redo",
+      "zh-Hans": "重做",
+      "zh-Hant": "重做"
+    },
+    "redoWithAction": {
+      "en": "Redo %@",
+      "zh-Hans": "重做 %@",
+      "zh-Hant": "重做 %@"
+    },
+    "relinkOperation": {
+      "en": "relocate original",
+      "zh-Hans": "重新定位原文件",
+      "zh-Hant": "重新定位原片"
+    },
+    "relinkOriginalPhoto": {
+      "en": "Locate Original…",
+      "zh-Hans": "重新定位原文件…",
+      "zh-Hant": "重新定位原片…"
+    },
+    "relinkPanelMessage": {
+      "en": "Choose the original file for this photo",
+      "zh-Hans": "请选择对应的原文件",
+      "zh-Hant": "請選擇這張照片的原片"
+    },
+    "relinkPanelPrompt": {
+      "en": "Choose Original",
+      "zh-Hans": "选择原文件",
+      "zh-Hant": "選擇原片"
+    },
+    "relinkSucceeded": {
+      "en": "Original file relocated",
+      "zh-Hans": "已重新定位原文件",
+      "zh-Hant": "已重新定位原片"
+    },
+    "removeFromFolder": {
+      "en": "Remove from Folder",
+      "zh-Hans": "移出文件夹",
+      "zh-Hant": "移出資料夾"
+    },
+    "rename": {
+      "en": "Rename",
+      "zh-Hans": "重命名",
+      "zh-Hant": "重新命名"
+    },
+    "renameAlbum": {
+      "en": "Rename Project",
+      "zh-Hans": "重命名项目",
+      "zh-Hant": "重新命名專案"
+    },
+    "renameFailed": {
+      "en": "Rename failed: %@",
+      "zh-Hans": "重命名失败：%@",
+      "zh-Hant": "重命名失敗：%@"
+    },
+    "renameHint": {
+      "en": "New photo name (without extension)",
+      "zh-Hans": "给图片一个新名字（不包含扩展名）",
+      "zh-Hant": "給圖片一個新名字（不包含擴充名）"
+    },
+    "renameOneFile": {
+      "en": "Rename 1 file",
+      "zh-Hans": "重命名 1 个文件",
+      "zh-Hant": "重新命名 1 個檔案"
+    },
+    "renamePhotoTitle": {
+      "en": "Rename",
+      "zh-Hans": "重命名",
+      "zh-Hant": "重命名"
+    },
+    "renameSmartFolder": {
+      "en": "Rename Smart Project",
+      "zh-Hans": "重命名智能项目",
+      "zh-Hant": "重新命名智慧型專案"
+    },
+    "renameTag": {
+      "en": "Rename Tag",
+      "zh-Hans": "重命名标签",
+      "zh-Hant": "重新命名標籤"
+    },
+    "renameTargetExists": {
+      "en": "Rename failed: %@ already exists",
+      "zh-Hans": "重命名失败：%@ 已存在",
+      "zh-Hant": "重新命名失敗：%@ 已存在"
+    },
+    "restoreCancellationFailed": {
+      "en": "Could not cancel the pending restore. Do not restart the app; check the library folder permissions and try again.",
+      "zh-Hans": "无法取消待执行的恢复。请勿重新启动应用，检查图库目录权限后重试。",
+      "zh-Hant": "無法取消待執行的還原。請勿重新啟動應用程式，檢查圖庫目錄權限後重試。"
+    },
+    "restoreItemsFailed": {
+      "en": "Could not restore items: %@",
+      "zh-Hans": "恢复素材失败：%@",
+      "zh-Hant": "復原素材失敗：%@"
+    },
+    "restoreLegacyRequest": {
+      "en": "An earlier restore request expired. Your library is unchanged. To restore, select the backup again in Settings.",
+      "zh-Hans": "旧版恢复请求已失效，图库未更改。如需恢复，请在设置中重新选择备份。",
+      "zh-Hant": "舊版還原要求已失效，圖庫未變更。如需還原，請在設定中重新選擇備份。"
+    },
+    "restoreSelected": {
+      "en": "Restore Selected",
+      "zh-Hans": "恢复选中",
+      "zh-Hant": "復原所選項目"
+    },
+    "restoredShort": {
+      "en": "Restored %lld items",
+      "zh-Hans": "已恢复 %lld 项素材",
+      "zh-Hant": "已復原 %lld 項素材"
+    },
+    "restoredShortOne": {
+      "en": "Restored 1 item",
+      "zh-Hans": "已恢复 1 项素材",
+      "zh-Hant": "已復原 1 項素材"
+    },
+    "revealInFinder": {
+      "en": "Reveal in Finder",
+      "zh-Hans": "在 Finder 中显示",
+      "zh-Hant": "在 Finder 中顯示"
+    },
+    "safariInstallRecheck": {
+      "en": "Check Again",
+      "zh-Hans": "重新检查",
+      "zh-Hant": "重新檢查"
+    },
+    "safariUnsignedDebugHelp": {
+      "en": "If the test extension is missing, first run ImageGallery. For an unsigned development build, enable Show features for web developers in Safari Settings > Advanced, then enable Allow unsigned extensions under Developer. Enable it again after quitting Safari.",
+      "zh-Hans": "如果测试版扩展未出现，请先运行 ImageGallery。未签名的开发构建：在 Safari“设置 > 高级”中打开“显示供网页开发者使用的功能”，再到“开发者”中勾选“允许未签名的扩展”。退出 Safari 后需重新勾选。",
+      "zh-Hant": "如果測試版擴充功能未出現，請先執行 ImageGallery。未簽署的開發版本：在 Safari「設定 > 進階」中開啟「顯示網頁開發者功能」，再到「開發者」中勾選「允許未簽署的擴充功能」。結束 Safari 後需重新勾選。"
+    },
+    "search": {
+      "en": "Search",
+      "zh-Hans": "搜索",
+      "zh-Hant": "搜尋"
+    },
+    "searchAllTypes": {
+      "en": "All Types",
+      "zh-Hans": "全部类型",
+      "zh-Hant": "所有類型"
+    },
+    "searchAnyColor": {
+      "en": "Any Color Label",
+      "zh-Hans": "不限色标",
+      "zh-Hant": "不限色標"
+    },
+    "searchAnyRating": {
+      "en": "Any Rating",
+      "zh-Hans": "不限评分",
+      "zh-Hant": "不限評分"
+    },
+    "searchClearConditions": {
+      "en": "Clear Filters",
+      "zh-Hans": "清除筛选条件",
+      "zh-Hant": "清除篩選條件"
+    },
+    "searchClearWords": {
+      "en": "Clear Search Text",
+      "zh-Hans": "清除搜索词",
+      "zh-Hant": "清除搜尋詞"
+    },
+    "searchClose": {
+      "en": "Close Search",
+      "zh-Hans": "关闭搜索",
+      "zh-Hant": "關閉搜尋"
+    },
+    "searchColor": {
+      "en": "Color Label",
+      "zh-Hans": "色标",
+      "zh-Hant": "色標"
+    },
+    "searchFileType": {
+      "en": "File Type",
+      "zh-Hans": "文件类型",
+      "zh-Hant": "檔案類型"
+    },
+    "searchHelpExample": {
+      "en": "e.g. \"beach #family rating:>=4\" → matches all three conditions",
+      "zh-Hans": "例: 海滩 #家庭 rating:>=4 → 同时匹配三个条件",
+      "zh-Hant": "例: 海灘 #家庭 rating:>=4 → 同時匹配三個條件"
+    },
+    "searchHelpSyntax": {
+      "en": "Search syntax: #tag / @folder / rating:>=N (rating at least N) / multiple tokens separated by space are AND-combined",
+      "zh-Hans": "搜索语法: #标签 / @文件夹 / rating:>=N (评分≥N) / 普通文本多 token 空格分隔 AND 叠加",
+      "zh-Hant": "搜尋語法: #標籤 / @資料夾 / rating:>=N (評分≥N) / 一般文字多個 token 以空白分隔並以 AND 組合"
+    },
+    "searchHint": {
+      "en": "Search Media",
+      "zh-Hans": "搜索媒体",
+      "zh-Hant": "搜尋媒體"
+    },
+    "searchMediaPlaceholder": {
+      "en": "Search names, notes, projects or tags",
+      "zh-Hans": "搜索素材名称、备注、项目或标签",
+      "zh-Hant": "搜尋素材名稱、備註、專案或標籤"
+    },
+    "searchNoProjects": {
+      "en": "No Projects",
+      "zh-Hans": "没有项目",
+      "zh-Hant": "沒有專案"
+    },
+    "searchNoSuggestions": {
+      "en": "No matches. Try another keyword or remove filters.",
+      "zh-Hans": "没有匹配结果。试试其他关键词或移除筛选条件。",
+      "zh-Hant": "沒有符合結果。試試其他關鍵字或移除篩選條件。"
+    },
+    "searchNoTags": {
+      "en": "No Tags",
+      "zh-Hans": "没有标签",
+      "zh-Hant": "沒有標籤"
+    },
+    "searchPlaceholder": {
+      "en": "Search photos, tags…",
+      "zh-Hans": "搜索 #标签 @文件夹 rating:>=4",
+      "zh-Hant": "搜尋照片、標籤…"
+    },
+    "searchProjectCount": {
+      "en": "Projects: %lld",
+      "zh-Hans": "%lld 个项目",
+      "zh-Hant": "%lld 個專案"
+    },
+    "searchProjects": {
+      "en": "Projects",
+      "zh-Hans": "项目",
+      "zh-Hant": "專案"
+    },
+    "searchRating": {
+      "en": "Rating",
+      "zh-Hans": "评分",
+      "zh-Hant": "評分"
+    },
+    "searchRemoveCondition": {
+      "en": "Remove this condition",
+      "zh-Hans": "移除此条件",
+      "zh-Hant": "移除此條件"
+    },
+    "searchRemoveRecent": {
+      "en": "Remove recent search",
+      "zh-Hans": "移除最近搜索",
+      "zh-Hant": "移除最近搜尋"
+    },
+    "searchResultCount": {
+      "en": "Results: %lld",
+      "zh-Hans": "%lld 项素材",
+      "zh-Hant": "%lld 項素材"
+    },
+    "searchScope": {
+      "en": "Scope: ",
+      "zh-Hans": "范围：",
+      "zh-Hant": "範圍："
+    },
+    "searchSuggestionAnnouncement": {
+      "en": "%@, %@, item %lld of %lld",
+      "zh-Hans": "%@，%@，第 %lld 项，共 %lld 项",
+      "zh-Hant": "%@，%@，第 %lld 項，共 %lld 項"
+    },
+    "searchSuggestionMedia": {
+      "en": "Item",
+      "zh-Hans": "素材",
+      "zh-Hant": "素材"
+    },
+    "searchSuggestionOpenHint": {
+      "en": "Press to open",
+      "zh-Hans": "按下打开",
+      "zh-Hant": "按下開啟"
+    },
+    "searchSuggestionProject": {
+      "en": "Project",
+      "zh-Hans": "项目",
+      "zh-Hant": "專案"
+    },
+    "searchSuggestionSelected": {
+      "en": "Selected",
+      "zh-Hans": "已选中",
+      "zh-Hant": "已選取"
+    },
+    "searchSuggestionTag": {
+      "en": "Tag",
+      "zh-Hans": "标签",
+      "zh-Hant": "標籤"
+    },
+    "searchSuggestions": {
+      "en": "Search suggestions",
+      "zh-Hans": "搜索建议",
+      "zh-Hant": "搜尋建議"
+    },
+    "searchTagCount": {
+      "en": "Tags: %lld",
+      "zh-Hans": "%lld 个标签",
+      "zh-Hant": "%lld 個標籤"
+    },
+    "searchTags": {
+      "en": "Tags",
+      "zh-Hans": "标签",
+      "zh-Hant": "標籤"
+    },
+    "searchUpdating": {
+      "en": "Searching…",
+      "zh-Hans": "正在搜索…",
+      "zh-Hant": "正在搜尋…"
+    },
+    "selectAPhoto": {
+      "en": "Select a photo",
+      "zh-Hans": "选择一张图片",
+      "zh-Hant": "選擇一張圖片"
+    },
+    "selectAPhotoHint": {
+      "en": "← → navigate · ⌘+click multi-select · drag box-select",
+      "zh-Hans": "← → 切换 · ⌘+点击 多选 · 拖动 框选",
+      "zh-Hant": "← → 切換 · ⌘+點擊 多選 · 拖曳 框選"
+    },
+    "selectedCount": {
+      "en": "%lld selected",
+      "zh-Hans": "已选 %lld 项",
+      "zh-Hant": "已選 %lld 項"
+    },
+    "setSelectionRating": {
+      "en": "Rate %lld items %lld out of 5",
+      "zh-Hans": "将 %lld 项素材设为 %lld 星",
+      "zh-Hant": "將 %lld 項素材設為 %lld 星"
+    },
+    "settingsAboutMacOSVersionLabel": {
+      "en": "macOS version",
+      "zh-Hans": "macOS 版本",
+      "zh-Hant": "macOS 版本"
+    },
+    "settingsAboutSystemInfoTitle": {
+      "en": "System Information",
+      "zh-Hans": "系统信息",
+      "zh-Hant": "系統資訊"
+    },
+    "settingsAccentSectionSubtitle": {
+      "en": "Choose the app's primary color — affects buttons, selection state, links, etc.",
+      "zh-Hans": "选择应用的主色调，影响按钮、选中状态、链接等。",
+      "zh-Hant": "選擇應用程式的主要色調，影響按鈕、選取狀態、連結等。"
+    },
+    "settingsAccentSectionTitle": {
+      "en": "Accent Color",
+      "zh-Hans": "强调色",
+      "zh-Hant": "強調色"
+    },
+    "settingsAccessibilityLinkMisconfigured": {
+      "en": "Link config error: %@",
+      "zh-Hans": "链接配置错误: %@",
+      "zh-Hant": "連結設定錯誤: %@"
+    },
+    "settingsAdvancedClearCache": {
+      "en": "Clear Thumbnail Cache",
+      "zh-Hans": "清理缩略图缓存",
+      "zh-Hant": "清理縮圖快取"
+    },
+    "settingsAdvancedClearCacheSubtitle": {
+      "en": "Delete all generated thumbnail cache files. Thumbnails are regenerated the next time photos are opened.",
+      "zh-Hans": "删除所有已生成的缩略图缓存文件。下次打开图片时会重新生成",
+      "zh-Hant": "刪除所有已產生的縮圖快取檔案。下次開啟圖片時會重新產生"
+    },
+    "settingsAdvancedOpenLogs": {
+      "en": "Open Logs Folder",
+      "zh-Hans": "打开日志目录",
+      "zh-Hant": "開啟日誌目錄"
+    },
+    "settingsAdvancedOpenLogsSubtitle": {
+      "en": "Reveal the app logs folder in Finder for attaching to bug reports.",
+      "zh-Hans": "在 Finder 中显示 app 日志目录, 供 bug 报告时附带",
+      "zh-Hant": "在 Finder 中顯示 App 記錄資料夾，以便附加至錯誤報告。"
+    },
+    "settingsAdvancedRebuildIndex": {
+      "en": "Rebuild Database Index",
+      "zh-Hans": "重建数据库索引",
+      "zh-Hant": "重建資料庫索引"
+    },
+    "settingsAdvancedRebuildIndexSubtitle": {
+      "en": "Rescan the library folder and synchronize the database with the file system to repair missing or orphaned entries.",
+      "zh-Hans": "重新扫描图库目录, 同步数据库与文件系统状态 (修复缺失/孤立条目)",
+      "zh-Hant": "重新掃描圖庫目錄, 同步資料庫與檔案系統狀態 (修復缺失/孤立條目)"
+    },
+    "settingsAdvancedRebuildThumbs": {
+      "en": "Rebuild Thumbnail Cache",
+      "zh-Hans": "重建缩略图缓存",
+      "zh-Hant": "重建縮圖快取"
+    },
+    "settingsAdvancedRebuildThumbsSubtitle": {
+      "en": "Clear the cache, then regenerate every thumbnail using the current quality setting. This may take a while.",
+      "zh-Hans": "清空缓存后立即按当前质量设置重新生成所有缩略图 (耗时较长)",
+      "zh-Hant": "清空快取後立即按目前品質設定重新產生所有縮圖 (耗時較長)"
+    },
+    "settingsAdvancedSubtitle": {
+      "en": "One-time actions, do not persist preferences.",
+      "zh-Hans": "一次性操作, 不会持久化偏好。",
+      "zh-Hant": "一次性操作, 不會持久化偏好。"
+    },
+    "settingsAdvancedTitle": {
+      "en": "Advanced",
+      "zh-Hans": "高级",
+      "zh-Hant": "進階"
+    },
+    "settingsAppInfoTitle": {
+      "en": "App Info",
+      "zh-Hans": "应用信息",
+      "zh-Hant": "應用資訊"
+    },
+    "settingsAppearanceLabel": {
+      "en": "Appearance",
+      "zh-Hans": "外观",
+      "zh-Hant": "外觀"
+    },
+    "settingsAppearanceSubtitle": {
+      "en": "System matches the macOS appearance.",
+      "zh-Hans": "“跟随系统”会随 macOS 自动切换。",
+      "zh-Hant": "「跟隨系統」會隨 macOS 自動切換。"
+    },
+    "settingsAppearanceTitle": {
+      "en": "Appearance",
+      "zh-Hans": "外观",
+      "zh-Hant": "外觀"
+    },
+    "settingsAutoCleanupSubtitle": {
+      "en": "Items in Recently Deleted are automatically deleted permanently after the retention period.",
+      "zh-Hans": "移到「最近删除」的素材将在保留期满后自动永久删除。",
+      "zh-Hant": "移到「最近刪除」的素材將在保留期滿後自動永久刪除。"
+    },
+    "settingsAutoCleanupTitle": {
+      "en": "Auto Cleanup",
+      "zh-Hans": "自动清理",
+      "zh-Hant": "自動清理"
+    },
+    "settingsAutoDedupeLabel": {
+      "en": "Auto-deduplicate on import",
+      "zh-Hans": "导入时自动去重",
+      "zh-Hant": "匯入時自動去除重複"
+    },
+    "settingsAutoGenerateThumbnailsDescription": {
+      "en": "Auto-generate thumbnail cache on import for faster browsing",
+      "zh-Hans": "导入时自动生成缩略图缓存, 提升后续浏览速度",
+      "zh-Hant": "匯入時自動產生縮圖快取, 提升後續瀏覽速度"
+    },
+    "settingsAutoThumbnailsLabel": {
+      "en": "Generate Thumbnails During Import",
+      "zh-Hans": "导入时生成缩略图",
+      "zh-Hant": "匯入時產生縮圖"
+    },
+    "settingsBackupAlreadyRunning": {
+      "en": "A library backup is already in progress.",
+      "zh-Hans": "已有图库备份正在进行中。",
+      "zh-Hant": "已有圖庫備份正在進行中。"
+    },
+    "settingsBackupCancelled": {
+      "en": "Backup canceled. No usable backup package was created.",
+      "zh-Hans": "备份已取消，未创建可用的备份包。",
+      "zh-Hant": "備份已取消，未建立可用的備份套件。"
+    },
+    "settingsBackupComplete": {
+      "en": "The library backup was created and verified.",
+      "zh-Hans": "图库备份已创建并通过校验。",
+      "zh-Hant": "圖庫備份已建立並通過驗證。"
+    },
+    "settingsBackupRowTitle": {
+      "en": "Create backup",
+      "zh-Hans": "创建备份",
+      "zh-Hant": "建立備份"
+    },
+    "settingsBackupSubtitle": {
+      "en": "Save and verify a complete copy of this library.",
+      "zh-Hans": "保存当前图库的完整副本并校验。",
+      "zh-Hant": "儲存目前圖庫的完整副本並驗證。"
+    },
+    "settingsBackupTitle": {
+      "en": "Backup and Restore",
+      "zh-Hans": "备份与恢复",
+      "zh-Hant": "備份與復原"
+    },
+    "settingsBrowserChromiumCopyPathAction": {
+      "en": "Copy Path",
+      "zh-Hans": "复制路径",
+      "zh-Hant": "複製路徑"
+    },
+    "settingsBrowserChromiumFolderDescription": {
+      "en": "Turn on Developer mode on the browser's extension page, choose Load unpacked, then select the “Chrome” folder inside the copied path.",
+      "zh-Hans": "在浏览器的扩展页面开启“开发者模式”，选择“加载已解压的扩展程序”，再选择复制路径中的“Chrome”文件夹。",
+      "zh-Hant": "在瀏覽器的擴充功能頁面開啟「開發人員模式」，選擇「載入未封裝項目」，再選取複製路徑中的「Chrome」資料夾。"
+    },
+    "settingsBrowserChromiumFolderTitle": {
+      "en": "Extension Folder",
+      "zh-Hans": "扩展文件夹",
+      "zh-Hant": "擴充功能資料夾"
+    },
+    "settingsBrowserChromiumHostNotice": {
+      "en": "The browser needs a communication component to send images to ImageGallery. Follow the setup guide to register it.",
+      "zh-Hans": "浏览器需要通信组件才能将图片发送到 ImageGallery；请按照安装指引登记。",
+      "zh-Hant": "瀏覽器需要通訊元件才能將圖片傳送至 ImageGallery；請依照安裝指引登記。"
+    },
+    "settingsBrowserChromiumMissingFolder": {
+      "en": "This build does not include the Chromium extension folder, so it cannot be loaded from here.",
+      "zh-Hans": "当前构建未内置 Chromium 扩展文件夹，无法从这里加载。",
+      "zh-Hant": "目前組建未內建 Chromium 擴充功能資料夾，無法從這裡載入。"
+    },
+    "settingsBrowserChromiumNoBrowser": {
+      "en": "No Chrome, Edge, or Brave installation was found. Once one is installed, its entry appears here.",
+      "zh-Hans": "未检测到 Chrome、Edge 或 Brave。安装其中之一后，这里会显示对应的入口。",
+      "zh-Hant": "未偵測到 Chrome、Edge 或 Brave。安裝其中之一後，這裡會顯示對應的入口。"
+    },
+    "settingsBrowserChromiumOpenAction": {
+      "en": "Open Extensions Page",
+      "zh-Hans": "打开扩展页面",
+      "zh-Hant": "開啟擴充功能頁面"
+    },
+    "settingsBrowserChromiumOpenFailed": {
+      "en": "The extensions page could not be opened automatically. Type chrome://extensions in the address bar.",
+      "zh-Hans": "无法自动打开扩展页面，请在地址栏输入 chrome://extensions。",
+      "zh-Hant": "無法自動開啟擴充功能頁面，請在位址欄輸入 chrome://extensions。"
+    },
+    "settingsBrowserChromiumPathCopied": {
+      "en": "Copied the parent folder. In the browser's picker, select the “%@” folder inside it.",
+      "zh-Hans": "已复制上一级路径，请在浏览器的选择窗口中选中其中的“%@”文件夹。",
+      "zh-Hant": "已複製上一層路徑，請在瀏覽器的選擇視窗中選取其中的「%@」資料夾。"
+    },
+    "settingsBrowserChromiumRevealAction": {
+      "en": "Show in Finder",
+      "zh-Hans": "在 Finder 中显示",
+      "zh-Hant": "在 Finder 中顯示"
+    },
+    "settingsBrowserHelpDetail": {
+      "en": "Review installation steps or report a problem.",
+      "zh-Hans": "查看安装步骤或报告问题。",
+      "zh-Hant": "查看安裝步驟或回報問題。"
+    },
+    "settingsBrowserHelpTitle": {
+      "en": "Help and feedback",
+      "zh-Hans": "使用与反馈",
+      "zh-Hant": "使用與回饋"
+    },
+    "settingsBrowserInstallBundleReady": {
+      "en": "Already inside ImageGallery; nothing to download.",
+      "zh-Hans": "已内置于 ImageGallery，无需单独下载。",
+      "zh-Hant": "已內建於 ImageGallery，無需單獨下載。"
+    },
+    "settingsBrowserInstallCloseAction": {
+      "en": "Done",
+      "zh-Hans": "完成",
+      "zh-Hant": "完成"
+    },
+    "settingsBrowserInstallEnableAction": {
+      "en": "Open Safari Settings",
+      "zh-Hans": "打开 Safari 设置",
+      "zh-Hant": "開啟 Safari 設定"
+    },
+    "settingsBrowserInstallEnableDetail": {
+      "en": "Open Safari Settings, select Extensions, and enable ImageGallery 网页收集. Then return here.",
+      "zh-Hans": "打开 Safari 设置，在“扩展”中勾选“ImageGallery 网页收集”，然后返回这里。",
+      "zh-Hant": "開啟 Safari 設定，在「擴充功能」中勾選「ImageGallery 網頁收集」，然後返回這裡。"
+    },
+    "settingsBrowserInstallEnableDone": {
+      "en": "Enabled.",
+      "zh-Hans": "已启用。",
+      "zh-Hant": "已啟用。"
+    },
+    "settingsBrowserInstallEntryAction": {
+      "en": "Setup Guide",
+      "zh-Hans": "安装指引",
+      "zh-Hant": "安裝指引"
+    },
+    "settingsBrowserInstallGrantAction": {
+      "en": "Authorize",
+      "zh-Hans": "授权",
+      "zh-Hant": "授權"
+    },
+    "settingsBrowserInstallGrantMessage": {
+      "en": "Select the “%@” folder in the window, then click Grant. macOS asks for this once, and ImageGallery can register the native host there from then on.",
+      "zh-Hans": "请在窗口中选中“%@”文件夹，再点“授权”。系统只要求授权一次，之后 ImageGallery 才能在这里登记原生消息宿主。",
+      "zh-Hant": "請在視窗中選取「%@」資料夾，再按「授權」。系統只要求授權一次，之後 ImageGallery 才能在這裡登記原生訊息主機。"
+    },
+    "settingsBrowserInstallHostCancelled": {
+      "en": "Authorization was cancelled, so the host is still not registered.",
+      "zh-Hans": "已取消授权，宿主仍未登记。",
+      "zh-Hant": "已取消授權，主機仍未登記。"
+    },
+    "settingsBrowserInstallHostDone": {
+      "en": "Wrote the host manifest %@.",
+      "zh-Hans": "已写入宿主清单 %@。",
+      "zh-Hant": "已寫入主機清單 %@。"
+    },
+    "settingsBrowserInstallHostDoneShort": {
+      "en": "Registered.",
+      "zh-Hans": "已登记。",
+      "zh-Hant": "已登記。"
+    },
+    "settingsBrowserInstallHostMissing": {
+      "en": "Not registered yet. Until it is, the browser cannot hand over the images you pick.",
+      "zh-Hans": "尚未登记。登记后浏览器才能把选中的图片交进来。",
+      "zh-Hant": "尚未登記。登記後瀏覽器才能把選取的圖片交進來。"
+    },
+    "settingsBrowserInstallHostNeedsGrant": {
+      "en": "The previous folder grant no longer works; pick the folder once more.",
+      "zh-Hans": "之前的文件夹授权已失效，需要重新选择一次。",
+      "zh-Hant": "之前的資料夾授權已失效，需要重新選擇一次。"
+    },
+    "settingsBrowserInstallHostOutdated": {
+      "en": "The registered host no longer matches this app or the extension the browser has loaded — the app may have moved or been rebuilt, or the extension may be loaded from a new location. Registering it again fixes this.",
+      "zh-Hans": "已登记的宿主与当前 App 或浏览器中加载的扩展不再匹配（App 被移动、重建，或扩展换了加载位置）。重新登记即可修复。",
+      "zh-Hant": "已登記的主機與目前的 App 或瀏覽器中載入的擴充功能不再相符（App 被移動、重建，或擴充功能換了載入位置）。重新登記即可修復。"
+    },
+    "settingsBrowserInstallHostReidentified": {
+      "en": "The extension's identity in the browser has changed since it was reloaded after an app update or move, so the current registration no longer matches. Click Reload on the extension page, then register it again here.",
+      "zh-Hans": "浏览器中的扩展身份已变化（App 更新或移动后重新加载过扩展），现有登记对不上。请先到扩展页面点一次“重新加载”，再回到这里登记。",
+      "zh-Hant": "瀏覽器中的擴充功能身分已改變（App 更新或移動後重新載入過擴充功能），目前的登記對不上。請先到擴充功能頁面點一次「重新載入」，再回到這裡登記。"
+    },
+    "settingsBrowserInstallIntro": {
+      "en": "Steps that can run automatically do so straight away; anything macOS or the browser insists you confirm is called out on its own.",
+      "zh-Hans": "能自动完成的步骤会直接执行；系统强制要求由你确认的地方会单独标出来。",
+      "zh-Hant": "能自動完成的步驟會直接執行；系統強制要求由你確認的地方會單獨標出來。"
+    },
+    "settingsBrowserInstallLoadAction": {
+      "en": "Open Extensions Page",
+      "zh-Hans": "打开扩展页面",
+      "zh-Hant": "開啟擴充功能頁面"
+    },
+    "settingsBrowserInstallLoadDetail": {
+      "en": "The browser only lets you load an extension: open its extensions page, turn on Developer mode, click Load unpacked, paste the copied parent path, then select the “%@” folder inside it.",
+      "zh-Hans": "浏览器只允许你本人加载扩展：打开扩展页面，开启“开发者模式”，点“加载已解压的扩展程序”，粘贴已复制的上一级路径，再选中其中的“%@”文件夹。",
+      "zh-Hant": "瀏覽器只允許你本人載入擴充功能：開啟擴充功能頁面，開啟「開發人員模式」，按「載入未封裝項目」，貼上已複製的上一層路徑，再選取其中的「%@」資料夾。"
+    },
+    "settingsBrowserInstallMissingExtension": {
+      "en": "This build does not include the Chromium extension files.",
+      "zh-Hans": "当前构建未包含 Chromium 扩展文件。",
+      "zh-Hant": "目前組建未包含 Chromium 擴充功能檔案。"
+    },
+    "settingsBrowserInstallMissingHost": {
+      "en": "This build does not include the native messaging host, so it cannot be registered.",
+      "zh-Hans": "当前构建未包含原生消息宿主，无法登记。",
+      "zh-Hant": "目前組建未包含原生訊息主機，無法登記。"
+    },
+    "settingsBrowserInstallMissingSafariExtension": {
+      "en": "This build does not include the Safari extension.",
+      "zh-Hans": "当前构建未包含 Safari 扩展组件。",
+      "zh-Hant": "目前組建未包含 Safari 擴充功能元件。"
+    },
+    "settingsBrowserInstallPathCopiedDetail": {
+      "en": "Copied the parent path: %@. Select the extension folder inside it in the browser's picker.",
+      "zh-Hans": "已复制上一级路径：%@。在浏览器的选择窗口中选中其中的扩展文件夹即可。",
+      "zh-Hant": "已複製上一層路徑：%@。在瀏覽器的選擇視窗中選取其中的擴充功能資料夾即可。"
+    },
+    "settingsBrowserInstallRegisterAction": {
+      "en": "Authorize and Register",
+      "zh-Hans": "授权并登记",
+      "zh-Hant": "授權並登記"
+    },
+    "settingsBrowserInstallRegrantAction": {
+      "en": "Authorize Again",
+      "zh-Hans": "重新授权",
+      "zh-Hant": "重新授權"
+    },
+    "settingsBrowserInstallReloadHint": {
+      "en": "Host registered. If the extension was already loaded before, restart %@ once so it picks up the new host manifest.",
+      "zh-Hans": "宿主已登记。如果扩展此前已经加载过，请重启 %@ 一次，让它读到新的宿主清单。",
+      "zh-Hant": "主機已登記。如果擴充功能先前已經載入過，請重新啟動 %@ 一次，讓它讀到新的主機清單。"
+    },
+    "settingsBrowserInstallResultChecking": {
+      "en": "Checking each step…",
+      "zh-Hans": "正在检查各项状态…",
+      "zh-Hant": "正在檢查各項狀態…"
+    },
+    "settingsBrowserInstallResultComplete": {
+      "en": "Installation is complete — you can start collecting images from the web.",
+      "zh-Hans": "安装完成，可以开始收集网页图片。",
+      "zh-Hant": "安裝完成，可以開始收集網頁圖片。"
+    },
+    "settingsBrowserInstallResultFailed": {
+      "en": "A step could not be completed; the reason is shown on that step.",
+      "zh-Hans": "有步骤未能完成，原因见上方各步骤。",
+      "zh-Hant": "有步驟未能完成，原因見上方各步驟。"
+    },
+    "settingsBrowserInstallResultPending": {
+      "en": "Steps requiring your input: %ld",
+      "zh-Hans": "还有 %ld 个步骤需要你操作。",
+      "zh-Hant": "還有 %ld 個步驟需要你操作。"
+    },
+    "settingsBrowserInstallRetryAction": {
+      "en": "Retry",
+      "zh-Hans": "重试",
+      "zh-Hant": "重試"
+    },
+    "settingsBrowserInstallRevealAction": {
+      "en": "Show in Finder",
+      "zh-Hans": "在 Finder 中显示",
+      "zh-Hant": "在 Finder 中顯示"
+    },
+    "settingsBrowserInstallStateDone": {
+      "en": "Done",
+      "zh-Hans": "已完成",
+      "zh-Hant": "已完成"
+    },
+    "settingsBrowserInstallStateFailed": {
+      "en": "Not Completed",
+      "zh-Hans": "未完成",
+      "zh-Hant": "未完成"
+    },
+    "settingsBrowserInstallStateNeedsUser": {
+      "en": "Needs You",
+      "zh-Hans": "需要你操作",
+      "zh-Hant": "需要你操作"
+    },
+    "settingsBrowserInstallStatePending": {
+      "en": "Checking",
+      "zh-Hans": "等待检查",
+      "zh-Hant": "等待檢查"
+    },
+    "settingsBrowserInstallStateRunning": {
+      "en": "Working",
+      "zh-Hans": "处理中",
+      "zh-Hant": "處理中"
+    },
+    "settingsBrowserInstallStepBundle": {
+      "en": "Extension Files",
+      "zh-Hans": "扩展文件",
+      "zh-Hant": "擴充功能檔案"
+    },
+    "settingsBrowserInstallStepEnable": {
+      "en": "Enable in Safari",
+      "zh-Hans": "在 Safari 中启用",
+      "zh-Hant": "在 Safari 中啟用"
+    },
+    "settingsBrowserInstallStepLoad": {
+      "en": "Load the Extension in the Browser",
+      "zh-Hans": "在浏览器中加载扩展",
+      "zh-Hant": "在瀏覽器中載入擴充功能"
+    },
+    "settingsBrowserInstallStepRegisterHost": {
+      "en": "Register the Native Host",
+      "zh-Hans": "登记原生消息宿主",
+      "zh-Hant": "登記原生訊息主機"
+    },
+    "settingsBrowserInstallTitle": {
+      "en": "Install Browser Extension",
+      "zh-Hans": "安装浏览器插件",
+      "zh-Hant": "安裝瀏覽器擴充功能"
+    },
+    "settingsBrowserInstallWriteFailed": {
+      "en": "Could not write the host manifest: %@. Make sure the folder is writable, or authorize it again.",
+      "zh-Hans": "无法写入宿主清单：%@。请确认该文件夹可写，或重新授权。",
+      "zh-Hant": "無法寫入主機清單：%@。請確認該資料夾可寫入，或重新授權。"
+    },
+    "settingsBrowserInstallWrongFolder": {
+      "en": "That is not the browser's data folder. Select “%@”.",
+      "zh-Hans": "选中的不是浏览器的数据文件夹。请选择“%@”。",
+      "zh-Hant": "選取的不是瀏覽器的資料夾。請選取「%@」。"
+    },
+    "settingsBrowserInstalledBadge": {
+      "en": "Installed",
+      "zh-Hans": "已安装",
+      "zh-Hant": "已安裝"
+    },
+    "settingsBrowserNeedsAttentionBadge": {
+      "en": "Action Needed",
+      "zh-Hans": "待完成",
+      "zh-Hant": "待完成"
+    },
+    "settingsBrowserSafariDescription": {
+      "en": "Not enabled yet. Once it is on, you can pick images from the toolbar while browsing and save them to your library.",
+      "zh-Hans": "尚未启用。开启后浏览网页时可以从工具栏选取图片，保存到图库。",
+      "zh-Hant": "尚未啟用。開啟後瀏覽網頁時可以從工具列選取圖片，儲存到圖庫。"
+    },
+    "settingsBrowserSafariEnableAction": {
+      "en": "Enable in Safari",
+      "zh-Hans": "在 Safari 中启用",
+      "zh-Hant": "在 Safari 中啟用"
+    },
+    "settingsBrowserSafariEnabledDescription": {
+      "en": "Enabled. You can pick images from the toolbar while browsing and save them to your library.",
+      "zh-Hans": "已启用。浏览网页时可以从工具栏选取图片，保存到图库。",
+      "zh-Hant": "已啟用。瀏覽網頁時可以從工具列選取圖片，儲存到圖庫。"
+    },
+    "settingsBrowserSafariManageAction": {
+      "en": "Open Safari Settings",
+      "zh-Hans": "打开 Safari 设置",
+      "zh-Hant": "開啟 Safari 設定"
+    },
+    "settingsBrowserSafariManualNotice": {
+      "en": "Safari requires you to confirm the extension yourself; ImageGallery cannot flip that switch for you.",
+      "zh-Hans": "Safari 要求由你本人确认启用扩展，ImageGallery 不能代为打开这个开关。",
+      "zh-Hant": "Safari 要求由你本人確認啟用擴充功能，ImageGallery 不能代為開啟這個開關。"
+    },
+    "settingsBrowserSafariOpenFailed": {
+      "en": "Safari settings could not be opened automatically. Enable ImageGallery in Safari's Settings > Extensions.",
+      "zh-Hans": "无法自动打开 Safari 设置，请在 Safari 的“设置 > 扩展”中启用 ImageGallery。",
+      "zh-Hant": "無法自動開啟 Safari 設定，請在 Safari 的「設定 > 擴充功能」中啟用 ImageGallery。"
+    },
+    "settingsBrowserSafariStatusDisabled": {
+      "en": "Not Enabled",
+      "zh-Hans": "未启用",
+      "zh-Hant": "未啟用"
+    },
+    "settingsBrowserSafariStatusEnabled": {
+      "en": "Enabled",
+      "zh-Hans": "已启用",
+      "zh-Hant": "已啟用"
+    },
+    "settingsBrowserSafariStatusUnknown": {
+      "en": "Unknown",
+      "zh-Hans": "状态未知",
+      "zh-Hant": "狀態未知"
+    },
+    "settingsBrowserSafariTitle": {
+      "en": "Safari Extension",
+      "zh-Hans": "Safari 扩展",
+      "zh-Hant": "Safari 擴充功能"
+    },
+    "settingsBrowserSafariUnknownDescription": {
+      "en": "Safari's extension state could not be read. Check the Extensions pane in Safari settings.",
+      "zh-Hans": "无法读取 Safari 的扩展状态，可在 Safari 设置的“扩展”面板中确认。",
+      "zh-Hant": "無法讀取 Safari 的擴充功能狀態，可在 Safari 設定的「擴充功能」面板中確認。"
+    },
+    "settingsCancelBackup": {
+      "en": "Cancel",
+      "zh-Hans": "取消",
+      "zh-Hant": "取消"
+    },
+    "settingsCategoryAbout": {
+      "en": "About",
+      "zh-Hans": "关于",
+      "zh-Hant": "關於"
+    },
+    "settingsCategoryAboutSubtitle": {
+      "en": "App info, links, and copyright",
+      "zh-Hans": "应用信息、链接与版权",
+      "zh-Hant": "應用程式資訊、連結與版權"
+    },
+    "settingsCategoryAccent": {
+      "en": "Accent",
+      "zh-Hans": "强调色",
+      "zh-Hant": "強調色"
+    },
+    "settingsCategoryAdvanced": {
+      "en": "Advanced",
+      "zh-Hans": "高级",
+      "zh-Hant": "進階"
+    },
+    "settingsCategoryAdvancedDiagnostics": {
+      "en": "Advanced Diagnostics",
+      "zh-Hans": "高级诊断",
+      "zh-Hant": "進階診斷"
+    },
+    "settingsCategoryAdvancedPerformance": {
+      "en": "Advanced Performance",
+      "zh-Hans": "高级性能",
+      "zh-Hant": "進階效能"
+    },
+    "settingsCategoryAdvancedSubtitle": {
+      "en": "Logs and diagnostic tools",
+      "zh-Hans": "日志与诊断工具",
+      "zh-Hant": "日誌與診斷工具"
+    },
+    "settingsCategoryAppearance": {
+      "en": "Appearance",
+      "zh-Hans": "外观",
+      "zh-Hant": "外觀"
+    },
+    "settingsCategoryAppearanceSubtitle": {
+      "en": "Theme, accent color, font size",
+      "zh-Hans": "主题、强调色、字体大小",
+      "zh-Hant": "主題、強調色、字體大小"
+    },
+    "settingsCategoryBrowser": {
+      "en": "Browser",
+      "zh-Hans": "浏览器",
+      "zh-Hant": "瀏覽器"
+    },
+    "settingsCategoryBrowserSubtitle": {
+      "en": "Save images from the web straight to your library",
+      "zh-Hans": "把网页里的图片直接收进图库",
+      "zh-Hant": "把網頁裡的圖片直接收進圖庫"
+    },
+    "settingsCategoryGeneral": {
+      "en": "General",
+      "zh-Hans": "通用",
+      "zh-Hant": "一般"
+    },
+    "settingsCategoryGeneralSubtitle": {
+      "en": "Startup defaults and advanced actions",
+      "zh-Hans": "启动默认值与高级操作",
+      "zh-Hant": "啟動預設值與進階操作"
+    },
+    "settingsCategoryLanguage": {
+      "en": "Language",
+      "zh-Hans": "语言",
+      "zh-Hant": "語言"
+    },
+    "settingsCategoryLanguageSubtitle": {
+      "en": "App display language",
+      "zh-Hans": "App 显示语言",
+      "zh-Hant": "App 顯示語言"
+    },
+    "settingsCategoryLibrary": {
+      "en": "Library",
+      "zh-Hans": "图库",
+      "zh-Hant": "圖庫"
+    },
+    "settingsCategoryLibrarySubtitle": {
+      "en": "Default import source folder",
+      "zh-Hans": "默认导入来源文件夹",
+      "zh-Hant": "預設匯入來源資料夾"
+    },
+    "settingsCategoryRecovery": {
+      "en": "Reset Settings",
+      "zh-Hans": "恢复设置",
+      "zh-Hant": "還原設定"
+    },
+    "settingsCategoryShortcuts": {
+      "en": "Shortcuts",
+      "zh-Hans": "快捷键",
+      "zh-Hant": "快速鍵"
+    },
+    "settingsCategoryShortcutsSubtitle": {
+      "en": "Complete keyboard shortcut list",
+      "zh-Hans": "完整快捷键列表",
+      "zh-Hant": "完整快速鍵列表"
+    },
+    "settingsCategoryTrash": {
+      "en": "Recently Deleted",
+      "zh-Hans": "最近删除",
+      "zh-Hant": "最近刪除"
+    },
+    "settingsCategoryTrashSubtitle": {
+      "en": "Recently Deleted retention and emptying",
+      "zh-Hans": "「最近删除」保留时长与清空",
+      "zh-Hant": "「最近刪除」保留時間與清空"
+    },
+    "settingsCategoryViewing": {
+      "en": "Viewing",
+      "zh-Hans": "查看",
+      "zh-Hant": "檢視"
+    },
+    "settingsCategoryViewingSubtitle": {
+      "en": "Thumbnails, grid density, and display preferences",
+      "zh-Hans": "缩略图、网格密度与显示偏好",
+      "zh-Hant": "縮圖、網格密度與顯示偏好"
+    },
+    "settingsChromiumExtensionUnverified": {
+      "en": "The browser extension's load and connection status cannot be checked here. Follow the setup guide to load it, then try collecting an image.",
+      "zh-Hans": "浏览器扩展的加载和连接状态无法在此自动确认。请按安装指引加载扩展，再尝试收集图片。",
+      "zh-Hant": "無法在此自動確認瀏覽器擴充功能的載入和連線狀態。請依照安裝指引載入擴充功能，再嘗試收集圖片。"
+    },
+    "settingsChromiumHostChecking": {
+      "en": "Checking communication component…",
+      "zh-Hans": "正在检查通信组件…",
+      "zh-Hant": "正在檢查通訊元件…"
+    },
+    "settingsChromiumHostInstalled": {
+      "en": "Communication component registered",
+      "zh-Hans": "通信组件已登记",
+      "zh-Hant": "通訊元件已登記"
+    },
+    "settingsChromiumHostNeedsPermission": {
+      "en": "Communication component needs permission",
+      "zh-Hans": "通信组件需要重新授权",
+      "zh-Hant": "通訊元件需要重新授權"
+    },
+    "settingsChromiumHostNotInstalled": {
+      "en": "Communication component not registered",
+      "zh-Hans": "通信组件未登记",
+      "zh-Hant": "通訊元件未登記"
+    },
+    "settingsChromiumHostOutdated": {
+      "en": "Communication component needs updating",
+      "zh-Hans": "通信组件需要更新",
+      "zh-Hant": "通訊元件需要更新"
+    },
+    "settingsChromiumHostUnavailable": {
+      "en": "Communication component unavailable",
+      "zh-Hans": "通信组件不可用",
+      "zh-Hant": "通訊元件無法使用"
+    },
+    "settingsCopyright": {
+      "en": "© 2026 ImageGallery",
+      "zh-Hans": "© 2026 ImageGallery",
+      "zh-Hant": "© 2026 ImageGallery"
+    },
+    "settingsCopyrightTitle": {
+      "en": "Copyright",
+      "zh-Hans": "版权",
+      "zh-Hant": "版權"
+    },
+    "settingsCreateBackup": {
+      "en": "Create Backup…",
+      "zh-Hans": "创建备份…",
+      "zh-Hant": "建立備份…"
+    },
+    "settingsDataLocationSubtitle": {
+      "en": "Imported files are copied here. Source files stay in place.",
+      "zh-Hans": "导入的文件会复制到这里，原文件留在原处。",
+      "zh-Hant": "匯入的檔案會複製到這裡，原始檔案會留在原處。"
+    },
+    "settingsDataLocationTitle": {
+      "en": "Data Folder",
+      "zh-Hans": "数据文件夹",
+      "zh-Hant": "資料檔案夾"
+    },
+    "settingsDefaultBehaviorSubtitle": {
+      "en": "Changes apply immediately to the library window.",
+      "zh-Hans": "更改立即应用于图库。",
+      "zh-Hant": "變更立即套用至圖庫。"
+    },
+    "settingsDefaultSortTitle": {
+      "en": "Default Sort",
+      "zh-Hans": "默认排序",
+      "zh-Hant": "預設排序"
+    },
+    "settingsDefaultStartupViewSubtitle": {
+      "en": "Library view used at launch. You can still switch from the View menu or with Option-1 and Option-2.",
+      "zh-Hans": "App 启动时使用的图库显示方式。仍可通过“视图”菜单或 ⌥1/⌥2 切换。",
+      "zh-Hant": "App 啟動時使用的圖庫顯示方式。仍可透過「顯示方式」選單或 ⌥1/⌥2 切換。"
+    },
+    "settingsDefaultStartupViewTitle": {
+      "en": "Default View at Launch",
+      "zh-Hans": "启动时默认视图",
+      "zh-Hant": "啟動時預設視圖"
+    },
+    "settingsDefaultViewSubtitle": {
+      "en": "Default library view. Grid and List can still be switched via the View menu or Option-1 and Option-2 shortcuts.",
+      "zh-Hans": "启动应用时的图库显示方式。网格和列表仍可通过“视图”菜单或 ⌥1/⌥2 快捷键切换。",
+      "zh-Hant": "啟動應用時的圖庫顯示方式。網格和列表仍可透過「顯示方式」選單或 ⌥1/⌥2 快捷鍵切換。"
+    },
+    "settingsDefaultViewTitle": {
+      "en": "Default View",
+      "zh-Hans": "默认视图",
+      "zh-Hant": "預設視圖"
+    },
+    "settingsEmptyTrashButton": {
+      "en": "Empty now",
+      "zh-Hans": "立即清空",
+      "zh-Hant": "立即清空"
+    },
+    "settingsEmptyTrashConfirmAction": {
+      "en": "Delete Permanently",
+      "zh-Hans": "永久删除",
+      "zh-Hant": "永久刪除"
+    },
+    "settingsEmptyTrashConfirmMessage": {
+      "en": "This will permanently delete all items in Recently Deleted. This action cannot be undone.",
+      "zh-Hans": "将永久删除「最近删除」中的所有素材。此操作无法撤销。",
+      "zh-Hant": "此操作會永久刪除「最近刪除」中的所有素材，無法復原。"
+    },
+    "settingsEmptyTrashConfirmTitle": {
+      "en": "Empty Recently Deleted?",
+      "zh-Hans": "清空「最近删除」？",
+      "zh-Hant": "清空「最近刪除」？"
+    },
+    "settingsEmptyTrashLabel": {
+      "en": "All deleted photos",
+      "zh-Hans": "所有已删除照片",
+      "zh-Hant": "所有已刪除照片"
+    },
+    "settingsEmptyTrashSubtitle": {
+      "en": "Permanently delete all items in Recently Deleted. This cannot be undone.",
+      "zh-Hans": "永久删除其中的所有素材，无法撤销。",
+      "zh-Hant": "永久刪除其中的所有素材，無法復原。"
+    },
+    "settingsEmptyTrashTitle": {
+      "en": "Empty Recently Deleted",
+      "zh-Hans": "清空「最近删除」",
+      "zh-Hant": "清空「最近刪除」"
+    },
+    "settingsEmptyTrashTooltip": {
+      "en": "Permanently delete all items in Recently Deleted. This cannot be undone.",
+      "zh-Hans": "永久删除「最近删除」中的所有素材，无法撤销",
+      "zh-Hant": "永久刪除「最近刪除」中的所有素材，無法復原"
+    },
+    "settingsExportSubtitle": {
+      "en": "Default format and quality when exporting photos.",
+      "zh-Hans": "导出图片时的默认格式和质量。",
+      "zh-Hant": "匯出圖片時的預設格式和品質。"
+    },
+    "settingsExportTitle": {
+      "en": "Export",
+      "zh-Hans": "导出",
+      "zh-Hant": "匯出"
+    },
+    "settingsFontSizeInterfaceLabel": {
+      "en": "Interface Text",
+      "zh-Hans": "界面文字",
+      "zh-Hant": "介面文字"
+    },
+    "settingsFontSizeSubtitle": {
+      "en": "Adjust all in-app text size. macOS has no system-wide Dynamic Type setting — this is the in-app entry.",
+      "zh-Hans": "调整 app 内所有文字大小。macOS 没系统级 Dynamic Type 设置, 这是 in-app 入口。",
+      "zh-Hant": "調整 app 內所有文字大小。macOS 沒系統級 Dynamic Type 設定, 這是 in-app 入口。"
+    },
+    "settingsFontSizeTitle": {
+      "en": "Font Size",
+      "zh-Hans": "字体大小",
+      "zh-Hant": "字型大小"
+    },
+    "settingsFormatLabel": {
+      "en": "Format",
+      "zh-Hans": "格式",
+      "zh-Hant": "格式"
+    },
+    "settingsGridOnlyNote": {
+      "en": "Thumbnail settings apply only in Grid view.",
+      "zh-Hans": "缩略图选项仅在网格视图中生效。",
+      "zh-Hant": "縮圖選項僅在網格檢視中生效。"
+    },
+    "settingsGroupChromiumIntegration": {
+      "en": "Chrome, Edge, and Brave",
+      "zh-Hans": "Chrome、Edge 与 Brave",
+      "zh-Hant": "Chrome、Edge 與 Brave"
+    },
+    "settingsGroupDefaultBehavior": {
+      "en": "Default Behavior",
+      "zh-Hans": "默认行为",
+      "zh-Hant": "預設行為"
+    },
+    "settingsGroupDisplay": {
+      "en": "Display Elements",
+      "zh-Hans": "显示元素",
+      "zh-Hant": "顯示元素"
+    },
+    "settingsGroupFileLocations": {
+      "en": "Import and Storage",
+      "zh-Hans": "导入与存储",
+      "zh-Hant": "匯入與儲存"
+    },
+    "settingsGroupInterface": {
+      "en": "Everyday Preferences",
+      "zh-Hans": "日常偏好",
+      "zh-Hant": "日常偏好"
+    },
+    "settingsGroupMaintenance": {
+      "en": "Maintenance Actions",
+      "zh-Hans": "维护操作",
+      "zh-Hant": "維護操作"
+    },
+    "settingsGroupSafariIntegration": {
+      "en": "Safari",
+      "zh-Hans": "Safari",
+      "zh-Hant": "Safari"
+    },
+    "settingsGroupThumbnails": {
+      "en": "Thumbnail Layout",
+      "zh-Hans": "缩略图布局",
+      "zh-Hant": "縮圖版面"
+    },
+    "settingsHelpDocs": {
+      "en": "User Guide",
+      "zh-Hans": "使用帮助",
+      "zh-Hant": "使用說明"
+    },
+    "settingsHelpLabel": {
+      "en": "Help",
+      "zh-Hans": "帮助",
+      "zh-Hant": "說明"
+    },
+    "settingsHelpTooltip": {
+      "en": "User Guide",
+      "zh-Hans": "使用帮助",
+      "zh-Hant": "使用說明"
+    },
+    "settingsImportAutoGenerateSubtitle": {
+      "en": "Generate thumbnails for new photos during import. When disabled, thumbnails are generated when first opened.",
+      "zh-Hans": "导入时立即为新图片生成缩略图缓存。关闭后首次打开图片时才生成",
+      "zh-Hant": "匯入時立即為新圖片產生縮圖快取。關閉後首次開啟圖片時才產生"
+    },
+    "settingsImportAutoGenerateTitle": {
+      "en": "Generate Thumbnails During Import",
+      "zh-Hans": "导入时生成缩略图",
+      "zh-Hant": "匯入時產生縮圖"
+    },
+    "settingsImportLocationChooseButton": {
+      "en": "Choose…",
+      "zh-Hans": "选择…",
+      "zh-Hant": "選擇…"
+    },
+    "settingsImportLocationClearButton": {
+      "en": "Clear",
+      "zh-Hans": "清除",
+      "zh-Hant": "清除"
+    },
+    "settingsImportLocationEmpty": {
+      "en": "Not set",
+      "zh-Hans": "未设置",
+      "zh-Hant": "未設定"
+    },
+    "settingsImportLocationLabel": {
+      "en": "Folder",
+      "zh-Hans": "文件夹",
+      "zh-Hant": "資料夾"
+    },
+    "settingsImportLocationSubtitle": {
+      "en": "When set, ⌘O opens this folder automatically. Leave empty to choose each time.",
+      "zh-Hans": "设置后, ⌘O 自动打开这个文件夹。留空则每次手动选择。",
+      "zh-Hant": "設定後, ⌘O 自動開啟這個資料夾。留空則每次手動選擇。"
+    },
+    "settingsImportLocationTitle": {
+      "en": "Default import location",
+      "zh-Hans": "默认导入位置",
+      "zh-Hant": "預設匯入位置"
+    },
+    "settingsImportReadEXIFSubtitle": {
+      "en": "Read EXIF metadata such as capture date, camera, and lens during import. EXIF date sorting is unavailable when disabled.",
+      "zh-Hans": "导入时读取图片 EXIF 元数据 (拍摄时间、相机、镜头等)。关闭后无法使用 EXIF 时间排序",
+      "zh-Hant": "匯入時讀取圖片 EXIF 元資料 (拍攝時間、相機、鏡頭等)。關閉後無法使用 EXIF 時間排序"
+    },
+    "settingsImportReadEXIFTitle": {
+      "en": "Read EXIF Metadata",
+      "zh-Hans": "读取 EXIF",
+      "zh-Hant": "讀取 EXIF"
+    },
+    "settingsImportSkipDuplicatesSubtitle": {
+      "en": "Automatically skip existing photos based on their file hash to avoid duplicate imports.",
+      "zh-Hans": "基于文件 hash 自动跳过已存在的图片, 避免重复导入",
+      "zh-Hant": "基於檔案雜湊值自動跳過已存在的圖片, 避免重複匯入"
+    },
+    "settingsImportSkipDuplicatesTitle": {
+      "en": "Skip Duplicate Photos",
+      "zh-Hans": "跳过重复图片",
+      "zh-Hant": "跳過重複圖片"
+    },
+    "settingsImportSubtitle": {
+      "en": "Default behavior when dragging in or selecting a folder to import photos.",
+      "zh-Hans": "拖入或选择文件夹导入图片时的默认行为。",
+      "zh-Hant": "拖入或選擇資料夾匯入圖片時的預設行為。"
+    },
+    "settingsImportTimeSourceCreatedAt": {
+      "en": "File Creation Date",
+      "zh-Hans": "文件创建时间",
+      "zh-Hant": "檔案建立日期"
+    },
+    "settingsImportTimeSourceEXIF": {
+      "en": "EXIF Capture Date",
+      "zh-Hans": "EXIF 拍摄时间",
+      "zh-Hant": "EXIF 拍攝時間"
+    },
+    "settingsImportTimeSourceImportedAt": {
+      "en": "Import Date",
+      "zh-Hans": "导入时间",
+      "zh-Hant": "匯入時間"
+    },
+    "settingsImportTimeSourceSubtitle": {
+      "en": "Date source shown for photos in the app. The EXIF capture date is usually the most accurate.",
+      "zh-Hans": "图片在 app 内显示的时间来源。EXIF 拍摄时间最准确",
+      "zh-Hant": "圖片在 App 內顯示的時間來源。EXIF 拍攝時間最準確"
+    },
+    "settingsImportTimeSourceTitle": {
+      "en": "Default Date Source",
+      "zh-Hans": "默认时间来源",
+      "zh-Hant": "預設時間來源"
+    },
+    "settingsImportTitle": {
+      "en": "Import",
+      "zh-Hans": "导入",
+      "zh-Hant": "匯入"
+    },
+    "settingsIssueTracker": {
+      "en": "Report an Issue",
+      "zh-Hans": "问题反馈",
+      "zh-Hant": "問題回報"
+    },
+    "settingsLanguageSubtitle": {
+      "en": "Applies to all windows and menus on next launch.",
+      "zh-Hans": "下次启动时，所有窗口和菜单将使用所选语言。",
+      "zh-Hant": "儲存後於下次啟動時生效，確保主視窗、設定與選單使用同一語言。"
+    },
+    "settingsLanguageTitle": {
+      "en": "Language / 语言",
+      "zh-Hans": "语言 / Language",
+      "zh-Hant": "語言 / Language"
+    },
+    "settingsLayoutLabel": {
+      "en": "Layout",
+      "zh-Hans": "布局",
+      "zh-Hant": "佈局"
+    },
+    "settingsLayoutSubtitle": {
+      "en": "How thumbnails are displayed. Square crops to aspect ratio, original preserves the original ratio.",
+      "zh-Hans": "缩略图的显示形状。方格按比例裁切, 按比例保留原图比例。",
+      "zh-Hant": "縮圖的顯示形狀。方格按比例裁切, 按比例保留原圖比例。"
+    },
+    "settingsLayoutTitle": {
+      "en": "Thumbnail Layout",
+      "zh-Hans": "缩略图布局",
+      "zh-Hant": "縮圖版面"
+    },
+    "settingsLibraryCopyOnImportSubtitle": {
+      "en": "Copy originals into the app library during import (recommended). When disabled, the database references their original paths and moving or deleting those files makes them unavailable.",
+      "zh-Hans": "导入时复制原图到 app 图库目录 (推荐)。关闭后只在数据库中引用原路径, 删除/移动原文件会导致图片丢失",
+      "zh-Hant": "匯入時複製原圖到 App 圖庫目錄 (推薦)。關閉後只在資料庫中引用原路徑, 刪除/移動原檔案會導致圖片遺失"
+    },
+    "settingsLibraryCopyOnImportTitle": {
+      "en": "Copy Originals During Import",
+      "zh-Hans": "导入时复制原图",
+      "zh-Hant": "匯入時複製原圖"
+    },
+    "settingsLibraryDetectMissingSubtitle": {
+      "en": "Scan the library at launch and mark database references whose files no longer exist on disk as missing.",
+      "zh-Hans": "启动时扫描图库, 检测数据库中引用但磁盘上不存在的文件, 标记为缺失",
+      "zh-Hant": "啟動時掃描圖庫, 檢測資料庫中引用但磁盤上不存在的檔案, 標記為缺失"
+    },
+    "settingsLibraryDetectMissingTitle": {
+      "en": "Detect Missing Files",
+      "zh-Hans": "检测缺失文件",
+      "zh-Hant": "檢測缺失檔案"
+    },
+    "settingsLibraryKeepOriginalPathSubtitle": {
+      "en": "Retain access to the original file path after import, even when the photo was copied into the library. Useful when managing both locations.",
+      "zh-Hans": "导入后保留原文件的访问路径 (即使已复制到图库)。适用于想同时管理两个位置的用户",
+      "zh-Hant": "匯入後保留原檔案的存取路徑 (即使已複製到圖庫)。適用於想同時管理兩個位置的使用者"
+    },
+    "settingsLibraryKeepOriginalPathTitle": {
+      "en": "Keep Original File Path",
+      "zh-Hans": "保留原始文件路径",
+      "zh-Hant": "保留原始檔案路徑"
+    },
+    "settingsLibrarySaveLocationSubtitle": {
+      "en": "The folder the file picker opens first. Clearing it keeps your files.",
+      "zh-Hans": "选择文件时优先打开此目录。清除设置不会删除文件。",
+      "zh-Hant": "選取檔案時優先打開此目錄。清除設定不會刪除檔案。"
+    },
+    "settingsLibrarySaveLocationTitle": {
+      "en": "Default Import Folder",
+      "zh-Hans": "默认导入文件夹",
+      "zh-Hant": "預設匯入資料夾"
+    },
+    "settingsLinksTitle": {
+      "en": "Links",
+      "zh-Hans": "链接",
+      "zh-Hant": "連結"
+    },
+    "settingsOpenDataFolderButton": {
+      "en": "Reveal in Finder",
+      "zh-Hans": "在 Finder 中显示",
+      "zh-Hant": "在 Finder 中顯示"
+    },
+    "settingsOpenDataFolderLabel": {
+      "en": "Data Folder",
+      "zh-Hans": "数据文件夹",
+      "zh-Hant": "資料檔案夾"
+    },
+    "settingsOpenDataFolderTooltip": {
+      "en": "Reveal the app data storage directory in Finder (Application Support/ImageGallery)",
+      "zh-Hans": "在 Finder 中显示 App 数据存储目录 (Application Support/ImageGallery)",
+      "zh-Hant": "在 Finder 中顯示 App 資料儲存目錄 (Application Support/ImageGallery)"
+    },
+    "settingsProjectHomepage": {
+      "en": "Project Homepage",
+      "zh-Hans": "项目主页",
+      "zh-Hant": "專案首頁"
+    },
+    "settingsQualityLabel": {
+      "en": "Quality",
+      "zh-Hans": "质量",
+      "zh-Hant": "品質"
+    },
+    "settingsResetAll": {
+      "en": "Reset all to defaults",
+      "zh-Hans": "恢复全部为默认",
+      "zh-Hant": "恢復全部為預設"
+    },
+    "settingsResetAllComplete": {
+      "en": "All preferences restored",
+      "zh-Hans": "已恢复全部偏好设置",
+      "zh-Hant": "已還原全部偏好設定"
+    },
+    "settingsResetAllLabel": {
+      "en": "All preferences",
+      "zh-Hans": "所有偏好设置",
+      "zh-Hant": "所有偏好設定"
+    },
+    "settingsResetAllTooltip": {
+      "en": "Reset all settings to defaults",
+      "zh-Hans": "恢复全部设置为默认",
+      "zh-Hant": "恢復全部設定為預設"
+    },
+    "settingsResetConfirmAction": {
+      "en": "Reset",
+      "zh-Hans": "恢复默认",
+      "zh-Hant": "還原預設"
+    },
+    "settingsResetConfirmMessage": {
+      "en": "Restore all preferences to their defaults. Items and library data will not be deleted.",
+      "zh-Hans": "将所有偏好设置恢复为默认值，不会删除素材和图库数据。",
+      "zh-Hant": "將所有偏好設定還原為預設值，不會刪除素材和圖庫資料。"
+    },
+    "settingsResetConfirmTitle": {
+      "en": "Reset all to defaults?",
+      "zh-Hans": "恢复全部为默认？",
+      "zh-Hant": "還原全部為預設？"
+    },
+    "settingsResetLibraryAction": {
+      "en": "Reset Library Preferences",
+      "zh-Hans": "恢复图库偏好",
+      "zh-Hant": "還原圖庫偏好"
+    },
+    "settingsResetLibraryComplete": {
+      "en": "Library preferences restored",
+      "zh-Hans": "已恢复图库偏好",
+      "zh-Hant": "已還原圖庫偏好"
+    },
+    "settingsResetLibraryConfirmMessage": {
+      "en": "This clears the default import folder and restores import and library behavior preferences. It does not affect items, the library database, backups, or Recently Deleted.",
+      "zh-Hans": "这将清除默认导入文件夹，并恢复导入与图库行为偏好。不会影响素材、图库数据库、备份或「最近删除」。",
+      "zh-Hant": "這將清除預設匯入資料夾，並還原匯入與圖庫行為偏好。不會影響素材、圖庫資料庫、備份或「最近刪除」。"
+    },
+    "settingsResetLibraryConfirmTitle": {
+      "en": "Reset Library Preferences?",
+      "zh-Hans": "恢复图库偏好为默认？",
+      "zh-Hant": "還原圖庫偏好為預設？"
+    },
+    "settingsResetLibraryDescription": {
+      "en": "Restore import location and library behavior preferences. items, databases, backups, and Recently Deleted stay unchanged.",
+      "zh-Hans": "恢复导入位置及图库行为偏好。不会影响素材、数据库、备份或「最近删除」。",
+      "zh-Hant": "還原匯入位置及圖庫行為偏好。不會影響素材、資料庫、備份或「最近刪除」。"
+    },
+    "settingsResetLibraryLabel": {
+      "en": "Library Preferences",
+      "zh-Hans": "图库偏好",
+      "zh-Hant": "圖庫偏好"
+    },
+    "settingsResetViewingAction": {
+      "en": "Reset Viewing Settings",
+      "zh-Hans": "恢复查看设置",
+      "zh-Hant": "還原檢視設定"
+    },
+    "settingsResetViewingComplete": {
+      "en": "Viewing settings restored",
+      "zh-Hans": "已恢复查看设置",
+      "zh-Hant": "已還原檢視設定"
+    },
+    "settingsResetViewingConfirmMessage": {
+      "en": "This restores thumbnail, display, viewer, and cache preferences. It does not affect items, the library database, backups, or Recently Deleted.",
+      "zh-Hans": "这将恢复缩略图、显示、查看器和缓存偏好。不会影响素材、图库数据库、备份或「最近删除」。",
+      "zh-Hant": "這將還原縮圖、顯示、檢視器與快取偏好。不會影響素材、圖庫資料庫、備份或「最近刪除」。"
+    },
+    "settingsResetViewingConfirmTitle": {
+      "en": "Reset Viewing Settings?",
+      "zh-Hans": "恢复查看设置为默认？",
+      "zh-Hant": "還原檢視設定為預設？"
+    },
+    "settingsResetViewingDescription": {
+      "en": "Restore thumbnail, display, viewer, and cache preferences. Items and the library stay unchanged.",
+      "zh-Hans": "恢复缩略图、显示、查看器和缓存偏好。不会影响素材或图库。",
+      "zh-Hant": "還原縮圖、顯示、檢視器與快取偏好。不會影響素材或圖庫。"
+    },
+    "settingsResetViewingLabel": {
+      "en": "Viewing Settings",
+      "zh-Hans": "查看设置",
+      "zh-Hant": "檢視設定"
+    },
+    "settingsRestoreAndQuit": {
+      "en": "Quit and Restore",
+      "zh-Hans": "退出并恢复",
+      "zh-Hant": "結束並復原"
+    },
+    "settingsRestoreBackup": {
+      "en": "Restore Backup…",
+      "zh-Hans": "恢复备份…",
+      "zh-Hant": "復原備份…"
+    },
+    "settingsRestoreComplete": {
+      "en": "The library was restored safely.",
+      "zh-Hans": "图库已安全恢复。",
+      "zh-Hant": "圖庫已安全復原。"
+    },
+    "settingsRestoreConfirmMessage": {
+      "en": "ImageGallery will quit, then verify and restore the backup on the next launch. The current library is replaced only after the restored library is complete.",
+      "zh-Hans": "ImageGallery 将退出，在下次启动时校验并恢复备份。当前图库只会在新图库完整就绪后被替换。",
+      "zh-Hant": "ImageGallery 將結束，並在下次啟動時驗證及復原備份。只有當新圖庫完整就緒後，才會取代目前圖庫。"
+    },
+    "settingsRestoreConfirmTitle": {
+      "en": "Restore This Library Backup?",
+      "zh-Hans": "恢复此图库备份？",
+      "zh-Hant": "復原此圖庫備份？"
+    },
+    "settingsRestoreLibraryOnly": {
+      "en": "The library was restored, but some preferences could not be restored.",
+      "zh-Hans": "图库已恢复，但部分偏好设置未能恢复。",
+      "zh-Hant": "圖庫已復原，但部分偏好設定未能復原。"
+    },
+    "settingsRestoreRowTitle": {
+      "en": "Restore library from backup",
+      "zh-Hans": "从备份恢复图库",
+      "zh-Hant": "從備份復原圖庫"
+    },
+    "settingsRestoreValidationCancelled": {
+      "en": "Pre-restore verification was canceled. The current library was not changed.",
+      "zh-Hans": "已取消恢复前校验，当前图库未发生更改。",
+      "zh-Hant": "已取消復原前驗證，目前圖庫未發生更改。"
+    },
+    "settingsRestoreVerifying": {
+      "en": "Verifying Backup…",
+      "zh-Hans": "正在校验备份…",
+      "zh-Hant": "正在驗證備份…"
+    },
+    "settingsRetentionLabel": {
+      "en": "Retention",
+      "zh-Hans": "保留时长",
+      "zh-Hant": "保留時長"
+    },
+    "settingsRetentionSubtitle": {
+      "en": "How many days items stay in Recently Deleted before automatic permanent deletion.",
+      "zh-Hans": "素材在「最近删除」中的保留天数。到期后自动永久删除。",
+      "zh-Hant": "素材在「最近刪除」中的保留天數。到期後自動永久刪除。"
+    },
+    "settingsRetentionTitle": {
+      "en": "Retention period",
+      "zh-Hans": "保留时长",
+      "zh-Hant": "保留時長"
+    },
+    "settingsShortcutsLabel": {
+      "en": "Complete keyboard shortcut list",
+      "zh-Hans": "完整快捷键列表",
+      "zh-Hant": "完整鍵盤快速鍵列表"
+    },
+    "settingsShortcutsShowButton": {
+      "en": "Open cheat sheet",
+      "zh-Hans": "打开速查",
+      "zh-Hant": "開啟速查"
+    },
+    "settingsShortcutsSubtitle": {
+      "en": "View all in-app shortcuts. You can also press ⌘? to open the cheat sheet at any time.",
+      "zh-Hans": "查看 app 内所有快捷键。也可以按 ⌘? 随时打开速查。",
+      "zh-Hant": "檢視 App 內所有鍵盤快速鍵。也可以按 ⌘? 隨時開啟速查。"
+    },
+    "settingsShortcutsTitle": {
+      "en": "Shortcuts",
+      "zh-Hans": "快捷键",
+      "zh-Hant": "鍵盤快速鍵"
+    },
+    "settingsShowAdvancedSettingsSubtitle": {
+      "en": "Show diagnostics in Library and cache quality in Viewing.",
+      "zh-Hans": "在「图库」显示诊断工具，在「查看」显示缓存质量。",
+      "zh-Hant": "在「圖庫」顯示診斷工具，在「檢視」顯示快取品質。"
+    },
+    "settingsShowAdvancedSettingsTitle": {
+      "en": "Show Advanced Settings",
+      "zh-Hans": "显示高级设置",
+      "zh-Hant": "顯示進階設定"
+    },
+    "settingsShowInFinder": {
+      "en": "Show in Finder",
+      "zh-Hans": "在 Finder 中显示",
+      "zh-Hant": "在 Finder 中顯示"
+    },
+    "settingsSizeLabel": {
+      "en": "Size",
+      "zh-Hans": "大小",
+      "zh-Hant": "大小"
+    },
+    "settingsSortLabel": {
+      "en": "Sort",
+      "zh-Hans": "排序",
+      "zh-Hant": "排序"
+    },
+    "settingsThumbnailAsyncCacheSubtitle": {
+      "en": "Generate thumbnails asynchronously for smoother scrolling. Disable for immediate synchronous generation, which may be more stable on older Macs.",
+      "zh-Hans": "启用后缩略图异步生成, 滚动更流畅; 关闭后立即同步生成 (旧设备可能更稳定)",
+      "zh-Hant": "啓用後縮圖非同步產生, 滾動更流暢; 關閉後立即同步產生 (舊設備可能更穩定)"
+    },
+    "settingsThumbnailAsyncCacheTitle": {
+      "en": "Asynchronous Thumbnail Cache",
+      "zh-Hans": "异步缩略图缓存",
+      "zh-Hant": "非同步縮圖快取"
+    },
+    "settingsThumbnailCacheQualityHigh": {
+      "en": "High",
+      "zh-Hans": "高",
+      "zh-Hant": "高"
+    },
+    "settingsThumbnailCacheQualityLow": {
+      "en": "Low",
+      "zh-Hans": "低",
+      "zh-Hant": "低"
+    },
+    "settingsThumbnailCacheQualityMedium": {
+      "en": "Medium",
+      "zh-Hans": "中",
+      "zh-Hant": "中"
+    },
+    "settingsThumbnailCacheQualitySubtitle": {
+      "en": "Controls thumbnail cache resolution. High uses more disk space and can cost more decoding on first display; Medium is recommended for everyday use.",
+      "zh-Hans": "控制缩略图缓存的像素精度。高质量会占用更多磁盘空间，并可能增加首次显示时的解码开销；日常使用推荐“中”。",
+      "zh-Hant": "控制縮圖快取的像素精度。高品質會佔用更多磁碟空間，並可能增加首次顯示時的解碼負擔；日常使用建議選擇「中」。"
+    },
+    "settingsThumbnailCacheQualityTitle": {
+      "en": "Cache Quality",
+      "zh-Hans": "缓存质量",
+      "zh-Hant": "快取品質"
+    },
+    "settingsThumbnailCornerRadiusSubtitle": {
+      "en": "Adjust thumbnail corners without changing the thumbnail size or click area.",
+      "zh-Hans": "调整缩略图圆角，不改变缩略图大小或点击区域。",
+      "zh-Hant": "調整縮圖圓角，不會改變縮圖大小或點按區域。"
+    },
+    "settingsThumbnailCornerRadiusTitle": {
+      "en": "Thumbnail Corner Radius",
+      "zh-Hans": "缩略图圆角",
+      "zh-Hant": "縮圖圓角"
+    },
+    "settingsThumbnailModeTitle": {
+      "en": "Library View",
+      "zh-Hans": "图库显示方式",
+      "zh-Hant": "圖庫顯示方式"
+    },
+    "settingsThumbnailRowHeightSubtitle": {
+      "en": "Five thumbnail sizes, 110–240 pt",
+      "zh-Hans": "五档缩略图大小，范围 110–240 pt",
+      "zh-Hant": "五檔縮略圖大小，範圍 110–240 pt"
+    },
+    "settingsThumbnailRowHeightTitle": {
+      "en": "Default Thumbnail Size",
+      "zh-Hans": "默认缩略图大小",
+      "zh-Hant": "預設縮圖大小"
+    },
+    "settingsThumbnailShowFilenameSubtitle": {
+      "en": "When off, hover over a thumbnail to see its filename.",
+      "zh-Hans": "关闭后，悬停在缩略图上可查看文件名。",
+      "zh-Hant": "關閉後，將指標移至縮圖上可查看檔案名稱。"
+    },
+    "settingsThumbnailShowFilenameTitle": {
+      "en": "Show Filenames",
+      "zh-Hans": "显示文件名",
+      "zh-Hant": "顯示檔案名"
+    },
+    "settingsThumbnailShowImageKindBadgesSubtitle": {
+      "en": "Off by default: only video, audio, document, and web items are tagged. Turn this on to label photos as well.",
+      "zh-Hans": "默认只标注视频、音频、文档和网页；打开后图片右上角也会显示「图片」。",
+      "zh-Hant": "預設只標註影片、音訊、文件與網頁；開啟後圖片右上角也會顯示「圖片」。"
+    },
+    "settingsThumbnailShowImageKindBadgesTitle": {
+      "en": "Show Photo Type Badges",
+      "zh-Hans": "图片也显示类型角标",
+      "zh-Hant": "圖片也顯示類型角標"
+    },
+    "settingsThumbnailShowKindBadgesSubtitle": {
+      "en": "Mark videos, audio, documents and web pages at the top right of thumbnails.",
+      "zh-Hans": "在缩略图上显示音视频时长或文件类型。",
+      "zh-Hant": "在縮圖右上角標示影片、音訊、文件和網頁。"
+    },
+    "settingsThumbnailShowKindBadgesTitle": {
+      "en": "Show Type Badges",
+      "zh-Hans": "显示类型角标",
+      "zh-Hant": "顯示類型角標"
+    },
+    "settingsThumbnailSizeLarge": {
+      "en": "Large",
+      "zh-Hans": "大",
+      "zh-Hant": "大"
+    },
+    "settingsThumbnailSizeSmall": {
+      "en": "Small",
+      "zh-Hans": "小",
+      "zh-Hant": "小"
+    },
+    "settingsThumbnailSpacingSubtitle": {
+      "en": "Spacing between thumbnails, from 2 to 16 pt.",
+      "zh-Hans": "缩略图之间的间距，范围 2–16 pt",
+      "zh-Hant": "縮圖之間的間距，範圍 2–16 pt"
+    },
+    "settingsThumbnailSpacingTitle": {
+      "en": "Thumbnail Spacing",
+      "zh-Hans": "缩略图间距",
+      "zh-Hant": "縮圖間距"
+    },
+    "settingsTitle": {
+      "en": "Settings",
+      "zh-Hans": "设置",
+      "zh-Hant": "設定"
+    },
+    "settingsViewModeLabel": {
+      "en": "View",
+      "zh-Hans": "视图",
+      "zh-Hant": "視圖"
+    },
+    "shapeLandscape": {
+      "en": "Landscape",
+      "zh-Hans": "横向",
+      "zh-Hant": "橫向"
+    },
+    "shapeOther": {
+      "en": "Other",
+      "zh-Hans": "其他",
+      "zh-Hant": "其他"
+    },
+    "shapePortrait": {
+      "en": "Portrait",
+      "zh-Hans": "竖向",
+      "zh-Hant": "直向"
+    },
+    "shapeSquare": {
+      "en": "Square",
+      "zh-Hans": "方形",
+      "zh-Hant": "正方形"
+    },
+    "shortcutsCopyToPasteboard": {
+      "en": "Copy to Clipboard",
+      "zh-Hans": "复制到剪贴板",
+      "zh-Hant": "複製到剪貼簿"
+    },
+    "shortcutsDeselectAll": {
+      "en": "Deselect All",
+      "zh-Hans": "取消选择",
+      "zh-Hant": "取消選取"
+    },
+    "shortcutsExportSelected": {
+      "en": "Export Selected",
+      "zh-Hans": "导出选中",
+      "zh-Hant": "匯出選中"
+    },
+    "shortcutsFocusSearch": {
+      "en": "Focus Search",
+      "zh-Hans": "聚焦搜索框",
+      "zh-Hant": "聚焦搜尋框"
+    },
+    "shortcutsImmersive": {
+      "en": "Enter Immersive",
+      "zh-Hans": "进入沉浸式",
+      "zh-Hant": "進入沉浸式"
+    },
+    "shortcutsImportImage": {
+      "en": "Import Photo",
+      "zh-Hans": "导入图片",
+      "zh-Hant": "匯入圖片"
+    },
+    "shortcutsMoveToRecycleBin": {
+      "en": "Move to Recently Deleted",
+      "zh-Hans": "移到「最近删除」",
+      "zh-Hant": "移到「最近刪除」"
+    },
+    "shortcutsNewFolder": {
+      "en": "New Folder",
+      "zh-Hans": "新建文件夹",
+      "zh-Hant": "新建資料夾"
+    },
+    "shortcutsNextPhoto": {
+      "en": "Next",
+      "zh-Hans": "下一个文件",
+      "zh-Hant": "下一張"
+    },
+    "shortcutsOpenSettings": {
+      "en": "Settings",
+      "zh-Hans": "设置",
+      "zh-Hant": "設定"
+    },
+    "shortcutsPrevPhoto": {
+      "en": "Previous",
+      "zh-Hans": "上一个文件",
+      "zh-Hant": "上一張"
+    },
+    "shortcutsRedo": {
+      "en": "Redo",
+      "zh-Hans": "重做",
+      "zh-Hant": "重做"
+    },
+    "shortcutsResetFilter": {
+      "en": "Reset Filter",
+      "zh-Hans": "重置筛选",
+      "zh-Hant": "重設篩選"
+    },
+    "shortcutsResetZoom": {
+      "en": "Reset Thumbnail Size",
+      "zh-Hans": "重置缩略图大小",
+      "zh-Hant": "重設縮圖大小"
+    },
+    "shortcutsSectionEdit": {
+      "en": "Edit",
+      "zh-Hans": "编辑",
+      "zh-Hant": "編輯"
+    },
+    "shortcutsSectionFile": {
+      "en": "File",
+      "zh-Hans": "文件",
+      "zh-Hant": "檔案"
+    },
+    "shortcutsSectionNavigation": {
+      "en": "Navigation / Zoom",
+      "zh-Hans": "导航 / 缩放",
+      "zh-Hant": "導航 / 縮放"
+    },
+    "shortcutsSectionOrganize": {
+      "en": "Organize",
+      "zh-Hans": "整理",
+      "zh-Hant": "整理"
+    },
+    "shortcutsSectionSidebar": {
+      "en": "Sidebar / Details",
+      "zh-Hans": "侧栏 / 详情",
+      "zh-Hant": "側邊欄 / 詳細資訊"
+    },
+    "shortcutsSectionSortFilter": {
+      "en": "Sort / Filter",
+      "zh-Hans": "排序 / 筛选",
+      "zh-Hant": "排序 / 篩選"
+    },
+    "shortcutsSectionView": {
+      "en": "View",
+      "zh-Hans": "视图",
+      "zh-Hant": "視圖"
+    },
+    "shortcutsSelectAll": {
+      "en": "Select All Photos",
+      "zh-Hans": "全选当前照片",
+      "zh-Hant": "全選目前照片"
+    },
+    "shortcutsSetRating": {
+      "en": "Set Rating",
+      "zh-Hans": "设置评分",
+      "zh-Hant": "設定評分"
+    },
+    "shortcutsToggleDetail": {
+      "en": "Toggle Details Panel",
+      "zh-Hans": "切换详情面板",
+      "zh-Hant": "切換詳細資訊面板"
+    },
+    "shortcutsToggleInfo": {
+      "en": "Toggle Details Panel",
+      "zh-Hans": "切换详情面板",
+      "zh-Hant": "切換詳細資訊面板"
+    },
+    "shortcutsToggleSidebar": {
+      "en": "Toggle Sidebar",
+      "zh-Hans": "切换侧栏",
+      "zh-Hant": "切換側邊欄"
+    },
+    "shortcutsToggleSort": {
+      "en": "Toggle Sort Order",
+      "zh-Hans": "切换排序方向",
+      "zh-Hant": "切換排序方向"
+    },
+    "shortcutsUndo": {
+      "en": "Undo",
+      "zh-Hans": "撤销",
+      "zh-Hant": "復原"
+    },
+    "shortcutsViewGrid": {
+      "en": "Grid View",
+      "zh-Hans": "网格视图",
+      "zh-Hant": "網格視圖"
+    },
+    "shortcutsViewList": {
+      "en": "List View",
+      "zh-Hans": "列表视图",
+      "zh-Hant": "列表視圖"
+    },
+    "shortcutsZoomIn": {
+      "en": "Zoom In",
+      "zh-Hans": "放大",
+      "zh-Hant": "放大縮圖"
+    },
+    "shortcutsZoomOut": {
+      "en": "Zoom Out",
+      "zh-Hans": "缩小",
+      "zh-Hant": "縮小縮圖"
+    },
+    "showLibraryWindow": {
+      "en": "Show Library",
+      "zh-Hans": "显示图库",
+      "zh-Hant": "顯示圖庫"
+    },
+    "showSidebar": {
+      "en": "Show Sidebar",
+      "zh-Hans": "显示侧边栏",
+      "zh-Hant": "顯示側邊欄"
+    },
+    "sidebarAlbumRoleHint": {
+      "en": "Group photos by theme",
+      "zh-Hans": "按主题归集素材",
+      "zh-Hant": "依主題歸集照片"
+    },
+    "sidebarAll": {
+      "en": "All",
+      "zh-Hans": "全部",
+      "zh-Hant": "全部"
+    },
+    "sidebarAllAlbums": {
+      "en": "All Projects",
+      "zh-Hans": "全部项目",
+      "zh-Hant": "全部專案"
+    },
+    "sidebarAllMedia": {
+      "en": "All Items",
+      "zh-Hans": "全部素材",
+      "zh-Hant": "全部素材"
+    },
+    "sidebarAllTags": {
+      "en": "All Tags",
+      "zh-Hans": "全部标签",
+      "zh-Hant": "全部標籤"
+    },
+    "sidebarCollapse": {
+      "en": "Collapse",
+      "zh-Hans": "折叠",
+      "zh-Hant": "收合"
+    },
+    "sidebarCount": {
+      "en": "%lld",
+      "zh-Hans": "%lld",
+      "zh-Hant": "%lld"
+    },
+    "sidebarDeleteSmartFolder": {
+      "en": "Delete Smart Project",
+      "zh-Hans": "删除智能项目",
+      "zh-Hant": "刪除智慧型專案"
+    },
+    "sidebarDuplicates": {
+      "en": "Duplicates",
+      "zh-Hans": "重复项",
+      "zh-Hant": "重複項目"
+    },
+    "sidebarExpand": {
+      "en": "Expand",
+      "zh-Hans": "展开",
+      "zh-Hant": "展開"
+    },
+    "sidebarLargeFiles": {
+      "en": "Large files (>5MB)",
+      "zh-Hans": "大文件（>5MB）",
+      "zh-Hant": "大檔案（>5MB）"
+    },
+    "sidebarLibrary": {
+      "en": "Library",
+      "zh-Hans": "图库",
+      "zh-Hant": "圖庫"
+    },
+    "sidebarMediaTypes": {
+      "en": "File Type",
+      "zh-Hans": "文件类型",
+      "zh-Hant": "檔案類型"
+    },
+    "sidebarMoreItems": {
+      "en": "More items",
+      "zh-Hans": "更多项目",
+      "zh-Hant": "更多項目"
+    },
+    "sidebarNewSmartFolder": {
+      "en": "New Smart Project",
+      "zh-Hans": "新建智能项目",
+      "zh-Hant": "新增智慧型專案"
+    },
+    "sidebarRecent7Days": {
+      "en": "Recent 7 days",
+      "zh-Hans": "最近 7 天",
+      "zh-Hant": "最近 7 天"
+    },
+    "sidebarRecentlyDeleted": {
+      "en": "Recently Deleted",
+      "zh-Hans": "最近删除",
+      "zh-Hant": "最近刪除"
+    },
+    "sidebarRowShowLabel": {
+      "en": "Show %@",
+      "zh-Hans": "显示 %@",
+      "zh-Hant": "顯示 %@"
+    },
+    "sidebarSectionAlbums": {
+      "en": "Projects",
+      "zh-Hans": "项目",
+      "zh-Hant": "專案"
+    },
+    "sidebarSectionBrowse": {
+      "en": "Library",
+      "zh-Hans": "图库",
+      "zh-Hant": "圖庫"
+    },
+    "sidebarSectionFolders": {
+      "en": "My folders",
+      "zh-Hans": "我的文件夹",
+      "zh-Hant": "我的資料夾"
+    },
+    "sidebarSectionOrganize": {
+      "en": "Organize",
+      "zh-Hans": "整理",
+      "zh-Hant": "整理"
+    },
+    "sidebarSectionRecycleBin": {
+      "en": "Recently Deleted",
+      "zh-Hans": "最近删除",
+      "zh-Hant": "最近刪除"
+    },
+    "sidebarSectionSmartFolders": {
+      "en": "Smart Projects",
+      "zh-Hans": "智能项目",
+      "zh-Hant": "智慧型專案"
+    },
+    "sidebarSectionTags": {
+      "en": "Tags",
+      "zh-Hans": "标签",
+      "zh-Hant": "標籤"
+    },
+    "sidebarTagRoleHint": {
+      "en": "Mark attributes across projects",
+      "zh-Hans": "跨项目标记素材属性",
+      "zh-Hant": "跨專案標記素材屬性"
+    },
+    "sidebarUnfiled": {
+      "en": "Unfiled",
+      "zh-Hans": "待整理",
+      "zh-Hant": "待整理"
+    },
+    "skipAll": {
+      "en": "Skip All (keep existing)",
+      "zh-Hans": "全部跳过（保留现有）",
+      "zh-Hant": "全部跳過（保留现有）"
+    },
+    "slideshowIntervalFiveSeconds": {
+      "en": "5 seconds",
+      "zh-Hans": "5 秒",
+      "zh-Hant": "5 秒"
+    },
+    "slideshowIntervalOneSecond": {
+      "en": "1 second",
+      "zh-Hans": "1 秒",
+      "zh-Hant": "1 秒"
+    },
+    "slideshowIntervalSubtitle": {
+      "en": "How long each photo stays on screen during slideshow playback",
+      "zh-Hans": "自动播放时每张照片停留的时间",
+      "zh-Hant": "自動播放時每張照片停留的時間"
+    },
+    "slideshowIntervalTenSeconds": {
+      "en": "10 seconds",
+      "zh-Hans": "10 秒",
+      "zh-Hant": "10 秒"
+    },
+    "slideshowIntervalThreeSeconds": {
+      "en": "3 seconds",
+      "zh-Hans": "3 秒",
+      "zh-Hant": "3 秒"
+    },
+    "slideshowIntervalTitle": {
+      "en": "Slideshow Interval",
+      "zh-Hans": "幻灯片间隔",
+      "zh-Hant": "幻燈片間隔"
+    },
+    "smartFolderCreate": {
+      "en": "Create",
+      "zh-Hans": "创建",
+      "zh-Hant": "建立"
+    },
+    "smartFolderDelete": {
+      "en": "Delete",
+      "zh-Hans": "删除",
+      "zh-Hant": "刪除"
+    },
+    "smartFolderEmptyFilterHint": {
+      "en": "With no filters, this smart project includes all items in the library.",
+      "zh-Hans": "当前没有筛选条件，智能项目将匹配图库中的全部素材。",
+      "zh-Hant": "目前沒有篩選條件，智慧型專案將符合圖庫中的全部素材。"
+    },
+    "smartFolderExcludesSearch": {
+      "en": "Smart projects save filter conditions without the current search text or sidebar scope.",
+      "zh-Hans": "智能项目保存筛选条件，不包含当前搜索词或侧边栏范围。",
+      "zh-Hant": "智慧型專案儲存篩選條件，不包含目前搜尋詞或側邊欄範圍。"
+    },
+    "smartFolderFallback": {
+      "en": "Smart Project",
+      "zh-Hans": "智能项目",
+      "zh-Hant": "智慧型專案"
+    },
+    "smartFolderFilterSection": {
+      "en": "Filters",
+      "zh-Hans": "筛选条件",
+      "zh-Hant": "篩選條件"
+    },
+    "smartFolderFolderCount": {
+      "en": "Folders: %lld",
+      "zh-Hans": "%lld 文件夹",
+      "zh-Hant": "%lld 資料夾"
+    },
+    "smartFolderIconBookmark": {
+      "en": "Bookmark",
+      "zh-Hans": "书签",
+      "zh-Hant": "書籤"
+    },
+    "smartFolderIconFlame": {
+      "en": "Hot",
+      "zh-Hans": "热门",
+      "zh-Hant": "熱門"
+    },
+    "smartFolderIconFolder": {
+      "en": "Folder",
+      "zh-Hans": "文件夹",
+      "zh-Hant": "資料夾"
+    },
+    "smartFolderIconHeart": {
+      "en": "Liked",
+      "zh-Hans": "喜欢",
+      "zh-Hant": "喜歡"
+    },
+    "smartFolderIconHeartCircle": {
+      "en": "Heart",
+      "zh-Hans": "爱心",
+      "zh-Hant": "愛心"
+    },
+    "smartFolderIconLeaf": {
+      "en": "Nature",
+      "zh-Hans": "自然",
+      "zh-Hant": "自然"
+    },
+    "smartFolderIconMoon": {
+      "en": "Night",
+      "zh-Hans": "夜景",
+      "zh-Hant": "夜景"
+    },
+    "smartFolderIconPhotoStack": {
+      "en": "Album",
+      "zh-Hans": "相册",
+      "zh-Hant": "相簿"
+    },
+    "smartFolderIconSection": {
+      "en": "Icon",
+      "zh-Hans": "图标",
+      "zh-Hant": "圖示"
+    },
+    "smartFolderIconSparkle": {
+      "en": "Highlights",
+      "zh-Hans": "精选集",
+      "zh-Hant": "精選集"
+    },
+    "smartFolderIconStar": {
+      "en": "Starred",
+      "zh-Hans": "星标",
+      "zh-Hant": "星號"
+    },
+    "smartFolderIconStarCircle": {
+      "en": "Featured",
+      "zh-Hans": "精选",
+      "zh-Hant": "精選"
+    },
+    "smartFolderIconSun": {
+      "en": "Bright",
+      "zh-Hans": "明亮",
+      "zh-Hant": "明亮"
+    },
+    "smartFolderIconTag": {
+      "en": "Tag",
+      "zh-Hans": "标签",
+      "zh-Hant": "標籤"
+    },
+    "smartFolderMinRating": {
+      "en": "≥%lld/5",
+      "zh-Hans": "≥%lld 星",
+      "zh-Hant": "≥%lld 星"
+    },
+    "smartFolderNamePlaceholder": {
+      "en": "Smart project name",
+      "zh-Hans": "智能项目名称",
+      "zh-Hant": "智慧型專案名稱"
+    },
+    "smartFolderOperationFailed": {
+      "en": "Failed to %1$@ smart project: %2$@",
+      "zh-Hans": "智能项目%1$@失败：%2$@",
+      "zh-Hant": "智慧型專案%1$@失敗：%2$@"
+    },
+    "smartFolderRename": {
+      "en": "Rename",
+      "zh-Hans": "重命名",
+      "zh-Hant": "重新命名"
+    },
+    "smartFolderShapeCount": {
+      "en": "Shapes: %lld",
+      "zh-Hans": "%lld 形状",
+      "zh-Hant": "%lld 形狀"
+    },
+    "smartFolderSheetTitle": {
+      "en": "New Smart Project",
+      "zh-Hans": "新建智能项目",
+      "zh-Hant": "新增智慧型專案"
+    },
+    "smartFolderTagCount": {
+      "en": "Tags: %lld",
+      "zh-Hans": "%lld 标签",
+      "zh-Hant": "%lld 標籤"
+    },
+    "smartFolderUpdate": {
+      "en": "Update Conditions",
+      "zh-Hans": "更新条件",
+      "zh-Hant": "更新條件"
+    },
+    "sort": {
+      "en": "Sort",
+      "zh-Hans": "排序",
+      "zh-Hant": "排序"
+    },
+    "sortCategoryCustom": {
+      "en": "Custom",
+      "zh-Hans": "自定义",
+      "zh-Hant": "自定義"
+    },
+    "sortCategoryFileSize": {
+      "en": "File Size",
+      "zh-Hans": "文件大小",
+      "zh-Hant": "檔案大小"
+    },
+    "sortCategoryFilename": {
+      "en": "Filename",
+      "zh-Hans": "文件名",
+      "zh-Hant": "檔案名"
+    },
+    "sortCategoryImportTime": {
+      "en": "Date Captured",
+      "zh-Hans": "拍摄时间",
+      "zh-Hant": "拍攝時間"
+    },
+    "sortCustomOrder": {
+      "en": "Custom Order",
+      "zh-Hans": "自定义顺序",
+      "zh-Hant": "自定義顺序"
+    },
+    "sortFileSizeAsc": {
+      "en": "File Size ↑",
+      "zh-Hans": "文件大小 ↑",
+      "zh-Hant": "檔案大小 ↑"
+    },
+    "sortFileSizeDesc": {
+      "en": "File Size ↓",
+      "zh-Hans": "文件大小 ↓",
+      "zh-Hant": "檔案大小 ↓"
+    },
+    "sortFilenameAsc": {
+      "en": "Filename A → Z",
+      "zh-Hans": "文件名 A → Z",
+      "zh-Hant": "檔案名 A → Z"
+    },
+    "sortFilenameDesc": {
+      "en": "Filename Z → A",
+      "zh-Hans": "文件名 Z → A",
+      "zh-Hant": "檔案名 Z → A"
+    },
+    "sortHelp": {
+      "en": "Sort: %@ (⇧⌘S to reverse)",
+      "zh-Hans": "排序：%@ (⇧⌘S 切换方向)",
+      "zh-Hant": "排序：%@ (⇧⌘S 切換方向)"
+    },
+    "sortImportedAsc": {
+      "en": "Date Captured ↑",
+      "zh-Hans": "拍摄时间 ↑",
+      "zh-Hant": "拍攝時間 ↑"
+    },
+    "sortImportedDesc": {
+      "en": "Date Captured ↓",
+      "zh-Hans": "拍摄时间 ↓",
+      "zh-Hant": "拍攝時間 ↓"
+    },
+    "speakMultiplePhotos": {
+      "en": "Selected %lld items, first %@",
+      "zh-Hans": "已选 %lld 项素材，第一项 %@",
+      "zh-Hant": "已選 %lld 項素材，第一項 %@"
+    },
+    "speakOnePhoto": {
+      "en": "Selected 1 item, filename %@",
+      "zh-Hans": "已选 1 项素材，文件名 %@",
+      "zh-Hant": "已選 1 項素材，檔名 %@"
+    },
+    "statusCountAndSize": {
+      "en": "Photos: %lld · %@",
+      "zh-Hans": "%lld 张 · %@",
+      "zh-Hant": "%lld 張 · %@"
+    },
+    "statusFilteredSuffix": {
+      "en": " · Filtered (%lld)",
+      "zh-Hans": " · 已筛选 (%lld)",
+      "zh-Hant": " · 已篩選 (%lld)"
+    },
+    "statusSeparator": {
+      "en": "·",
+      "zh-Hans": "·",
+      "zh-Hant": "·"
+    },
+    "storageError": {
+      "en": "Cannot save photos to library. Check disk space or grant Full Disk Access in System Settings → Privacy & Security → Full Disk Access to ImageGallery, then retry.",
+      "zh-Hans": "无法保存图片到图库。请检查磁盘空间，或在「系统设置 → 隐私与安全 → 完整磁盘访问权限」中授权 ImageGallery，然后重试。",
+      "zh-Hant": "無法儲存圖片到圖庫。請检查磁盤空間，或在「系統設定 → 隐私與安全 → 完整磁盤访問權限」中授權 ImageGallery，然後重試。"
+    },
+    "storageRetry": {
+      "en": "Retry",
+      "zh-Hans": "重试",
+      "zh-Hant": "重試"
+    },
+    "storageUnavailableTitle": {
+      "en": "Storage Unavailable",
+      "zh-Hans": "存储不可用",
+      "zh-Hant": "存儲不可用"
+    },
+    "storeStartupFailedMessage": {
+      "en": "The library database could not be opened. To protect your data, ImageGallery did not modify, move, or reset any files.\n\nError: %1$@\n\nDatabase location: %2$@\n\nBack up this folder first, check the disk and permissions, or contact support.",
+      "zh-Hans": "无法打开图库数据库；为保护数据，ImageGallery 没有修改、移动或重置任何文件。\n\n错误: %1$@\n\n数据库位置：%2$@\n\n请先备份该目录、检查磁盘和权限，或联系支持人员。",
+      "zh-Hant": "無法開啟圖庫資料庫；為保護資料，ImageGallery 沒有修改、移動或重設任何檔案。\n\n錯誤: %1$@\n\n資料庫位置：%2$@\n\n請先備份該目錄、檢查磁碟和權限，或聯絡支援人員。"
+    },
+    "storeStartupFailedTitle": {
+      "en": "ImageGallery Could Not Start",
+      "zh-Hans": "无法启动 ImageGallery",
+      "zh-Hant": "無法啟動 ImageGallery"
+    },
+    "tableColumnColorLabel": {
+      "en": "Color Label",
+      "zh-Hans": "色标",
+      "zh-Hant": "色標"
+    },
+    "tableColumnDate": {
+      "en": "Date",
+      "zh-Hans": "日期",
+      "zh-Hant": "日期"
+    },
+    "tableColumnDimensions": {
+      "en": "Dimensions",
+      "zh-Hans": "尺寸",
+      "zh-Hant": "尺寸"
+    },
+    "tableColumnFileType": {
+      "en": "File Type",
+      "zh-Hans": "文件类型",
+      "zh-Hant": "檔案類型"
+    },
+    "tableColumnImportedAt": {
+      "en": "Date Captured",
+      "zh-Hans": "拍摄日期",
+      "zh-Hant": "拍攝日期"
+    },
+    "tableColumnName": {
+      "en": "Name",
+      "zh-Hans": "名称",
+      "zh-Hant": "名稱"
+    },
+    "tableColumnPhoto": {
+      "en": "Photo",
+      "zh-Hans": "照片",
+      "zh-Hant": "照片"
+    },
+    "tableColumnRating": {
+      "en": "Rating",
+      "zh-Hans": "评分",
+      "zh-Hant": "評分"
+    },
+    "tableColumnSize": {
+      "en": "Size",
+      "zh-Hans": "大小",
+      "zh-Hant": "大小"
+    },
+    "tableFileTypeUnknown": {
+      "en": "Unknown file type",
+      "zh-Hans": "未知文件类型",
+      "zh-Hant": "未知檔案類型"
+    },
+    "tagCreate": {
+      "en": "Create",
+      "zh-Hans": "创建",
+      "zh-Hant": "建立"
+    },
+    "tagDelete": {
+      "en": "Delete",
+      "zh-Hans": "删除",
+      "zh-Hant": "刪除"
+    },
+    "tagLabel": {
+      "en": "Tags",
+      "zh-Hans": "标签",
+      "zh-Hant": "標籤"
+    },
+    "tagMerge": {
+      "en": "Merge",
+      "zh-Hans": "合并",
+      "zh-Hant": "合併"
+    },
+    "tagMergeChoose": {
+      "en": "Choose a Destination Tag",
+      "zh-Hans": "选择目标标签",
+      "zh-Hant": "選擇目標標籤"
+    },
+    "tagMergeConfirm": {
+      "en": "Merge",
+      "zh-Hans": "合并",
+      "zh-Hant": "合併"
+    },
+    "tagMergeDestination": {
+      "en": "Merge Into",
+      "zh-Hans": "合并到",
+      "zh-Hant": "合併到"
+    },
+    "tagMergeInto": {
+      "en": "Merge Into…",
+      "zh-Hans": "合并到…",
+      "zh-Hant": "合併到…"
+    },
+    "tagMergeMessage": {
+      "en": "Photos associated with “%@” will be kept and added to the destination tag. The original tag will then be deleted.",
+      "zh-Hans": "“%@”关联的照片会保留并添加到目标标签，原标签随后会被删除。",
+      "zh-Hant": "與「%@」關聯的照片會保留並加入目標標籤，原標籤隨後會被刪除。"
+    },
+    "tagMergeTitle": {
+      "en": "Merge Tags",
+      "zh-Hans": "合并标签",
+      "zh-Hant": "合併標籤"
+    },
+    "tagNamePlaceholder": {
+      "en": "Tag name",
+      "zh-Hans": "标签名称",
+      "zh-Hant": "標籤名称"
+    },
+    "tagOperationFailed": {
+      "en": "Failed to %1$@ tag: %2$@",
+      "zh-Hans": "标签%1$@失败：%2$@",
+      "zh-Hant": "標籤%1$@失敗：%2$@"
+    },
+    "tagOverviewEmptyMessage": {
+      "en": "Create tags to quickly filter and organize materials.",
+      "zh-Hans": "创建标签后，可用它快速筛选和整理素材。",
+      "zh-Hant": "建立標籤後，可用它快速篩選和整理素材。"
+    },
+    "tagOverviewEmptyTitle": {
+      "en": "No Tags Yet",
+      "zh-Hans": "还没有标签",
+      "zh-Hant": "尚未有標籤"
+    },
+    "tagOverviewFrequent": {
+      "en": "Frequently Used",
+      "zh-Hans": "常用标签",
+      "zh-Hant": "常用標籤"
+    },
+    "tagOverviewNoResults": {
+      "en": "No Matching Tags",
+      "zh-Hans": "没有匹配的标签",
+      "zh-Hant": "沒有相符的標籤"
+    },
+    "tagOverviewNoResultsMessage": {
+      "en": "Try a different keyword.",
+      "zh-Hans": "换一个关键词试试。",
+      "zh-Hant": "換個關鍵字試試。"
+    },
+    "tagOverviewSearch": {
+      "en": "Search Tags",
+      "zh-Hans": "搜索标签",
+      "zh-Hant": "搜尋標籤"
+    },
+    "tagOverviewUnused": {
+      "en": "Unused Tags",
+      "zh-Hans": "未使用标签",
+      "zh-Hant": "未使用標籤"
+    },
+    "tagRename": {
+      "en": "Rename",
+      "zh-Hans": "重命名",
+      "zh-Hant": "重新命名"
+    },
+    "tagReorder": {
+      "en": "Reorder",
+      "zh-Hans": "排序",
+      "zh-Hant": "排序"
+    },
+    "termCountUnit": {
+      "en": "photos",
+      "zh-Hans": "张",
+      "zh-Hant": "張"
+    },
+    "termDayUnit": {
+      "en": "days",
+      "zh-Hans": "天",
+      "zh-Hant": "天"
+    },
+    "termLibrary": {
+      "en": "Library",
+      "zh-Hans": "图库",
+      "zh-Hant": "圖庫"
+    },
+    "termPhoto": {
+      "en": "Photo",
+      "zh-Hans": "图片",
+      "zh-Hant": "圖片"
+    },
+    "termRecycleBin": {
+      "en": "Recently Deleted",
+      "zh-Hans": "最近删除",
+      "zh-Hant": "最近刪除"
+    },
+    "thumbnailAccessibilityHint": {
+      "en": "Single-click to select, double-click for immersive view, right-click for more actions",
+      "zh-Hans": "单击切换选中, 双击进入沉浸式查看, 右键显示更多操作",
+      "zh-Hant": "按一下切換選中, 雙擊進入沉浸式檢視, 右鍵顯示更多操作"
+    },
+    "thumbnailDensityExtraLarge": {
+      "en": "Extra Large",
+      "zh-Hans": "最大",
+      "zh-Hant": "最大"
+    },
+    "thumbnailDensityExtraSmall": {
+      "en": "Extra Small",
+      "zh-Hans": "最小",
+      "zh-Hant": "最小"
+    },
+    "thumbnailDensityHelp": {
+      "en": "Thumbnail size",
+      "zh-Hans": "缩略图大小",
+      "zh-Hant": "縮圖大小"
+    },
+    "thumbnailDensityLarge": {
+      "en": "Large",
+      "zh-Hans": "大",
+      "zh-Hant": "大"
+    },
+    "thumbnailDensityMedium": {
+      "en": "Medium",
+      "zh-Hans": "中",
+      "zh-Hant": "中"
+    },
+    "thumbnailDensitySmall": {
+      "en": "Small",
+      "zh-Hans": "小",
+      "zh-Hant": "小"
+    },
+    "thumbnailDragCount": {
+      "en": "%lld items",
+      "zh-Hans": "共 %lld 张",
+      "zh-Hant": "共 %lld 張"
+    },
+    "thumbnailDragCountOne": {
+      "en": "1 item",
+      "zh-Hans": "共 1 张",
+      "zh-Hant": "共 1 張"
+    },
+    "thumbnailLoadFailed": {
+      "en": "Load failed",
+      "zh-Hans": "加载失败",
+      "zh-Hant": "載入失敗"
+    },
+    "thumbnailRetry": {
+      "en": "Reload",
+      "zh-Hans": "重新加载",
+      "zh-Hant": "重新載入"
+    },
+    "thumbnailRetryHelp": {
+      "en": "Click to reload this image",
+      "zh-Hans": "点击重新加载此图片",
+      "zh-Hant": "點按重新載入此圖片"
+    },
+    "thumbnailSize": {
+      "en": "Thumbnail Size",
+      "zh-Hans": "缩略图大小",
+      "zh-Hant": "縮圖大小"
+    },
+    "thumbnailSizeLabel": {
+      "en": "%lld",
+      "zh-Hans": "%lld",
+      "zh-Hant": "%lld"
+    },
+    "titlebarInfoLabel": {
+      "en": "Details Panel",
+      "zh-Hans": "详情面板",
+      "zh-Hant": "詳細資訊面板"
+    },
+    "titlebarInfoTooltipHide": {
+      "en": "Hide Details Panel (⌘I)",
+      "zh-Hans": "隐藏详情面板 (⌘I)",
+      "zh-Hant": "隱藏詳細資訊面板 (⌘I)"
+    },
+    "titlebarInfoTooltipShow": {
+      "en": "Show Details Panel (⌘I)",
+      "zh-Hans": "显示详情面板 (⌘I)",
+      "zh-Hant": "顯示詳細資訊面板 (⌘I)"
+    },
+    "toastAddedTag": {
+      "en": "Added %lld items to tag %@",
+      "zh-Hans": "已为 %lld 项素材添加标签 %@",
+      "zh-Hant": "已為 %lld 項素材加入標籤 %@"
+    },
+    "toastAddedToAlbum": {
+      "en": "Added %lld items to project %@",
+      "zh-Hans": "已将 %lld 项素材加入项目 %@",
+      "zh-Hant": "已將 %lld 項素材加入專案 %@"
+    },
+    "toastBatchMoveFetchFailed": {
+      "en": "Failed to move items: %@",
+      "zh-Hans": "移动素材失败：%@",
+      "zh-Hant": "移動素材失敗：%@"
+    },
+    "toastBatchRenameCollisions": {
+      "en": "%lld files skipped (existing _1.._9999 files with same name)",
+      "zh-Hans": "%lld 个文件重命名跳过（已有 _1.._9999 同名文件）",
+      "zh-Hant": "%lld 個檔案重新命名跳過（已有 _1.._9999 同名檔案）"
+    },
+    "toastBatchRenamePartialFail": {
+      "en": "Some renames failed: %lld",
+      "zh-Hans": "部分重命名失败：%lld 项",
+      "zh-Hant": "部分重新命名失敗：%lld 項"
+    },
+    "toastBatchRenameSuccess": {
+      "en": "Renamed %lld files",
+      "zh-Hans": "已重命名 %lld 个文件",
+      "zh-Hant": "已重新命名 %lld 個檔案"
+    },
+    "toastBatchRenameUndoPartialFail": {
+      "en": "Some undos failed: %lld",
+      "zh-Hans": "部分撤销失败：%lld 项",
+      "zh-Hant": "部分復原失敗：%lld 項"
+    },
+    "toastCloseHelp": {
+      "en": "Close",
+      "zh-Hans": "关闭",
+      "zh-Hant": "關閉"
+    },
+    "toastColorLabelCleared": {
+      "en": "Cleared color labels from %lld items",
+      "zh-Hans": "已清除 %lld 项素材的色标",
+      "zh-Hant": "已清除 %lld 項素材的色標"
+    },
+    "toastColorLabelSet": {
+      "en": "Set the color label of %lld items to %@",
+      "zh-Hans": "已将 %lld 项素材的色标设为 %@",
+      "zh-Hant": "已將 %lld 項素材的色標設為 %@"
+    },
+    "toastMovedToFolder": {
+      "en": "Moved %lld items to %@",
+      "zh-Hans": "已将 %lld 项素材移至 %@",
+      "zh-Hant": "已將 %lld 項素材移至 %@"
+    },
+    "toastMovedToRecycleBinCount": {
+      "en": "Moved %lld items to Recently Deleted",
+      "zh-Hans": "已将 %lld 项素材移到「最近删除」",
+      "zh-Hant": "已將 %lld 項素材移到「最近刪除」"
+    },
+    "toastMovedToRecycleBinCountOne": {
+      "en": "Moved 1 item to Recently Deleted",
+      "zh-Hans": "已将 1 项素材移到「最近删除」",
+      "zh-Hant": "已將 1 項素材移到「最近刪除」"
+    },
+    "toastRated": {
+      "en": "Items rated: %lld · Rating: %lld/5",
+      "zh-Hans": "已将 %lld 项素材评为 %lld 星",
+      "zh-Hant": "已將 %lld 項素材評為 %lld 星"
+    },
+    "toastRatingCleared": {
+      "en": "Ratings cleared: %lld",
+      "zh-Hans": "已清除 %lld 项素材的评分",
+      "zh-Hant": "已清除 %lld 項素材的評分"
+    },
+    "toastRemovedFromAlbum": {
+      "en": "Removed %lld items from project %@",
+      "zh-Hans": "已将 %lld 项素材移出项目 %@",
+      "zh-Hant": "已將 %lld 項素材移出專案 %@"
+    },
+    "toastRemovedTag": {
+      "en": "Removed %lld items from tag %@",
+      "zh-Hans": "已从 %lld 项素材移除标签 %@",
+      "zh-Hant": "已從 %lld 項素材移除標籤 %@"
+    },
+    "toastRestored": {
+      "en": "Restored %lld items",
+      "zh-Hans": "已恢复 %lld 项素材",
+      "zh-Hant": "已復原 %lld 項素材"
+    },
+    "toastRotated": {
+      "en": "Rotated %lld photos",
+      "zh-Hans": "已旋转 %lld 张图片",
+      "zh-Hant": "已旋轉 %lld 張圖片"
+    },
+    "toastRotatingProgress": {
+      "en": "Rotating %lld photos...",
+      "zh-Hans": "正在旋转 %lld 张图片...",
+      "zh-Hant": "正在旋轉 %lld 張圖片..."
+    },
+    "toastRotationHistoryFailed": {
+      "en": "Could not switch rotation versions. History was kept. Check that the files are available, then try again.",
+      "zh-Hans": "无法切换旋转版本，历史记录已保留。请确认文件可用后重试。",
+      "zh-Hant": "無法切換旋轉版本，歷史記錄已保留。請確認檔案可用後重試。"
+    },
+    "toastRotationIncomplete": {
+      "en": "Rotated: %lld · Incomplete: %lld. Check the files, then try again.",
+      "zh-Hans": "已旋转 %lld 张，%lld 张未完成。请检查文件后重试。",
+      "zh-Hant": "已旋轉 %lld 張，%lld 張未完成。請檢查檔案後重試。"
+    },
+    "toastSelectRotateFirst": {
+      "en": "Select photos to rotate first",
+      "zh-Hans": "请先选择要旋转的图片",
+      "zh-Hant": "請先選擇要旋轉的圖片"
+    },
+    "toastSelectShareFirst": {
+      "en": "Select photos to share first",
+      "zh-Hans": "请先选择要分享的图片",
+      "zh-Hant": "請先選擇要分享的圖片"
+    },
+    "toastSelectSpeakFirst": {
+      "en": "Select photos to speak first",
+      "zh-Hans": "请先选择要朗读的图片",
+      "zh-Hant": "請先選擇要朗讀的圖片"
+    },
+    "toastTrashFetchFailed": {
+      "en": "Failed to delete items: %@",
+      "zh-Hans": "删除素材失败：%@",
+      "zh-Hant": "刪除素材失敗：%@"
+    },
+    "toastUndoHelp": {
+      "en": "Undo (⌘Z)",
+      "zh-Hans": "撤销 (⌘Z)",
+      "zh-Hant": "復原 (⌘Z)"
+    },
+    "toastUndoRotate": {
+      "en": "Undid rotation of %lld photos",
+      "zh-Hans": "已撤销旋转 %lld 张",
+      "zh-Hant": "已復原旋轉 %lld 張"
+    },
+    "toolbarBackHelp": {
+      "en": "Back (Command-[)",
+      "zh-Hans": "后退 (⌘[)",
+      "zh-Hant": "後退 (⌘[)"
+    },
+    "toolbarBackLabel": {
+      "en": "Back",
+      "zh-Hans": "后退",
+      "zh-Hant": "後退"
+    },
+    "toolbarCancelImportHelp": {
+      "en": "Cancel Import (Command-.)",
+      "zh-Hans": "取消导入 (⌘.)",
+      "zh-Hant": "取消匯入 (⌘.)"
+    },
+    "toolbarCancelImportLabel": {
+      "en": "Cancel Import",
+      "zh-Hans": "取消导入",
+      "zh-Hant": "取消匯入"
+    },
+    "toolbarCloseHelpPhoto": {
+      "en": "Close Photo (Command-W / Esc)",
+      "zh-Hans": "关闭大图 (⌘W / Esc)",
+      "zh-Hant": "關閉大圖 (⌘W / Esc)"
+    },
+    "toolbarCloseLabelPhoto": {
+      "en": "Close",
+      "zh-Hans": "关闭",
+      "zh-Hant": "關閉"
+    },
+    "toolbarDeleteLabel": {
+      "en": "Delete",
+      "zh-Hans": "删除",
+      "zh-Hant": "刪除"
+    },
+    "toolbarExport": {
+      "en": "Export",
+      "zh-Hans": "导出",
+      "zh-Hant": "匯出"
+    },
+    "toolbarExportLabel": {
+      "en": "Export",
+      "zh-Hans": "导出",
+      "zh-Hant": "匯出"
+    },
+    "toolbarFilterLabel": {
+      "en": "Filter",
+      "zh-Hans": "筛选",
+      "zh-Hant": "篩選"
+    },
+    "toolbarForwardHelp": {
+      "en": "Forward (Command-])",
+      "zh-Hans": "前进 (⌘])",
+      "zh-Hant": "前進 (⌘])"
+    },
+    "toolbarForwardLabel": {
+      "en": "Forward",
+      "zh-Hans": "前进",
+      "zh-Hant": "前進"
+    },
+    "toolbarImport": {
+      "en": "Import",
+      "zh-Hans": "导入",
+      "zh-Hant": "匯入"
+    },
+    "toolbarImportHelp": {
+      "en": "Import (Command-O)",
+      "zh-Hans": "导入 (⌘O)",
+      "zh-Hant": "匯入 (⌘O)"
+    },
+    "toolbarImportLabel": {
+      "en": "Import",
+      "zh-Hans": "导入",
+      "zh-Hant": "匯入"
+    },
+    "toolbarInspectorHelpPhoto": {
+      "en": "Show / Hide Details Panel (I)",
+      "zh-Hans": "显示 / 隐藏详情面板 (I)",
+      "zh-Hant": "顯示 / 隱藏詳細資訊面板 (I)"
+    },
+    "toolbarInspectorLabel": {
+      "en": "Details",
+      "zh-Hans": "详情",
+      "zh-Hant": "詳細資訊"
+    },
+    "toolbarMarkupLabel": {
+      "en": "Markup…",
+      "zh-Hans": "标注…",
+      "zh-Hant": "標示…"
+    },
+    "toolbarMergeDuplicates": {
+      "en": "Review Duplicates",
+      "zh-Hans": "合并",
+      "zh-Hant": "檢查重複照片"
+    },
+    "toolbarMergeDuplicatesHelp": {
+      "en": "Review which items to keep in each group of duplicates",
+      "zh-Hans": "检查各组保留建议并处理重复素材",
+      "zh-Hant": "檢查各組保留建議並處理重複素材"
+    },
+    "toolbarMoreLabel": {
+      "en": "More",
+      "zh-Hans": "更多",
+      "zh-Hant": "更多"
+    },
+    "toolbarMoveSelectionToRecycleBinHelp": {
+      "en": "Move selected items to Recently Deleted",
+      "zh-Hans": "将所选素材移到「最近删除」",
+      "zh-Hant": "將所選素材移到「最近刪除」"
+    },
+    "toolbarMoveToRecycleBin": {
+      "en": "Move to Recently Deleted",
+      "zh-Hans": "移到最近删除",
+      "zh-Hant": "移到最近刪除"
+    },
+    "toolbarPreviewLabel": {
+      "en": "Preview",
+      "zh-Hans": "预览",
+      "zh-Hant": "預覽"
+    },
+    "toolbarRatingClear": {
+      "en": "Clear Rating",
+      "zh-Hans": "清除评分",
+      "zh-Hant": "清除評分"
+    },
+    "toolbarRatingHelp": {
+      "en": "Rating (0-5)",
+      "zh-Hans": "评分 (0-5)",
+      "zh-Hant": "評分 (0-5)"
+    },
+    "toolbarRequiresSelection": {
+      "en": "Select a photo first",
+      "zh-Hans": "请先选中照片",
+      "zh-Hant": "請先選取照片"
+    },
+    "toolbarRevealInFinderHelp": {
+      "en": "Show the original file in Finder",
+      "zh-Hans": "在 Finder 中显示原文件",
+      "zh-Hant": "在 Finder 中顯示原檔案"
+    },
+    "toolbarRevealInFinderLabel": {
+      "en": "Show in Finder",
+      "zh-Hans": "在 Finder 中显示",
+      "zh-Hant": "在 Finder 中顯示"
+    },
+    "toolbarRotateLeftLabel": {
+      "en": "Rotate Left",
+      "zh-Hans": "向左旋转",
+      "zh-Hant": "向左旋轉"
+    },
+    "toolbarRotateRightLabel": {
+      "en": "Rotate Right",
+      "zh-Hans": "向右旋转",
+      "zh-Hant": "向右旋轉"
+    },
+    "toolbarSelectionRequired": {
+      "en": "Select one or more items first",
+      "zh-Hans": "请先选择素材",
+      "zh-Hant": "請先選取素材"
+    },
+    "toolbarShareHelp": {
+      "en": "Share Selected Items (Shift-Command-E)",
+      "zh-Hans": "分享选中素材 (⌘⇧E)",
+      "zh-Hant": "分享選取素材 (⌘⇧E)"
+    },
+    "toolbarShareLabel": {
+      "en": "Share",
+      "zh-Hans": "分享",
+      "zh-Hant": "分享"
+    },
+    "toolbarSortHelp": {
+      "en": "Sort (Shift-Command-S reverses direction)",
+      "zh-Hans": "排序 (⇧⌘S 切换方向)",
+      "zh-Hant": "排序 (⇧⌘S 切換方向)"
+    },
+    "toolbarSortLabel": {
+      "en": "Sort",
+      "zh-Hans": "排序",
+      "zh-Hant": "排序"
+    },
+    "toolbarToggleSidebar": {
+      "en": "Toggle Sidebar",
+      "zh-Hans": "切换侧边栏",
+      "zh-Hant": "切換側邊欄"
+    },
+    "toolbarViewModeHelp": {
+      "en": "View Mode",
+      "zh-Hans": "视图模式",
+      "zh-Hant": "視圖模式"
+    },
+    "toolbarZoomHelp": {
+      "en": "Zoom (Command-Plus / Command-Minus / Z / Double-click)",
+      "zh-Hans": "缩放 (⌘+ / ⌘- / Z / 双击)",
+      "zh-Hant": "縮放 (⌘+ / ⌘- / Z / 按兩下)"
+    },
+    "totalCount": {
+      "en": "%lld items",
+      "zh-Hans": "%lld 张",
+      "zh-Hant": "%lld 張"
+    },
+    "totalCountOne": {
+      "en": "1 item",
+      "zh-Hans": "1 张",
+      "zh-Hant": "1 張"
+    },
+    "trashRetentionDays": {
+      "en": "%lld days",
+      "zh-Hans": "%lld 天",
+      "zh-Hant": "%lld 天"
+    },
+    "trashRetentionDaysOne": {
+      "en": "1 day",
+      "zh-Hans": "1 天",
+      "zh-Hant": "1 天"
+    },
+    "triageAddToAlbumAndContinue": {
+      "en": "Add to Project and Continue",
+      "zh-Hans": "加入项目并继续",
+      "zh-Hant": "加入專案並繼續"
+    },
+    "triageWorkspaceComplete": {
+      "en": "Organization Complete",
+      "zh-Hans": "本轮整理已完成",
+      "zh-Hant": "本輪整理已完成"
+    },
+    "triageWorkspaceContinue": {
+      "en": "Continue Organizing",
+      "zh-Hans": "继续整理",
+      "zh-Hant": "繼續整理"
+    },
+    "triageWorkspaceProgress": {
+      "en": "Organized %1$lld of %2$lld",
+      "zh-Hans": "已整理 %1$lld / %2$lld",
+      "zh-Hant": "已整理 %1$lld / %2$lld"
+    },
+    "triageWorkspaceRemaining": {
+      "en": "%lld remaining",
+      "zh-Hans": "剩余 %lld 张",
+      "zh-Hant": "剩餘 %lld 張"
+    },
+    "triageWorkspaceStart": {
+      "en": "Start Organizing",
+      "zh-Hans": "开始整理",
+      "zh-Hant": "開始整理"
+    },
+    "triageWorkspaceTitle": {
+      "en": "Organize Unfiled Photos",
+      "zh-Hans": "整理未归档照片",
+      "zh-Hant": "整理未歸檔照片"
+    },
+    "unavailableOriginalsFound": {
+      "en": "%lld original files are unavailable. No files were removed automatically; inspect them in Finder before moving them to Recently Deleted.",
+      "zh-Hans": "有 %lld 个原文件不可用，图库记录已保留。请在 Finder 中检查文件位置。",
+      "zh-Hant": "發現 %lld 張原片無法使用；檔案未被自動移除，可在 Finder 檢查後移到最近刪除。"
+    },
+    "undo": {
+      "en": "Undo",
+      "zh-Hans": "撤销",
+      "zh-Hant": "復原"
+    },
+    "undoAddTag": {
+      "en": "Add tag %@",
+      "zh-Hans": "添加标签 %@",
+      "zh-Hant": "添加標籤 %@"
+    },
+    "undoBatchRename": {
+      "en": "Batch rename %lld files",
+      "zh-Hans": "批量重命名 %lld 个文件",
+      "zh-Hant": "批次重新命名 %lld 個檔案"
+    },
+    "undoClearRating": {
+      "en": "Clear Rating",
+      "zh-Hans": "清除评分",
+      "zh-Hant": "清除評分"
+    },
+    "undoDeleteMany": {
+      "en": "Move %lld items to Recently Deleted",
+      "zh-Hans": "将 %lld 项素材移到「最近删除」",
+      "zh-Hant": "將 %lld 項素材移到「最近刪除」"
+    },
+    "undoDeleteOne": {
+      "en": "Move 1 item to Recently Deleted",
+      "zh-Hans": "将 1 项素材移到「最近删除」",
+      "zh-Hant": "將 1 項素材移到「最近刪除」"
+    },
+    "undoEditCaptureDate": {
+      "en": "Edit Capture Date for %lld Photos",
+      "zh-Hans": "编辑 %lld 张照片的拍摄时间",
+      "zh-Hant": "編輯 %lld 張照片的拍攝時間"
+    },
+    "undoEditNote": {
+      "en": "Edit Photo Note",
+      "zh-Hans": "编辑照片备注",
+      "zh-Hant": "編輯照片備註"
+    },
+    "undoMarkup": {
+      "en": "Markup %lld photos",
+      "zh-Hans": "标注 %lld 张照片",
+      "zh-Hant": "標示 %lld 張照片"
+    },
+    "undoMoveToFolder": {
+      "en": "Move %lld items to %@",
+      "zh-Hans": "移动 %lld 项素材到 %@",
+      "zh-Hant": "移動 %lld 項素材到 %@"
+    },
+    "undoRate": {
+      "en": "Rate %lld out of 5",
+      "zh-Hans": "评分 %lld 星",
+      "zh-Hant": "評分 %lld 星"
+    },
+    "undoRemoveTag": {
+      "en": "Remove tag %@",
+      "zh-Hans": "移除标签 %@",
+      "zh-Hant": "移除標籤 %@"
+    },
+    "undoRename": {
+      "en": "Rename to %@",
+      "zh-Hans": "重命名为 %@",
+      "zh-Hant": "重新命名為 %@"
+    },
+    "undoRestore": {
+      "en": "Restore %lld items",
+      "zh-Hans": "恢复 %lld 项素材",
+      "zh-Hant": "復原 %lld 項素材"
+    },
+    "undoRestoreOne": {
+      "en": "Restore 1 item",
+      "zh-Hans": "恢复 1 项素材",
+      "zh-Hant": "復原 1 項素材"
+    },
+    "undoRotate": {
+      "en": "Rotate %lld photos",
+      "zh-Hans": "旋转 %lld 张照片",
+      "zh-Hant": "旋轉 %lld 張照片"
+    },
+    "undoWithAction": {
+      "en": "Undo %@",
+      "zh-Hans": "撤销 %@",
+      "zh-Hant": "復原 %@"
+    },
+    "unknownFolder": {
+      "en": "Unknown Folder",
+      "zh-Hans": "未知文件夹",
+      "zh-Hant": "未知資料夾"
+    },
+    "unknownTag": {
+      "en": "Unknown Tag",
+      "zh-Hans": "未知标签",
+      "zh-Hant": "未知標籤"
+    },
+    "unreadablePDF": {
+      "en": "Unable to display this PDF.",
+      "zh-Hans": "无法显示此 PDF",
+      "zh-Hant": "無法顯示此 PDF"
+    },
+    "videoChangeRate": {
+      "en": "Slower, Faster, Normal Speed",
+      "zh-Hans": "减速、加速、恢复原速",
+      "zh-Hant": "減速、加速、恢復原速"
+    },
+    "videoJump": {
+      "en": "Back or Forward 10 Seconds",
+      "zh-Hans": "后退或前进 10 秒",
+      "zh-Hant": "後退或前進 10 秒"
+    },
+    "videoPlayPause": {
+      "en": "Play or Pause",
+      "zh-Hans": "播放或暂停",
+      "zh-Hant": "播放或暫停"
+    },
+    "videoRateHelp": {
+      "en": "[ Slower, ] Faster, \\ Normal Speed",
+      "zh-Hans": "[ 减速，] 加速，\\ 恢复原速",
+      "zh-Hant": "[ 減速，] 加速，\\ 恢復原速"
+    },
+    "videoShortcuts": {
+      "en": "Audio and Video Playback",
+      "zh-Hans": "音视频播放",
+      "zh-Hant": "音訊與影片播放"
+    },
+    "videoToggleMute": {
+      "en": "Mute or Unmute",
+      "zh-Hans": "静音或取消静音",
+      "zh-Hant": "靜音或取消靜音"
+    },
+    "viewAll": {
+      "en": "View All",
+      "zh-Hans": "查看全部",
+      "zh-Hant": "查看全部"
+    },
+    "viewModeGrid": {
+      "en": "Grid",
+      "zh-Hans": "网格",
+      "zh-Hant": "網格"
+    },
+    "viewModeGridFull": {
+      "en": "Thumbnail View",
+      "zh-Hans": "缩略图视图",
+      "zh-Hant": "縮圖視圖"
+    },
+    "viewModeHelp": {
+      "en": "View as: %@",
+      "zh-Hans": "显示方式：%@",
+      "zh-Hant": "顯示方式：%@"
+    },
+    "viewModeList": {
+      "en": "List",
+      "zh-Hans": "列表",
+      "zh-Hant": "列表"
+    },
+    "viewModeListFull": {
+      "en": "List View",
+      "zh-Hans": "列表视图",
+      "zh-Hant": "列表視圖"
+    },
+    "viewerFilmstrip": {
+      "en": "Filmstrip",
+      "zh-Hans": "照片胶片带",
+      "zh-Hant": "照片膠片帶"
+    },
+    "viewerFilmstripDensityComfortable": {
+      "en": "Comfortable",
+      "zh-Hans": "舒展",
+      "zh-Hant": "舒展"
+    },
+    "viewerFilmstripDensityCompact": {
+      "en": "Compact",
+      "zh-Hans": "紧凑",
+      "zh-Hant": "緊湊"
+    },
+    "viewerFilmstripDensitySubtitle": {
+      "en": "Hold Shift to temporarily use the comfortable density",
+      "zh-Hans": "按住 Shift 可临时切换到舒展显示",
+      "zh-Hant": "按住 Shift 可暫時切換到舒展顯示"
+    },
+    "viewerFilmstripDensityTitle": {
+      "en": "Filmstrip Density",
+      "zh-Hans": "胶片带密度",
+      "zh-Hant": "膠片帶密度"
+    },
+    "viewerFilmstripExpandHint": {
+      "en": "Hold Shift to temporarily enlarge the filmstrip",
+      "zh-Hans": "按住 Shift 临时放大胶片带",
+      "zh-Hant": "按住 Shift 暫時放大膠片帶"
+    },
+    "viewerFilmstripHide": {
+      "en": "Hide Filmstrip (T)",
+      "zh-Hans": "隐藏胶片带（T）",
+      "zh-Hant": "隱藏膠片帶（T）"
+    },
+    "viewerFilmstripShortcut": {
+      "en": "Press T to show or hide the filmstrip",
+      "zh-Hans": "按 T 显示或隐藏胶片带",
+      "zh-Hant": "按 T 顯示或隱藏膠片帶"
+    },
+    "viewerFilmstripShow": {
+      "en": "Show Filmstrip (T)",
+      "zh-Hans": "显示胶片带（T）",
+      "zh-Hant": "顯示膠片帶（T）"
+    },
+    "viewerFilmstripThumbnailHint": {
+      "en": "View this photo",
+      "zh-Hans": "点击查看这张照片",
+      "zh-Hant": "點擊查看這張照片"
+    },
+    "viewerFilmstripVisibilitySubtitle": {
+      "en": "Toggle it anytime in the photo viewer with T",
+      "zh-Hans": "可在大图页按 T 随时显示或隐藏",
+      "zh-Hant": "可在大圖頁按 T 隨時顯示或隱藏"
+    },
+    "viewerFilmstripVisibilityTitle": {
+      "en": "Show Filmstrip by Default",
+      "zh-Hans": "默认显示胶片带",
+      "zh-Hant": "預設顯示膠片帶"
+    },
+    "viewerPDFPagePosition": {
+      "en": "Page %lld / %lld",
+      "zh-Hans": "第 %lld 页 / 共 %lld 页",
+      "zh-Hant": "第 %lld 頁 / 共 %lld 頁"
+    },
+    "viewerPreviewLoading": {
+      "en": "Preparing high-quality preview…",
+      "zh-Hans": "正在准备高质量预览…",
+      "zh-Hant": "正在準備高品質預覽…"
+    },
+    "viewerPreviewRetryHelp": {
+      "en": "Reload high-quality preview (R)",
+      "zh-Hans": "重新载入高质量预览 (R)",
+      "zh-Hant": "重新載入高品質預覽 (R)"
+    },
+    "viewerSettingsGroup": {
+      "en": "Viewer",
+      "zh-Hans": "查看器",
+      "zh-Hant": "檢視器"
+    },
+    "viewerStartsFocusedSubtitle": {
+      "en": "Use the button at the top left of the window to show the sidebar again.",
+      "zh-Hans": "可用窗口左上角的按钮重新显示侧栏。",
+      "zh-Hant": "可用視窗左上角的按鈕重新顯示側邊欄。"
+    },
+    "viewerStartsFocusedTitle": {
+      "en": "Hide Sidebar When Opening the Viewer",
+      "zh-Hans": "打开查看器时隐藏侧栏",
+      "zh-Hant": "開啟檢視器時隱藏側邊欄"
+    },
+    "viewerToggleFilmstrip": {
+      "en": "Show or Hide Filmstrip (T)",
+      "zh-Hans": "显示或隐藏胶片带（T）",
+      "zh-Hant": "顯示或隱藏膠片帶（T）"
+    },
+    "viewerToggleSlideshow": {
+      "en": "Start or Stop Slideshow",
+      "zh-Hans": "开始或停止幻灯片",
+      "zh-Hant": "開始或停止幻燈片"
+    },
+    "viewerToolbarBackLabel": {
+      "en": "Back to Library",
+      "zh-Hans": "返回图库",
+      "zh-Hant": "返回圖庫"
+    },
+    "viewerToolbarRotateLabel": {
+      "en": "Rotate",
+      "zh-Hans": "旋转",
+      "zh-Hant": "旋轉"
+    },
+    "visionClear": {
+      "en": "Clear analysis cache",
+      "zh-Hans": "清除分析缓存",
+      "zh-Hant": "清除分析快取"
+    },
+    "visionEdge": {
+      "en": "Edge contrast",
+      "zh-Hans": "边缘对比",
+      "zh-Hant": "邊緣對比"
+    },
+    "visionFailed": {
+      "en": "Analysis failed. Check file access and retry.",
+      "zh-Hans": "分析失败，请确认文件可读后重试。",
+      "zh-Hant": "分析失敗，請確認檔案可讀後重試。"
+    },
+    "visionHighlights": {
+      "en": "Near white",
+      "zh-Hans": "近白像素",
+      "zh-Hant": "近白像素"
+    },
+    "visionHint": {
+      "en": "Preview only. Texture affects contrast. Dark and light areas may be intentional.",
+      "zh-Hans": "基于预览图。边缘对比也受纹理影响，亮暗占比不代表曝光错误。",
+      "zh-Hant": "基於預覽圖。邊緣對比也受紋理影響，明暗佔比不代表曝光錯誤。"
+    },
+    "visionPrivacy": {
+      "en": "Only this photo is analyzed. No uploads or rating changes.",
+      "zh-Hans": "仅分析当前照片，不上传，不改变评分。",
+      "zh-Hant": "僅分析目前照片，不上傳，不變更評分。"
+    },
+    "visionRunning": {
+      "en": "Analyzing on this Mac…",
+      "zh-Hans": "正在本机分析…",
+      "zh-Hant": "正在本機分析…"
+    },
+    "visionScore": {
+      "en": "Aesthetics",
+      "zh-Hans": "审美参考",
+      "zh-Hant": "美感參考"
+    },
+    "visionShadows": {
+      "en": "Near black",
+      "zh-Hans": "近黑像素",
+      "zh-Hant": "近黑像素"
+    },
+    "visionSmall": {
+      "en": "Small preview. Avoid comparing with larger images.",
+      "zh-Hans": "预览尺寸较小，数值不宜与大图直接比较。",
+      "zh-Hant": "預覽尺寸較小，數值不宜與大圖直接比較。"
+    },
+    "visionStart": {
+      "en": "Analyze photo",
+      "zh-Hans": "分析照片",
+      "zh-Hant": "分析照片"
+    },
+    "visionTitle": {
+      "en": "Local analysis",
+      "zh-Hans": "本机视觉分析",
+      "zh-Hant": "本機視覺分析"
+    },
+    "webDownloadFailed": {
+      "en": "Unable to download the image. Check the connection and image address.",
+      "zh-Hans": "无法下载图片，请检查网络和图片地址。",
+      "zh-Hant": "無法下載圖片，請檢查網路和圖片位址。"
+    },
+    "webDownloadNotImage": {
+      "en": "The website did not return a supported image.",
+      "zh-Hans": "网站返回的内容不是受支持的图片。",
+      "zh-Hant": "網站回傳的內容不是支援的圖片。"
+    },
+    "webDownloadRedirect": {
+      "en": "The image redirected too many times or to an unsupported address.",
+      "zh-Hans": "图片地址跳转过多或跳转至不受支持的地址。",
+      "zh-Hant": "圖片位址重新導向過多次或至不支援的位址。"
+    },
+    "webDownloadResponse": {
+      "en": "The website did not return an available image. Check the link or site access.",
+      "zh-Hans": "网站未返回可用的图片，请检查链接或网站访问权限。",
+      "zh-Hant": "網站未回傳可用的圖片，請檢查連結或網站存取權限。"
+    },
+    "webDownloadStorage": {
+      "en": "The temporary download could not be saved.",
+      "zh-Hans": "无法保存下载的临时文件。",
+      "zh-Hant": "無法儲存下載的暫存檔案。"
+    },
+    "webDownloadTimeout": {
+      "en": "Download timed out. Check your connection and try again.",
+      "zh-Hans": "下载超时，请检查网络后重试。",
+      "zh-Hant": "下載逾時，請檢查網路後重試。"
+    },
+    "webDownloadTooLarge": {
+      "en": "The image exceeds the 50 MB limit.",
+      "zh-Hans": "图片超过 50 MB 的大小限制。",
+      "zh-Hant": "圖片超過 50 MB 的大小限制。"
+    },
+    "webImportBatchConfirmMessage": {
+      "en": "%lld images from %@ are requesting to be saved to your library. Downloading starts only after you confirm.",
+      "zh-Hans": "%lld 张来自 %@ 的图片请求保存到图库。确认后才会开始下载。",
+      "zh-Hant": "%lld 張來自 %@ 的圖片請求儲存到圖庫。確認後才會開始下載。"
+    },
+    "webImportConfirmAction": {
+      "en": "Download and Import",
+      "zh-Hans": "下载并导入",
+      "zh-Hant": "下載並匯入"
+    },
+    "webImportConfirmMessage": {
+      "en": "An image from %@ is requesting to be saved to your library. Downloading starts only after you confirm.",
+      "zh-Hans": "来自 %@ 的图片请求保存到图库。确认后才会开始下载。",
+      "zh-Hant": "來自 %@ 的圖片請求儲存到圖庫。確認後才會開始下載。"
+    },
+    "webImportConfirmTitle": {
+      "en": "Confirm Web Image Import",
+      "zh-Hans": "确认网页图片导入",
+      "zh-Hant": "確認網頁圖片匯入"
+    },
+    "webImportMultipleSourcesConfirm": {
+      "en": "%lld images from different websites are requesting to be saved to your library. Downloading starts only after you confirm.",
+      "zh-Hans": "%lld 张来自不同网站的图片请求保存到图库。确认后才会开始下载。",
+      "zh-Hant": "%lld 張來自不同網站的圖片請求儲存到圖庫。確認後才會開始下載。"
+    },
+    "webImportQueuedBatches": {
+      "en": "%lld more batches are waiting.",
+      "zh-Hans": "另有 %lld 批图片等待处理。",
+      "zh-Hant": "另有 %lld 批圖片等待處理。"
+    },
+    "webImportRetry": {
+      "en": "Retry image",
+      "zh-Hans": "重试此图片",
+      "zh-Hant": "重試此圖片"
+    },
+    "webPageConfirmMessage": {
+      "en": "Save ‘%@’ and its link. After confirmation, the app will try to download the public cover image.",
+      "zh-Hans": "保存“%@”及网页链接。确认后将尝试下载公开封面。",
+      "zh-Hant": "儲存「%@」及網頁連結。確認後將嘗試下載公開封面。"
+    },
+    "webPageConfirmTitle": {
+      "en": "Save Web Page",
+      "zh-Hans": "保存网页",
+      "zh-Hant": "儲存網頁"
+    },
+    "webPageFallbackTitle": {
+      "en": "Web Page",
+      "zh-Hans": "网页",
+      "zh-Hant": "網頁"
+    },
+    "webPageSaveFailed": {
+      "en": "Could not save the link. Try saving this page again from your browser.",
+      "zh-Hans": "无法保存网页链接。请回到浏览器重新收藏此网页。",
+      "zh-Hant": "無法儲存網頁連結。請回到瀏覽器重新收藏此網頁。"
+    },
+    "webSourceImage": {
+      "en": "Image address",
+      "zh-Hans": "图片地址",
+      "zh-Hant": "圖片位址"
+    },
+    "webSourcePage": {
+      "en": "Source page",
+      "zh-Hans": "来源网页",
+      "zh-Hant": "來源網頁"
+    },
+    "webSourceSection": {
+      "en": "Web source",
+      "zh-Hans": "网页来源",
+      "zh-Hant": "網頁來源"
+    },
+    "workspacePhotoCount": {
+      "en": "%lld items",
+      "zh-Hans": "共 %lld 项",
+      "zh-Hant": "共 %lld 項"
+    },
+    "workspacePhotoCountOne": {
+      "en": "1 item",
+      "zh-Hans": "共 1 项",
+      "zh-Hant": "共 1 項"
+    },
+    "workspaceProgressLabel": {
+      "en": "Organized",
+      "zh-Hans": "已整理",
+      "zh-Hant": "已整理"
+    },
+    "zoomPopoverActualSize": {
+      "en": "Actual Size",
+      "zh-Hans": "Preview 1:1",
+      "zh-Hant": "實際大小 1:1"
+    },
+    "zoomPopoverFit": {
+      "en": "Fit",
+      "zh-Hans": "适应窗口",
+      "zh-Hant": "符合視窗"
+    },
+    "zoomPopoverTitle": {
+      "en": "Zoom",
+      "zh-Hans": "缩放",
+      "zh-Hant": "縮放"
+    },
+    "zoomPopoverZoomIn": {
+      "en": "Zoom In",
+      "zh-Hans": "放大",
+      "zh-Hant": "放大"
+    },
+    "zoomPopoverZoomOut": {
+      "en": "Zoom Out",
+      "zh-Hans": "缩小",
+      "zh-Hant": "縮小"
+    },
+    "—": {
+      "en": "—",
+      "zh-Hans": "—",
+      "zh-Hant": "—"
+    },
+    "放大缩略图 (⌘+) · 当前 %@ · %lld pt": {
+      "en": "Zoom In Thumbnail (⌘+) · Current %1$@ · %2$lld pt",
+      "zh-Hans": "放大缩略图 (⌘+) · 当前 %1$@ · %2$lld pt",
+      "zh-Hant": "放大縮圖 (⌘+) · 目前 %1$@ · %2$lld pt"
+    },
+    "缩小缩略图 (⌘-) · 当前 %@ · %lld pt": {
+      "en": "Zoom Out Thumbnail (⌘-) · Current %1$@ · %2$lld pt",
+      "zh-Hans": "缩小缩略图 (⌘-) · 当前 %1$@ · %2$lld pt",
+      "zh-Hant": "縮小縮圖 (⌘-) · 目前 %1$@ · %2$lld pt"
+    },
+    "缩略图大小 · %@ · %lld pt": {
+      "en": "Thumbnail Size · %1$@ · %2$lld pt",
+      "zh-Hans": "缩略图大小 · %1$@ · %2$lld pt",
+      "zh-Hant": "縮圖大小 · %1$@ · %2$lld pt"
+    }
+  },
+  "version": 1
+}

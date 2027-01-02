@@ -52,7 +52,7 @@ final class DuplicateReviewUITest: BaseUITestCase, @unchecked Sendable {
         add(attachment)
         clean.click()
 
-        let confirm = app.sheets.buttons["合并并移到最近删除"].firstMatch
+        let confirm = app.sheets.buttons[TestCopy.string("duplicateCleanupConfirmAction")].firstMatch
         XCTAssertTrue(confirm.waitForExistence(timeout: 3))
         confirm.click()
         XCTAssertTrue(

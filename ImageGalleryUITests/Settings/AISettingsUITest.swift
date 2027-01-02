@@ -3,13 +3,13 @@ import XCTest
 final class AISettingsUITest: BaseUITestCase, @unchecked Sendable {
     @MainActor
     func testLocalCheckAndRefresh() {
-        app.menuBars.menuBarItems["ImageGallery"].click()
-        app.menuItems["设置…"].click()
+        app.menuBars.menuBarItems[TestCopy.string("appName")].click()
+        app.menuItems[TestSystemCopy.settingsMenuItem.text].click()
         let window = app.windows.matching(NSPredicate(format: "identifier != %@", "ImageGallery.MainWindow")).firstMatch
         let tab = window.buttons["settingsNavigation-intelligence"]
         XCTAssertTrue(tab.waitForExistence(timeout: 5))
         tab.click()
-        let ready = window.staticTexts["本机可用"]
+        let ready = window.staticTexts[TestCopy.string("aiReady")]
         XCTAssertTrue(ready.waitForExistence(timeout: 12))
         XCTAssertFalse(window.staticTexts["aiStatus-codex"].exists)
         attachBaselineScreenshot(of: window, named: "design-local-default")
@@ -25,7 +25,7 @@ final class AISettingsUITest: BaseUITestCase, @unchecked Sendable {
         attachBaselineScreenshot(of: window, named: "ai01-local")
         disclosure.click()
         XCTAssertTrue(window.staticTexts["aiStatus-codex"].waitForNonExistence(timeout: 4))
-        window.buttons["浏览器"].click()
+        window.buttons[TestCopy.string("settingsCategoryBrowser")].click()
         XCTAssertFalse(refresh.exists)
     }
 }

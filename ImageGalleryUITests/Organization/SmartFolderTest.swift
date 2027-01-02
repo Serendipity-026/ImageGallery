@@ -14,7 +14,7 @@ final class SmartFolderTest: BaseUITestCase, @unchecked Sendable {
     @MainActor
     func test_smartFoldersSection_isHiddenWhenEmpty() throws {
         let smartFoldersSection = app.descendants(matching: .any)
-            .matching(NSPredicate(format: "label == %@", "智能项目"))
+            .matching(NSPredicate(format: "label == %@", TestCopy.string("sidebarSectionSmartFolders")))
             .firstMatch
         XCTAssertFalse(smartFoldersSection.exists,
                        "Sidebar should not render an empty smart-folders section")

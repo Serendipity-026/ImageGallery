@@ -79,7 +79,7 @@ struct PhotoStatsDateGroupingTests {
         let groups = PhotoStats.groupByDate([photo], now: Self.fixedNow, calendar: Self.fixedCalendar)
         #expect(groups.count == 1)
         #expect(groups[0].id == "today")
-        #expect(groups[0].label == "今天")
+        #expect(groups[0].label == TestCopy.string("dateSectionToday"))
         #expect(groups[0].photos.count == 1)
     }
 
@@ -88,7 +88,7 @@ struct PhotoStatsDateGroupingTests {
         let groups = PhotoStats.groupByDate([photo], now: Self.fixedNow, calendar: Self.fixedCalendar)
         #expect(groups.count == 1)
         #expect(groups[0].id == "yesterday")
-        #expect(groups[0].label == "昨天")
+        #expect(groups[0].label == TestCopy.string("dateSectionYesterday"))
     }
 
     @Test func thisWeekBucket() {
@@ -97,7 +97,7 @@ struct PhotoStatsDateGroupingTests {
         let groups = PhotoStats.groupByDate([photo], now: Self.fixedNow, calendar: Self.fixedCalendar)
         #expect(groups.count == 1)
         #expect(groups[0].id == "thisWeek")
-        #expect(groups[0].label == "本周")
+        #expect(groups[0].label == TestCopy.string("dateSectionThisWeek"))
     }
 
     @Test func thisMonthBucket() {
@@ -106,7 +106,7 @@ struct PhotoStatsDateGroupingTests {
         let groups = PhotoStats.groupByDate([photo], now: Self.fixedNow, calendar: Self.fixedCalendar)
         #expect(groups.count == 1)
         #expect(groups[0].id == "thisMonth")
-        #expect(groups[0].label == "本月")
+        #expect(groups[0].label == TestCopy.string("dateSectionThisMonth"))
     }
 
     @Test func thisYearBucket() {
@@ -115,7 +115,7 @@ struct PhotoStatsDateGroupingTests {
         let groups = PhotoStats.groupByDate([photo], now: Self.fixedNow, calendar: Self.fixedCalendar)
         #expect(groups.count == 1)
         // 4 月份 label: "4 月"
-        #expect(groups[0].label == "4 月")
+        #expect(groups[0].label == TestCopy.format("dateSectionMonthLabel", 4))
         #expect(groups[0].id.hasPrefix("2026-"))
     }
 

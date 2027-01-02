@@ -57,8 +57,8 @@ struct NativePhotoCellAccessibilityTests {
                 isUnavailable: false, mediaKind: kind
             )
             #expect(!metadata.help.contains("0 × 0"))
-            let external = String(localized: "mediaOpenExternalHint", defaultValue: "按下在默认应用中打开")
-            let preview = String(localized: "mediaOpenPreviewHint", defaultValue: "按下打开预览")
+            let external = TestCopy.string("mediaOpenExternalHint")
+            let preview = TestCopy.string("mediaOpenPreviewHint")
             #expect(metadata.help.contains(preview) == (kind != .webLink))
             #expect(metadata.help.contains(external) == (kind == .webLink))
         }

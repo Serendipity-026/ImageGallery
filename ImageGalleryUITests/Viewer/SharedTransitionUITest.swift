@@ -35,7 +35,7 @@ final class SharedTransitionUITest: BaseUITestCase, @unchecked Sendable {
         print("DS074 returned \(second.label) \(origin) -> \(second.frame) \(String(describing: second.value))")
         XCTAssertEqual(second.identifier, id)
         XCTAssertTrue(second.isSelected)
-        XCTAssertTrue(String(describing: second.value).contains("键盘焦点"))
+        XCTAssertTrue(String(describing: second.value).contains(TestCopy.string("a11yPhotoKeyboardFocused")))
         XCTAssertEqual(second.frame, origin)
         let state = app.staticTexts["uiTestSharedTransitionState"]
         XCTAssertTrue((state.value as? String)?.contains("source=false,destination=false") == true)
@@ -58,7 +58,7 @@ final class SharedTransitionUITest: BaseUITestCase, @unchecked Sendable {
             expectation(for: NSPredicate(format: "value CONTAINS 'source=false,destination=false' AND value CONTAINS 'reverse=true' AND value CONTAINS 'visible=false'"), evaluatedWith: state)
             waitForExpectations(timeout: 4)
             XCTAssertTrue(cell.isSelected)
-            XCTAssertTrue(String(describing: cell.value).contains("键盘焦点"))
+            XCTAssertTrue(String(describing: cell.value).contains(TestCopy.string("a11yPhotoKeyboardFocused")))
             XCTAssertEqual(cell.frame, origin)
             print("DS074 round \(generation) \(origin) -> \(cell.frame)")
         }
@@ -232,8 +232,8 @@ final class PDFTransitionUITest: BaseUITestCase, @unchecked Sendable {
     func test_listPDFReturnsToOneCover() {
         XCTAssertTrue(firstPhotoCell().waitForExistence(timeout: 10))
         app.descendants(matching: .any)["libraryToolbarViewMode"].click()
-        app.menuItems["列表"].click()
-        let table = app.outlines["素材列表"]
+        app.menuItems[TestCopy.string("layoutModeList")].click()
+        let table = app.outlines[TestCopy.string("a11yPhotoList")]
         let row = table.staticTexts.matching(identifier: "listFileSize").firstMatch
         XCTAssertTrue(row.waitForExistence(timeout: 5))
         row.click()
@@ -267,7 +267,7 @@ final class PDFTransitionUITest: BaseUITestCase, @unchecked Sendable {
         waitForPhase("painted=true")
         let window = app.windows["ImageGallery.MainWindow"]
         window.coordinate(withNormalizedOffset: CGVector(dx: 0.56, dy: 0.55)).scroll(byDeltaX: 0, deltaY: 3000)
-        let second = app.descendants(matching: .any)["第 2 页，共 2 页"]
+        let second = app.descendants(matching: .any)[TestCopy.format("a11yViewerPDFPagePosition", 2, 2)]
         XCTAssertTrue(second.waitForExistence(timeout: 5))
         app.typeKey(.escape, modifierFlags: [])
         waitForPhase("returning=true,moving=true")
@@ -306,7 +306,7 @@ private extension BaseUITestCase {
         window.coordinate(withNormalizedOffset: CGVector(dx: 0.56, dy: 0.55))
             .scroll(byDeltaX: 0, deltaY: name == "markdown-long" ? 14000 : (name == "pdf" ? 3000 : 450))
         if name == "pdf" {
-            XCTAssertTrue(app.descendants(matching: .any)["第 2 页，共 2 页"].waitForExistence(timeout: 4))
+            XCTAssertTrue(app.descendants(matching: .any)[TestCopy.format("a11yViewerPDFPagePosition", 2, 2)].waitForExistence(timeout: 4))
         }
         captureDesignWindow(name + "-scrolled")
         app.buttons["viewerToolbarBack"].click()
@@ -328,7 +328,7 @@ private extension BaseUITestCase {
                     evaluatedWith: state)
         waitForExpectations(timeout: 6)
         if name == "pdf" {
-            XCTAssertTrue(app.descendants(matching: .any)["第 2 页，共 2 页"].waitForExistence(timeout: 4))
+            XCTAssertTrue(app.descendants(matching: .any)[TestCopy.format("a11yViewerPDFPagePosition", 2, 2)].waitForExistence(timeout: 4))
         }
         captureDesignWindow(name + "-reopened")
         app.buttons["viewerToolbarBack"].click()
@@ -432,12 +432,12 @@ final class MarkdownInteractionUITest: BaseUITestCase, @unchecked Sendable {
         let title = app.staticTexts["Reading notes"]
         XCTAssertTrue(title.waitForExistence(timeout: 5))
         let window = app.windows["ImageGallery.MainWindow"]
-        XCTAssertTrue(app.buttons["复制代码"].waitForExistence(timeout: 3))
+        XCTAssertTrue(app.buttons[TestCopy.string("copyCode")].waitForExistence(timeout: 3))
         let code = window.coordinate(withNormalizedOffset: CGVector(dx: 0.35, dy: 0.55))
         code.doubleClick()
         captureDesignWindow("markdown-selected")
         code.rightClick()
-        XCTAssertTrue(app.menuItems["拷贝"].firstMatch.isEnabled)
+        XCTAssertTrue(app.menuItems[TestSystemCopy.copyMenuItem.text].firstMatch.isEnabled)
         app.typeKey(.escape, modifierFlags: [])
         let middle = app.staticTexts["Revision"]
         let start = middle.frame.minX
@@ -525,7 +525,7 @@ final class PDFInteractionUITest: BaseUITestCase, @unchecked Sendable {
         let cell = firstPhotoCell()
         XCTAssertTrue(cell.waitForExistence(timeout: 10))
         cell.doubleClick()
-        let first = app.descendants(matching: .any)["第 1 页，共 2 页"]
+        let first = app.descendants(matching: .any)[TestCopy.format("a11yViewerPDFPagePosition", 1, 2)]
         XCTAssertTrue(first.waitForExistence(timeout: 5))
         let window = app.windows["ImageGallery.MainWindow"]
         let paper = window.coordinate(withNormalizedOffset: CGVector(dx: 0.55, dy: 0.5))
@@ -536,7 +536,7 @@ final class PDFInteractionUITest: BaseUITestCase, @unchecked Sendable {
         app.typeKey("-", modifierFlags: .command)
         captureDesignWindow("read-pdf-reduced")
         paper.scroll(byDeltaX: 0, deltaY: 3000)
-        XCTAssertTrue(app.descendants(matching: .any)["第 2 页，共 2 页"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.descendants(matching: .any)[TestCopy.format("a11yViewerPDFPagePosition", 2, 2)].waitForExistence(timeout: 5))
         paper.scroll(byDeltaX: 0, deltaY: -3000)
         XCTAssertTrue(first.waitForExistence(timeout: 5))
     }
@@ -546,8 +546,8 @@ final class PDFInteractionUITest: BaseUITestCase, @unchecked Sendable {
         let cell = firstPhotoCell()
         XCTAssertTrue(cell.waitForExistence(timeout: 10))
         cell.doubleClick()
-        let first = app.descendants(matching: .any)["第 1 页，共 2 页"]
-        let second = app.descendants(matching: .any)["第 2 页，共 2 页"]
+        let first = app.descendants(matching: .any)[TestCopy.format("a11yViewerPDFPagePosition", 1, 2)]
+        let second = app.descendants(matching: .any)[TestCopy.format("a11yViewerPDFPagePosition", 2, 2)]
         XCTAssertTrue(first.waitForExistence(timeout: 5))
         app.typeKey("+", modifierFlags: .command)
         app.typeKey("0", modifierFlags: [.option, .command])
@@ -575,7 +575,7 @@ final class PDFInteractionUITest: BaseUITestCase, @unchecked Sendable {
         let window = app.windows["ImageGallery.MainWindow"]
         app.typeKey("+", modifierFlags: .command)
         window.coordinate(withNormalizedOffset: CGVector(dx: 0.56, dy: 0.55)).scroll(byDeltaX: 0, deltaY: 3000)
-        let second = app.descendants(matching: .any)["第 2 页，共 2 页"]
+        let second = app.descendants(matching: .any)[TestCopy.format("a11yViewerPDFPagePosition", 2, 2)]
         XCTAssertTrue(second.waitForExistence(timeout: 5))
         captureDesignWindow("pdf-before")
         app.buttons["viewerToolbarBack"].click()
@@ -737,7 +737,7 @@ private extension BaseUITestCase {
         let window = app.windows["ImageGallery.MainWindow"]
         if kind == "pdf" {
             window.coordinate(withNormalizedOffset: CGVector(dx: 0.55, dy: 0.5)).scroll(byDeltaX: 0, deltaY: 3000)
-            XCTAssertTrue(app.descendants(matching: .any)["第 2 页，共 2 页"].waitForExistence(timeout: 5))
+            XCTAssertTrue(app.descendants(matching: .any)[TestCopy.format("a11yViewerPDFPagePosition", 2, 2)].waitForExistence(timeout: 5))
         } else {
             window.coordinate(withNormalizedOffset: CGVector(dx: 0.56, dy: 0.45)).scroll(byDeltaX: 220, deltaY: 0)
         }

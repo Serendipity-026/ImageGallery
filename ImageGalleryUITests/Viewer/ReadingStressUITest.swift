@@ -27,11 +27,11 @@ final class ReadingStressUITest: BaseUITestCase, @unchecked Sendable {
     func test_repeatedReading() {
         let cell = app.groups.matching(NSPredicate(format: "label == 'book.pdf'")).firstMatch
         XCTAssertTrue(cell.waitForExistence(timeout: 25))
-        let page = app.descendants(matching: .any)["第 512 页，共 512 页"]
+        let page = app.descendants(matching: .any)[TestCopy.format("a11yViewerPDFPagePosition", 512, 512)]
         let end = app.staticTexts["长文结尾"]
         sample("grid")
         cell.doubleClick()
-        XCTAssertTrue(app.descendants(matching: .any)["第 1 页，共 512 页"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.descendants(matching: .any)[TestCopy.format("a11yViewerPDFPagePosition", 1, 512)].waitForExistence(timeout: 10))
         app.typeKey(.end, modifierFlags: [])
         XCTAssertTrue(page.waitForExistence(timeout: 10))
         captureDesignWindow("stress-scan")

@@ -56,13 +56,13 @@ final class SearchTest: BaseUITestCase, @unchecked Sendable {
         let rating = app.descendants(matching: .any)["searchMenuRating"].firstMatch
         XCTAssertTrue(rating.waitForExistence(timeout: 3))
         rating.click()
-        let unrated = app.menuItems["未评分"].firstMatch
+        let unrated = app.menuItems[TestCopy.string("detailNoRating")].firstMatch
         XCTAssertTrue(unrated.waitForExistence(timeout: 3))
         unrated.click()
         let conditions = app.buttons["searchClearConditions"]
         XCTAssertTrue(conditions.waitForExistence(timeout: 3))
         rating.click()
-        let reset = app.menuItems["不限评分"].firstMatch
+        let reset = app.menuItems[TestCopy.string("searchAnyRating")].firstMatch
         XCTAssertTrue(reset.waitForExistence(timeout: 3))
         captureDesignWindow("search-rating")
         reset.click()

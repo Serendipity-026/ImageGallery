@@ -19,7 +19,7 @@ class PlaybackAppearanceTestCase: MediaPlaybackUITestBase, @unchecked Sendable {
         let play = app.buttons["mediaPlaybackToggle"]
         let ready = XCTNSPredicateExpectation(predicate: NSPredicate(format: "enabled == true"), object: play)
         XCTAssertEqual(XCTWaiter.wait(for: [ready], timeout: 10), .completed)
-        XCTAssertEqual(play.label, "播放")
+        XCTAssertEqual(play.label, TestCopy.string("mediaPlaybackPlay"))
         XCTAssertTrue(play.isHittable)
         let window = app.windows["ImageGallery.MainWindow"]
         XCTAssertTrue(window.frame.contains(play.frame))

@@ -56,7 +56,7 @@ final class GridDesktopInteractionTest: BaseUITestCase, @unchecked Sendable {
         app.typeKey(.rightArrow, modifierFlags: [])
         XCTAssertTrue(second.isSelected, "Right Arrow should move the native grid selection")
         XCTAssertTrue(
-            (second.value as? String)?.contains("键盘焦点") == true,
+            (second.value as? String)?.contains(TestCopy.string("a11yPhotoKeyboardFocused")) == true,
             "Keyboard navigation should publish a distinct focus state"
         )
     }

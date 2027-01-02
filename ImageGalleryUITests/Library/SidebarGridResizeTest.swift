@@ -41,8 +41,8 @@ final class SidebarGridResizeTest: BaseUITestCase, @unchecked Sendable {
     func test_settingsSlidersDragAndStep() throws {
         app.typeKey(",", modifierFlags: .command)
         let window = app.windows["ImageGallery.SettingsWindow"]
-        XCTAssertTrue(window.buttons["查看"].waitForExistence(timeout: 5))
-        window.buttons["查看"].click()
+        XCTAssertTrue(window.buttons[TestCopy.string("settingsCategoryViewing")].waitForExistence(timeout: 5))
+        window.buttons[TestCopy.string("settingsCategoryViewing")].click()
         let spacing = window.sliders["settingsThumbnailSpacingSlider"]
         XCTAssertTrue(spacing.waitForExistence(timeout: 4))
         let radius = window.sliders["settingsThumbnailCornerRadiusSlider"]
@@ -383,7 +383,7 @@ final class NarrowLibraryWindowTest: BaseUITestCase, @unchecked Sendable {
         // into its own overflow control. What must never happen is losing
         // every route to the toolbar actions.
         let viewMode = app.descendants(matching: .any)["libraryToolbarViewMode"]
-        let nativeOverflow = app.popUpButtons["更多工具栏项"]
+        let nativeOverflow = app.popUpButtons[TestSystemCopy.moreToolbarItems.text]
         XCTAssertTrue(
             viewMode.exists || nativeOverflow.exists,
             "Toolbar actions must stay reachable directly or through the native overflow"

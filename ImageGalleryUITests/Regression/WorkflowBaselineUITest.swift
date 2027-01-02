@@ -28,13 +28,13 @@ class WorkflowBaselineCase: BaseUITestCase, @unchecked Sendable {
     private func fields(in scroll: XCUIElementSnapshot) throws -> [String] {
         let nodes = flatten(scroll).filter { !$0.frame.isEmpty }
         let rows: [(String, [String])] = [
-            ("评分", ["photoInfoRating"]), ("色标", ["photoInfoColorLabel"]),
-            ("标签", ["还没有标签"]), ("项目", ["photoInfoAlbums"]),
-            ("备注", ["photoInfoNoteEditor"]), ("文件名", ["photoInfoRename"]),
-            ("文件类型", []), ("素材日期", ["photoCaptureDateEditor", "photoInfoDateSource"]),
-            ("尺寸", []), ("比例", []), ("文件大小", []),
-            ("路径", ["photoInfoPathToggle", "photoInfoPathCopy"]),
-            ("文件夹", ["photoInfoRevealInFinder"])
+            (TestCopy.string("inspectorLabelRating"), ["photoInfoRating"]), (TestCopy.string("colorLabel"), ["photoInfoColorLabel"]),
+            (TestCopy.string("inspectorLabelTags"), [TestCopy.string("emptyNoTags")]), (TestCopy.string("sidebarSectionAlbums"), ["photoInfoAlbums"]),
+            (TestCopy.string("inspectorLabelNote"), ["photoInfoNoteEditor"]), (TestCopy.string("inspectorLabelFilename"), ["photoInfoRename"]),
+            (TestCopy.string("tableColumnFileType"), []), (TestCopy.string("inspectorMaterialDate"), ["photoCaptureDateEditor", "photoInfoDateSource"]),
+            (TestCopy.string("inspectorLabelDimensions"), []), (TestCopy.string("inspectorAspectRatio"), []), (TestCopy.string("inspectorLabelFileSize"), []),
+            (TestCopy.string("inspectorLabelPath"), ["photoInfoPathToggle", "photoInfoPathCopy"]),
+            (TestCopy.string("inspectorLabelFolder"), ["photoInfoRevealInFinder"])
         ]
         return try rows.compactMap { name, controls in
             let frames = try ([name] + controls).map { key in
@@ -98,7 +98,7 @@ class WorkflowBaselineCase: BaseUITestCase, @unchecked Sendable {
         let attributes = try fields(in: detail)
         let colors = try XCTUnwrap(flatten(detail).first { $0.identifier == "photoInfoColorLabel" })
         print("\(batch)|\(mode)|details=\(detail.frame)|fields=\(attributes)|colors=\(colors.frame)")
-        if sample == nil { XCTAssertTrue(attributes.contains("素材日期")) }
+        if sample == nil { XCTAssertTrue(attributes.contains(TestCopy.string("inspectorMaterialDate"))) }
         if let sample {
             try checkDensity(sample, mode: mode, rows: complete, cells: cells, detail: detail, id: id)
         }
@@ -131,7 +131,7 @@ class WorkflowBaselineCase: BaseUITestCase, @unchecked Sendable {
         XCTAssertEqual(note.value as? String, "Review")
         captureDesignWindow("workflow-\(mode)-edited")
         let scroll = panel.scrollViews.firstMatch
-        if !attributes.contains("文件夹") {
+        if !attributes.contains(TestCopy.string("inspectorLabelFolder")) {
             scroll.scroll(byDeltaX: 0, deltaY: 420)
             XCTAssertTrue(scroll.frame.contains(app.buttons["photoInfoRevealInFinder"].frame))
             captureDesignWindow("workflow-\(mode)-location")
@@ -142,8 +142,8 @@ class WorkflowBaselineCase: BaseUITestCase, @unchecked Sendable {
         XCTAssertTrue(first.waitForExistence(timeout: 5))
         XCTAssertTrue(first.isSelected)
         XCTAssertEqual(first.frame, origin)
-        XCTAssertEqual(app.buttons["photoRating-\(id)-3"].value as? String, "已评到此星级")
-        XCTAssertEqual(app.buttons["photoColorLabel-\(id)"].value as? String, "蓝色")
+        XCTAssertEqual(app.buttons["photoRating-\(id)-3"].value as? String, TestCopy.string("photoRatingSelected"))
+        XCTAssertEqual(app.buttons["photoColorLabel-\(id)"].value as? String, TestCopy.string("colorLabelBlue"))
         captureDesignWindow("workflow-\(mode)-returned")
 
         // Compare the direct grid path with the viewer workflow on the same item.
@@ -154,22 +154,22 @@ class WorkflowBaselineCase: BaseUITestCase, @unchecked Sendable {
             let halfPitch = (rating.frame.midX - third.frame.midX) / 2
             XCTAssertGreaterThan(halfPitch, 2)
             center.withOffset(CGVector(dx: halfPitch + 2, dy: 0)).click()
-            XCTAssertEqual(rating.value as? String, "已评到此星级")
+            XCTAssertEqual(rating.value as? String, TestCopy.string("photoRatingSelected"))
             center.withOffset(CGVector(dx: halfPitch - 2, dy: 0)).click()
-            XCTAssertEqual(rating.value as? String, "未评到此星级")
-            XCTAssertEqual(third.value as? String, "已评到此星级")
+            XCTAssertEqual(rating.value as? String, TestCopy.string("photoRatingUnselected"))
+            XCTAssertEqual(third.value as? String, TestCopy.string("photoRatingSelected"))
             print("DS082|\(mode)|pitch=\(2 * halfPitch)|boundary=4,3")
         }
         rating.click()
-        XCTAssertEqual(rating.value as? String, "已评到此星级")
+        XCTAssertEqual(rating.value as? String, TestCopy.string("photoRatingSelected"))
         let color = app.buttons["photoColorLabel-\(id)"]
         color.click()
         let red = app.menuItems.matching(NSPredicate(
-            format: "identifier == %@ AND (title == %@ OR title ENDSWITH %@)", "selectColorLabel:", "红色", " 红色"
+            format: "identifier == %@ AND (title == %@ OR title ENDSWITH %@)", "selectColorLabel:", TestCopy.string("colorLabelRed"), " " + TestCopy.string("colorLabelRed")
         )).firstMatch
         XCTAssertTrue(red.waitForExistence(timeout: 3))
         red.click()
-        XCTAssertEqual(color.value as? String, "红色")
+        XCTAssertEqual(color.value as? String, TestCopy.string("colorLabelRed"))
         if sample != nil { return }
         app.typeKey("f", modifierFlags: .command)
         let search = app.searchFields["libraryToolbarSearch"]
@@ -313,8 +313,8 @@ final class DensityPreferenceUITest: WorkflowBaselineCase, @unchecked Sendable {
         func openSettings() {
             app.typeKey(",", modifierFlags: .command)
             if !spacing.waitForExistence(timeout: 1) {
-                XCTAssertTrue(window.buttons["查看"].waitForExistence(timeout: 5))
-                window.buttons["查看"].click()
+                XCTAssertTrue(window.buttons[TestCopy.string("settingsCategoryViewing")].waitForExistence(timeout: 5))
+                window.buttons[TestCopy.string("settingsCategoryViewing")].click()
             }
             XCTAssertTrue(spacing.waitForExistence(timeout: 4))
         }

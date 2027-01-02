@@ -10,8 +10,8 @@ final class SelectionControlsUITest: BaseUITestCase, @unchecked Sendable {
         let settings = app.windows["ImageGallery.SettingsWindow"]
         let group = settings.descendants(matching: .any)["settingsAppearancePicker"]
         XCTAssertTrue(group.waitForExistence(timeout: 5))
-        let light = group.buttons["浅色"]
-        let dark = group.buttons["深色"]
+        let light = group.buttons[TestCopy.string("appearanceModeLight")]
+        let dark = group.buttons[TestCopy.string("appearanceModeDark")]
         light.click()
         XCTAssertTrue(light.isSelected)
         let initial = group.frame
@@ -23,7 +23,7 @@ final class SelectionControlsUITest: BaseUITestCase, @unchecked Sendable {
         capture(settings, "keyboard")
         app.typeKey(.leftArrow, modifierFlags: [])
         XCTAssertTrue(light.isSelected)
-        settings.buttons["查看"].click()
+        settings.buttons[TestCopy.string("settingsCategoryViewing")].click()
         let toggle = settings.descendants(matching: .any)["settingsShowFilenameToggle"]
         XCTAssertTrue(toggle.waitForExistence(timeout: 4))
         let value = toggle.value as? NSNumber
@@ -69,9 +69,9 @@ final class SelectionControlsUITest: BaseUITestCase, @unchecked Sendable {
     func test_tagMatchIsExclusive() {
         XCTAssertTrue(firstPhotoCell().waitForExistence(timeout: 10))
         for name in ["Blue", "Red"] {
-            app.menuBars.menuBarItems["文件"].click()
-            app.menuItems["新建标签…"].click()
-            let field = app.textFields["标签名称"]
+            app.menuBars.menuBarItems[TestSystemCopy.fileMenu.text].click()
+            app.menuItems[TestCopy.string("newTag") + "…"].click()
+            let field = app.textFields[TestCopy.string("tagNamePlaceholder")]
             XCTAssertTrue(field.waitForExistence(timeout: 5))
             field.typeText(name)
             field.typeKey(.return, modifierFlags: [])
@@ -89,8 +89,8 @@ final class SelectionControlsUITest: BaseUITestCase, @unchecked Sendable {
         XCTAssertEqual(blue.frame.size, originalSize)
         captureDesignWindow("selection-tags-after")
         panel.buttons["#Red"].click()
-        let any = panel.radioButtons["任一标签"]
-        let all = panel.radioButtons["全部标签"]
+        let any = panel.radioButtons[TestCopy.string("filterTagMatchAny")]
+        let all = panel.radioButtons[TestCopy.string("filterTagMatchAll")]
         XCTAssertTrue(any.waitForExistence(timeout: 4))
         XCTAssertTrue(all.isHittable)
         let before = any.value as? NSNumber

@@ -36,19 +36,19 @@ struct FontScaleTests {
     // MARK: - displayName i18n
 
     @Test func compactDisplayNameIsChinese() {
-        #expect(FontScale.compact.displayName == "紧凑")
+        #expect(FontScale.compact.displayName == TestCopy.string("fontScaleCompact"))
     }
 
     @Test func defaultDisplayNameIsChinese() {
-        #expect(FontScale.default.displayName == "默认")
+        #expect(FontScale.default.displayName == TestCopy.string("fontScaleDefault"))
     }
 
     @Test func relaxedDisplayNameIsChinese() {
-        #expect(FontScale.relaxed.displayName == "舒适")
+        #expect(FontScale.relaxed.displayName == TestCopy.string("fontScaleRelaxed"))
     }
 
     @Test func largeDisplayNameIsChinese() {
-        #expect(FontScale.large.displayName == "超大")
+        #expect(FontScale.large.displayName == TestCopy.string("fontScaleLarge"))
     }
 
     // MARK: - dynamicTypeSize 映射 (V6.33.1 关键 contract)

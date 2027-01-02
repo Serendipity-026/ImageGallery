@@ -3,13 +3,13 @@ import XCTest
 final class LibraryBackupSettingsUITest: BaseUITestCase, @unchecked Sendable {
     @MainActor
     func test_archivedFilmstripHasNoSettingsControls() {
-        app.menuBars.menuBarItems["ImageGallery"].click()
-        let command = app.menuItems["设置…"]
+        app.menuBars.menuBarItems[TestCopy.string("appName")].click()
+        let command = app.menuItems[TestSystemCopy.settingsMenuItem.text]
         XCTAssertTrue(command.waitForExistence(timeout: 3))
         command.click()
         let window = app.windows.matching(NSPredicate(format: "identifier != %@", "ImageGallery.MainWindow")).firstMatch
         XCTAssertTrue(window.waitForExistence(timeout: 5))
-        window.buttons["查看"].click()
+        window.buttons[TestCopy.string("settingsCategoryViewing")].click()
         XCTAssertTrue(window.descendants(matching: .any)["settingsThumbnailDensityPicker"].waitForExistence(timeout: 5))
         XCTAssertFalse(window.descendants(matching: .any)["settingsViewerFilmstripVisibleToggle"].exists)
         XCTAssertFalse(window.descendants(matching: .any)["settingsViewerFilmstripDensityPicker"].exists)
@@ -17,8 +17,8 @@ final class LibraryBackupSettingsUITest: BaseUITestCase, @unchecked Sendable {
 
     @MainActor
     func test_settingsInformationArchitectureKeepsEachTabFocused() {
-        app.menuBars.menuBarItems["ImageGallery"].click()
-        let settingsCommand = app.menuItems["设置…"]
+        app.menuBars.menuBarItems[TestCopy.string("appName")].click()
+        let settingsCommand = app.menuItems[TestSystemCopy.settingsMenuItem.text]
         XCTAssertTrue(settingsCommand.waitForExistence(timeout: 3))
         settingsCommand.click()
 
@@ -27,17 +27,17 @@ final class LibraryBackupSettingsUITest: BaseUITestCase, @unchecked Sendable {
             .firstMatch
         XCTAssertTrue(settingsWindow.waitForExistence(timeout: 3))
 
-        settingsWindow.buttons["通用"].click()
+        settingsWindow.buttons[TestCopy.string("settingsCategoryGeneral")].click()
         XCTAssertTrue(settingsWindow.descendants(matching: .any)["settingsViewModePicker"].waitForExistence(timeout: 3))
         XCTAssertTrue(settingsWindow.buttons["settingsResetAllButton"].exists)
-        XCTAssertTrue(settingsWindow.staticTexts["所有偏好设置"].exists)
+        XCTAssertTrue(settingsWindow.staticTexts[TestCopy.string("settingsResetAllLabel")].exists)
         XCTAssertTrue(settingsWindow.descendants(matching: .any)["settingsShowAdvancedSettingsToggle"].exists)
         attachBaselineScreenshot(of: settingsWindow, named: "01-settings-general-p1")
 
-        settingsWindow.buttons["图库"].click()
+        settingsWindow.buttons[TestCopy.string("settingsCategoryLibrary")].click()
         XCTAssertTrue(settingsWindow.buttons["settingsCreateLibraryBackup"].waitForExistence(timeout: 3))
         XCTAssertTrue(settingsWindow.buttons["settingsRestoreLibraryBackup"].exists)
-        XCTAssertTrue(settingsWindow.staticTexts["维护操作"].exists)
+        XCTAssertTrue(settingsWindow.staticTexts[TestCopy.string("settingsGroupMaintenance")].exists)
         XCTAssertFalse(settingsWindow.descendants(matching: .any)["settingsShowAdvancedSettingsToggle"].exists)
 
         // Diagnostics is progressive disclosure: the health check and the log
@@ -46,7 +46,7 @@ final class LibraryBackupSettingsUITest: BaseUITestCase, @unchecked Sendable {
         XCTAssertFalse(settingsWindow.buttons["settingsLibraryHealthCheck"].exists,
                        "Diagnostics must stay collapsed until advanced settings are enabled")
         attachBaselineScreenshot(of: settingsWindow, named: "design-library-default")
-        settingsWindow.buttons["通用"].click()
+        settingsWindow.buttons[TestCopy.string("settingsCategoryGeneral")].click()
         let advancedToggle = settingsWindow
             .descendants(matching: .any)["settingsShowAdvancedSettingsToggle"]
         XCTAssertTrue(
@@ -56,16 +56,16 @@ final class LibraryBackupSettingsUITest: BaseUITestCase, @unchecked Sendable {
         if (advancedToggle.value as? String) != "1" {
             advancedToggle.click()
         }
-        settingsWindow.buttons["图库"].click()
+        settingsWindow.buttons[TestCopy.string("settingsCategoryLibrary")].click()
         XCTAssertTrue(
             reveal(settingsWindow.buttons["settingsLibraryHealthCheck"], in: settingsWindow),
             "Enabling advanced settings should mount the library health check"
         )
         XCTAssertTrue(settingsWindow.buttons["settingsOpenLogsButton"].exists)
-        XCTAssertTrue(settingsWindow.staticTexts["高级"].exists)
+        XCTAssertTrue(settingsWindow.staticTexts[TestCopy.string("settingsAdvancedTitle")].exists)
         attachBaselineScreenshot(of: settingsWindow, named: "02-settings-library-p1")
 
-        settingsWindow.buttons["查看"].click()
+        settingsWindow.buttons[TestCopy.string("settingsCategoryViewing")].click()
         XCTAssertTrue(settingsWindow.descendants(matching: .any)["settingsThumbnailDensityPicker"].waitForExistence(timeout: 3))
         XCTAssertTrue(settingsWindow.descendants(matching: .any)["settingsThumbnailCacheQualityPicker"].exists)
         XCTAssertFalse(settingsWindow.descendants(matching: .any)["settingsShowAdvancedSettingsToggle"].exists)
@@ -76,8 +76,8 @@ final class LibraryBackupSettingsUITest: BaseUITestCase, @unchecked Sendable {
 
     @MainActor
     func test_libraryHealthCheckPresentsReadOnlyScanFlow() {
-        app.menuBars.menuBarItems["ImageGallery"].click()
-        let settingsCommand = app.menuItems["设置…"]
+        app.menuBars.menuBarItems[TestCopy.string("appName")].click()
+        let settingsCommand = app.menuItems[TestSystemCopy.settingsMenuItem.text]
         XCTAssertTrue(settingsCommand.waitForExistence(timeout: 3))
         settingsCommand.click()
 
@@ -88,7 +88,7 @@ final class LibraryBackupSettingsUITest: BaseUITestCase, @unchecked Sendable {
         // Diagnostics is progressive disclosure: the health-check row only
         // mounts once "显示高级设置" is on, so the switch has to be flipped
         // before the button can exist.
-        settingsWindow.buttons["通用"].click()
+        settingsWindow.buttons[TestCopy.string("settingsCategoryGeneral")].click()
         let advancedToggle = settingsWindow
             .descendants(matching: .any)["settingsShowAdvancedSettingsToggle"]
         XCTAssertTrue(
@@ -98,7 +98,7 @@ final class LibraryBackupSettingsUITest: BaseUITestCase, @unchecked Sendable {
         if (advancedToggle.value as? String) != "1" {
             advancedToggle.click()
         }
-        settingsWindow.buttons["图库"].click()
+        settingsWindow.buttons[TestCopy.string("settingsCategoryLibrary")].click()
 
         let healthButton = settingsWindow.buttons["settingsLibraryHealthCheck"]
         XCTAssertTrue(
@@ -121,8 +121,8 @@ final class LibraryBackupSettingsUITest: BaseUITestCase, @unchecked Sendable {
 
     @MainActor
     func test_browserInstallationDialogKeepsActionsAccessible() {
-        app.menuBars.menuBarItems["ImageGallery"].click()
-        let settingsCommand = app.menuItems["设置…"]
+        app.menuBars.menuBarItems[TestCopy.string("appName")].click()
+        let settingsCommand = app.menuItems[TestSystemCopy.settingsMenuItem.text]
         XCTAssertTrue(settingsCommand.waitForExistence(timeout: 3))
         settingsCommand.click()
 
@@ -130,7 +130,7 @@ final class LibraryBackupSettingsUITest: BaseUITestCase, @unchecked Sendable {
             .matching(NSPredicate(format: "identifier != %@", "ImageGallery.MainWindow"))
             .firstMatch
         XCTAssertTrue(settingsWindow.waitForExistence(timeout: 3))
-        settingsWindow.buttons["浏览器"].click()
+        settingsWindow.buttons[TestCopy.string("settingsCategoryBrowser")].click()
         let install = settingsWindow.buttons["settingsInstallSafariExtensionButton"]
         XCTAssertTrue(install.waitForExistence(timeout: 5))
         attachBaselineScreenshot(of: settingsWindow, named: "design-browser")
@@ -140,7 +140,7 @@ final class LibraryBackupSettingsUITest: BaseUITestCase, @unchecked Sendable {
         XCTAssertTrue(done.waitForExistence(timeout: 5))
         XCTAssertTrue(done.isHittable)
         XCTAssertTrue(app.buttons["settingsSafariInstallRecheck"].exists)
-        XCTAssertTrue(app.staticTexts["安装浏览器插件"].exists)
+        XCTAssertTrue(app.staticTexts[TestCopy.string("settingsBrowserInstallTitle")].exists)
         attachBaselineScreenshot(of: settingsWindow, named: "design-install")
         app.typeKey(.escape, modifierFlags: [])
         XCTAssertTrue(done.waitForNonExistence(timeout: 3))
@@ -152,7 +152,7 @@ final class LibraryBackupSettingsUITest: BaseUITestCase, @unchecked Sendable {
         let reset = app.buttons["settingsResetAllButton"]
         XCTAssertTrue(reset.waitForExistence(timeout: 5))
         reset.click()
-        let prompt = app.staticTexts["恢复全部为默认？"]
+        let prompt = app.staticTexts[TestCopy.string("settingsResetConfirmTitle")]
         XCTAssertTrue(prompt.waitForExistence(timeout: 3))
         app.typeKey(.escape, modifierFlags: [])
         XCTAssertTrue(prompt.waitForNonExistence(timeout: 3))
@@ -162,8 +162,8 @@ final class LibraryBackupSettingsUITest: BaseUITestCase, @unchecked Sendable {
 
     @MainActor
     func test_backupAndRestoreActionsAreAvailableInLibrarySettings() {
-        app.menuBars.menuBarItems["ImageGallery"].click()
-        let settingsCommand = app.menuItems["设置…"]
+        app.menuBars.menuBarItems[TestCopy.string("appName")].click()
+        let settingsCommand = app.menuItems[TestSystemCopy.settingsMenuItem.text]
         XCTAssertTrue(settingsCommand.waitForExistence(timeout: 3))
         settingsCommand.click()
 
@@ -171,7 +171,7 @@ final class LibraryBackupSettingsUITest: BaseUITestCase, @unchecked Sendable {
             .matching(NSPredicate(format: "identifier != %@", "ImageGallery.MainWindow"))
             .firstMatch
         XCTAssertTrue(settingsWindow.waitForExistence(timeout: 3))
-        let library = settingsWindow.buttons["图库"]
+        let library = settingsWindow.buttons[TestCopy.string("settingsCategoryLibrary")]
         XCTAssertTrue(library.waitForExistence(timeout: 3))
         library.click()
 
@@ -188,8 +188,8 @@ final class LibraryBackupSettingsUITest: BaseUITestCase, @unchecked Sendable {
 
     @MainActor
     func test_settingsWindowFrameStaysStableAcrossRepeatedTabChanges() {
-        app.menuBars.menuBarItems["ImageGallery"].click()
-        let settingsCommand = app.menuItems["设置…"]
+        app.menuBars.menuBarItems[TestCopy.string("appName")].click()
+        let settingsCommand = app.menuItems[TestSystemCopy.settingsMenuItem.text]
         XCTAssertTrue(settingsCommand.waitForExistence(timeout: 3))
         settingsCommand.click()
 
@@ -198,7 +198,7 @@ final class LibraryBackupSettingsUITest: BaseUITestCase, @unchecked Sendable {
             .firstMatch
         XCTAssertTrue(settingsWindow.waitForExistence(timeout: 3))
         let initialFrame = settingsWindow.frame
-        let tabs = ["图库", "查看", "通用"]
+        let tabs = [TestCopy.string("settingsCategoryLibrary"), TestCopy.string("settingsCategoryViewing"), TestCopy.string("settingsCategoryGeneral")]
 
         for index in 0..<30 {
             let tab = settingsWindow.buttons[tabs[index % tabs.count]]

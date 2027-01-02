@@ -29,7 +29,7 @@ final class UndoTest: BaseUITestCase, @unchecked Sendable {
 
         guard let confirmButton = destructiveConfirmButton(
             identifier: "confirmRecycleDelete",
-            titles: ["移到最近删除"]
+            titles: [TestCopy.string("toolbarMoveToRecycleBin")]
         ) else {
             XCTFail("Delete confirmation should appear. \(confirmationDiagnostics())")
             return
@@ -46,7 +46,7 @@ final class UndoTest: BaseUITestCase, @unchecked Sendable {
         app.buttons["importMessagesButton"].click()
         let undoButton = app.buttons["toastUndoAction"]
         XCTAssertTrue(undoButton.waitForExistence(timeout: 3), "Undo action should be offered after delete")
-        let clearHistory = app.buttons["清除历史"]
+        let clearHistory = app.buttons[TestCopy.string("messageClearHistory")]
         XCTAssertTrue(clearHistory.waitForExistence(timeout: 3))
         if clearHistory.isEnabled { clearHistory.click() }
         XCTAssertTrue(undoButton.exists, "Clearing import history must not remove the current undo action")

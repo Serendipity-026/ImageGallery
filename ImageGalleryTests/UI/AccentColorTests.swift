@@ -46,7 +46,7 @@ struct AccentColorTests {
             // 实际上 Color 在 Swift 中很难直接比较,所以用 NSColor 近似判断
             // 这里只做"不为 nil"的隐含检查(编译器保证)
             // 主要验证 displayName 不等于 "system" 避免误判
-            #expect(accent.displayName != "跟随系统")
+            #expect(accent.displayName != TestCopy.string("accentColorSystem"))
         }
     }
 

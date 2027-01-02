@@ -41,6 +41,6 @@ final class PartialPlaybackTests: UnavailableVideoUITestBase, @unchecked Sendabl
         let elapsed = app.staticTexts["mediaPlaybackTime"]
         expectation(for: NSPredicate(format: "value BEGINSWITH %@", "00:06 /"), evaluatedWith: elapsed)
         waitForExpectations(timeout: 5)
-        XCTAssertEqual(app.buttons["mediaPlaybackToggle"].label, "播放")
+        XCTAssertEqual(app.buttons["mediaPlaybackToggle"].label, TestCopy.string("mediaPlaybackPlay"))
     }
 }

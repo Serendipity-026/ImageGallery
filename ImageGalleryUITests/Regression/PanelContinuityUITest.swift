@@ -158,7 +158,7 @@ final class InspectorScrollUITest: BaseUITestCase, @unchecked Sendable {
             XCTAssertTrue(filters.waitForNonExistence(timeout: 3))
             XCTAssertFalse(filter.isSelected)
             XCTAssertTrue(info.isSelected)
-            XCTAssertTrue(app.staticTexts["已选 3 项素材"].exists)
+            XCTAssertTrue(app.staticTexts[TestCopy.format("inspectorSelectedMaterials", 3)].exists)
             XCTAssertLessThan(grid.frame.width, width)
         }
         captureDesignWindow("motion-batch")

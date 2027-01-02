@@ -32,13 +32,13 @@ class HorizontalAnchorCase: BaseUITestCase, @unchecked Sendable {
         info.click()
         let panel = app.descendants(matching: .any)["batchPhotoInfoInspector"]
         XCTAssertTrue(panel.waitForExistence(timeout: 5))
-        let heading = panel.staticTexts["批量信息"]
+        let heading = panel.staticTexts[TestCopy.string("batchInfoTitle")]
         XCTAssertTrue(heading.exists)
         captureDesignWindow("anchor-panel-" + type(of: self).appearance)
         XCTAssertEqual(grid.frame.maxX, panel.frame.minX, accuracy: 1)
         XCTAssertEqual(panel.frame.maxX, window.frame.maxX, accuracy: 1)
         XCTAssertEqual(heading.frame.minX - panel.frame.minX, 16, accuracy: 1)
-        for label in ["评分", "色标", "尺寸", "文件大小"] {
+        for label in [TestCopy.string("inspectorLabelRating"), TestCopy.string("colorLabel"), TestCopy.string("inspectorLabelDimensions"), TestCopy.string("inspectorLabelFileSize")] {
             XCTAssertEqual(panel.staticTexts[label].frame.minX, heading.frame.minX, accuracy: 1, label)
         }
         XCTAssertEqual(cell.frame.minX, first.minX, accuracy: 1)

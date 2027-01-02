@@ -72,10 +72,10 @@ final class FilterPanelUITest: BaseUITestCase, @unchecked Sendable {
 
         let panel = app.descendants(matching: .any)["libraryFilterInspector"]
         XCTAssertTrue(panel.waitForExistence(timeout: 5))
-        XCTAssertTrue(panel.staticTexts["筛选"].waitForExistence(timeout: 2))
+        XCTAssertTrue(panel.staticTexts[TestCopy.string("a11yToolbarFilter")].waitForExistence(timeout: 2))
 
         XCTAssertFalse(
-            panel.buttons["完成"].exists,
+            panel.buttons[TestCopy.string("done")].exists,
             "The filter inspector uses the shared close control instead of Done"
         )
 
@@ -99,7 +99,7 @@ final class FilterPanelUITest: BaseUITestCase, @unchecked Sendable {
 
         let closeButton = panel.buttons["libraryFilterClose"]
         XCTAssertTrue(closeButton.waitForExistence(timeout: 3))
-        XCTAssertEqual(closeButton.label, "关闭筛选")
+        XCTAssertEqual(closeButton.label, TestCopy.string("filterCloseLabel"))
         XCTAssertEqual(closeButton.frame.size, CGSize(width: 24, height: 24))
         XCTAssertTrue(closeButton.isHittable)
         attachBaselineScreenshot(of: panel, named: "filter-panel-v2")

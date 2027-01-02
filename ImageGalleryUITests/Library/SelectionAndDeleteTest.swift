@@ -41,7 +41,7 @@ final class SelectionAndDeleteTest: BaseUITestCase, @unchecked Sendable {
         // through AppKit, which does not always keep the identifier.
         guard let confirmButton = destructiveConfirmButton(
             identifier: "confirmRecycleDelete",
-            titles: ["移到最近删除"]
+            titles: [TestCopy.string("toolbarMoveToRecycleBin")]
         ) else {
             XCTFail("Delete confirmation dialog should appear. \(confirmationDiagnostics())")
             return

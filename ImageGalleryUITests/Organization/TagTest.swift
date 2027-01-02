@@ -22,9 +22,9 @@ final class TagTest: BaseUITestCase, @unchecked Sendable {
         let photo = firstPhotoCell()
         XCTAssertTrue(photo.waitForExistence(timeout: 10))
         for index in 1...9 {
-            app.menuBars.menuBarItems["文件"].click()
-            app.menuItems["新建标签…"].click()
-            let field = app.textFields["标签名称"]
+            app.menuBars.menuBarItems[TestSystemCopy.fileMenu.text].click()
+            app.menuItems[TestCopy.string("newTag") + "…"].click()
+            let field = app.textFields[TestCopy.string("tagNamePlaceholder")]
             XCTAssertTrue(field.waitForExistence(timeout: 5))
             field.typeText(String(format: "TestTag%02d", index))
             field.typeKey(.return, modifierFlags: [])
@@ -62,12 +62,12 @@ final class TagTest: BaseUITestCase, @unchecked Sendable {
         XCTAssertTrue(more.waitForExistence(timeout: 5), file: file, line: line)
         XCTAssertGreaterThanOrEqual(more.frame.height, 24, file: file, line: line)
         XCTAssertFalse(lastTag.exists, file: file, line: line)
-        XCTAssertEqual(more.label, "显示全部", file: file, line: line)
+        XCTAssertEqual(more.label, TestCopy.string("filterShowAll"), file: file, line: line)
         more.click()
         XCTAssertTrue(lastTag.waitForExistence(timeout: 3), file: file, line: line)
         let less = panel.buttons["inspectorTagExpansion"]
         XCTAssertTrue(less.waitForExistence(timeout: 3), file: file, line: line)
-        XCTAssertEqual(less.label, "收起", file: file, line: line)
+        XCTAssertEqual(less.label, TestCopy.string("filterShowLess"), file: file, line: line)
         less.click()
         XCTAssertTrue(lastTag.waitForNonExistence(timeout: 3), file: file, line: line)
     }
@@ -82,7 +82,7 @@ final class TagTest: BaseUITestCase, @unchecked Sendable {
         // state/action. Query its pinned Chinese label rather than assuming a
         // custom Button child.
         let tagSection = app.descendants(matching: .any)
-            .matching(NSPredicate(format: "label == %@", "标签"))
+            .matching(NSPredicate(format: "label == %@", TestCopy.string("inspectorLabelTags")))
             .firstMatch
         XCTAssertTrue(tagSection.waitForExistence(timeout: 3),
                       "Sidebar should expose the tags section")
@@ -105,7 +105,7 @@ final class TagTest: BaseUITestCase, @unchecked Sendable {
             row.click()
         }
         let section = app.descendants(matching: .any)
-            .matching(NSPredicate(format: "label == %@", "标签")).firstMatch
+            .matching(NSPredicate(format: "label == %@", TestCopy.string("inspectorLabelTags"))).firstMatch
         XCTAssertTrue(section.waitForExistence(timeout: 5))
         let allTags = app.descendants(matching: .any)["sidebar-allTags"]
         if !allTags.exists { clickRow(section) }
@@ -121,7 +121,7 @@ final class TagTest: BaseUITestCase, @unchecked Sendable {
                        "The tag empty state should be centered in the content area")
         XCTAssertTrue(app.buttons["tagOverviewCreate"].waitForExistence(timeout: 3))
         app.buttons["tagOverviewCreate"].click()
-        let name = app.textFields["标签名称"]
+        let name = app.textFields[TestCopy.string("tagNamePlaceholder")]
         XCTAssertTrue(name.waitForExistence(timeout: 3))
         name.typeText("SampleTag")
         name.typeKey(.return, modifierFlags: [])
@@ -159,25 +159,25 @@ final class TagTest: BaseUITestCase, @unchecked Sendable {
         XCTAssertEqual(search.value as? String, "unmatched", "The search query should remain shared across pages")
         app.typeKey(.return, modifierFlags: [])
         XCTAssertTrue(search.waitForNonExistence(timeout: 3))
-        app.buttons["清除搜索"].firstMatch.click()
+        app.buttons[TestCopy.string("clearSearch")].firstMatch.click()
         XCTAssertTrue(tagCard.waitForExistence(timeout: 4))
     }
 
     @MainActor
     func test_newTagFileMenu_opensCreateAlert() throws {
-        let fileMenu = app.menuBars.menuBarItems["文件"]
+        let fileMenu = app.menuBars.menuBarItems[TestSystemCopy.fileMenu.text]
         XCTAssertTrue(fileMenu.waitForExistence(timeout: 3))
         fileMenu.click()
 
-        let newTagItem = app.menuItems["新建标签…"]
+        let newTagItem = app.menuItems[TestCopy.string("newTag") + "…"]
         XCTAssertTrue(newTagItem.waitForExistence(timeout: 3),
                       "Keyboard and VoiceOver users should have a persistent New Tag entry")
         newTagItem.click()
 
-        let dialogTitle = app.staticTexts["新建标签"]
+        let dialogTitle = app.staticTexts[TestCopy.string("newTag")]
         XCTAssertTrue(dialogTitle.waitForExistence(timeout: 3),
                       "The persistent New Tag entry should route to the existing create form")
-        XCTAssertTrue(app.textFields["标签名称"].waitForExistence(timeout: 1),
+        XCTAssertTrue(app.textFields[TestCopy.string("tagNamePlaceholder")].waitForExistence(timeout: 1),
                       "The New Tag form should expose its name field")
         captureDesignWindow("create-tag")
     }

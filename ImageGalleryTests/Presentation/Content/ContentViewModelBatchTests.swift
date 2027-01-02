@@ -825,7 +825,7 @@ struct ContentViewModelBatchTests {
             albumIDsByPhotoID: [:]
         )
         #expect(summary.captureDate == date)
-        #expect(summary.captureDateHint == String(localized: "inspectorBatchDateMixedSources", defaultValue: "日期来源不同。"))
+        #expect(summary.captureDateHint == TestCopy.string("inspectorBatchDateMixedSources"))
     }
 
     @Test func batchInfoDimensionsRespectMaterialTypes() {

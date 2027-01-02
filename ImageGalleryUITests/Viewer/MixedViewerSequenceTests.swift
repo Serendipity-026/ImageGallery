@@ -43,7 +43,7 @@ final class MixedViewerSequenceTests: MixedLibraryUITestBase, @unchecked Sendabl
         let toggle = panel.disclosureTriangles["batchResultDetails"]
         XCTAssertTrue(panel.staticTexts["story.md"].waitForExistence(timeout: 3))
         XCTAssertFalse(toggle.exists)
-        XCTAssertFalse(panel.staticTexts["当前状态"].exists)
+        XCTAssertFalse(panel.staticTexts[TestCopy.string("messageCurrentStatus")].exists)
         XCTAssertFalse(panel.staticTexts["first.png"].exists)
         let shot = XCTAttachment(screenshot: panel.screenshot())
         shot.name = "design-safety-batch"
@@ -53,7 +53,7 @@ final class MixedViewerSequenceTests: MixedLibraryUITestBase, @unchecked Sendabl
         undo.click()
         XCTAssertTrue(undo.waitForNonExistence(timeout: 3))
         XCTAssertTrue(panel.staticTexts["story.md"].waitForNonExistence(timeout: 3))
-        XCTAssertFalse(panel.staticTexts["当前状态"].exists)
+        XCTAssertFalse(panel.staticTexts[TestCopy.string("messageCurrentStatus")].exists)
         XCTAssertTrue(panel.disclosureTriangles["importResultDetails"].exists)
         app.typeKey(.escape, modifierFlags: [])
         XCTAssertTrue(panel.waitForNonExistence(timeout: 3))
@@ -83,19 +83,19 @@ final class MixedViewerSequenceTests: MixedLibraryUITestBase, @unchecked Sendabl
             XCTAssertEqual(info.isEnabled, batch)
             XCTAssertEqual(more.frame, originalFrame)
             more.click()
-            XCTAssertTrue(items["评分"].waitForExistence(timeout: 3))
-            XCTAssertTrue(items["移到最近删除"].exists)
-            XCTAssertFalse(items["显示详情"].exists)
-            XCTAssertFalse(items["加入项目"].exists)
-            XCTAssertTrue(items["新建项目…"].isEnabled)
-            XCTAssertFalse(items["添加标签"].exists)
-            XCTAssertEqual(items["旋转"].exists, batch)
-            XCTAssertFalse(items["标注…"].exists)
-            items["评分"].hover()
-            let clear = items["清除评分"]
+            XCTAssertTrue(items[TestCopy.string("inspectorLabelRating")].waitForExistence(timeout: 3))
+            XCTAssertTrue(items[TestCopy.string("toolbarMoveToRecycleBin")].exists)
+            XCTAssertFalse(items[TestCopy.string("contextMenuShowInfo")].exists)
+            XCTAssertFalse(items[TestCopy.string("addToAlbum")].exists)
+            XCTAssertTrue(items[TestCopy.string("menuNewAlbum") + "…"].isEnabled)
+            XCTAssertFalse(items[TestCopy.string("addTag")].exists)
+            XCTAssertEqual(items[TestCopy.string("contextMenuRotateSubmenu")].exists, batch)
+            XCTAssertFalse(items[TestCopy.string("toolbarMarkupLabel")].exists)
+            items[TestCopy.string("inspectorLabelRating")].hover()
+            let clear = items[TestCopy.string("toolbarRatingClear")]
             XCTAssertTrue(clear.waitForExistence(timeout: 3))
             XCTAssertEqual(clear.isEnabled, batch)
-            items[batch ? "清除评分" : "3 星"].click()
+            items[batch ? TestCopy.string("toolbarRatingClear") : TestCopy.format("ratingStars", 3)].click()
             XCTAssertTrue(clear.waitForNonExistence(timeout: 3))
         }
     }
@@ -110,10 +110,10 @@ final class MixedViewerSequenceTests: MixedLibraryUITestBase, @unchecked Sendabl
         XCUIElement.perform(withKeyModifiers: [.command]) { document.click() }
         XCTAssertTrue(image.isSelected && document.isSelected)
         app.menuButtons["libraryToolbarSelectionActions"].click()
-        let create = app.windows["ImageGallery.MainWindow"].menuItems["新建项目…"]
+        let create = app.windows["ImageGallery.MainWindow"].menuItems[TestCopy.string("menuNewAlbum") + "…"]
         XCTAssertTrue(create.waitForExistence(timeout: 4))
         create.click()
-        let field = app.textFields["项目名称"]
+        let field = app.textFields[TestCopy.string("folderNamePlaceholder")]
         XCTAssertTrue(field.waitForExistence(timeout: 4))
         app.typeText("   ")
         app.typeKey(.return, modifierFlags: [])
@@ -149,8 +149,8 @@ final class MixedViewerSequenceTests: MixedLibraryUITestBase, @unchecked Sendabl
     func test_listSelectionSurvivesViewerReturn() {
         XCTAssertTrue(firstPhotoCell().waitForExistence(timeout: 12))
         app.descendants(matching: .any)["libraryToolbarViewMode"].click()
-        app.menuItems["列表"].click()
-        let table = app.outlines["素材列表"]
+        app.menuItems[TestCopy.string("layoutModeList")].click()
+        let table = app.outlines[TestCopy.string("a11yPhotoList")]
         let sizes = table.staticTexts.matching(identifier: "listFileSize")
         XCTAssertTrue(sizes.firstMatch.waitForExistence(timeout: 5))
         sizes.firstMatch.click()
@@ -164,7 +164,7 @@ final class MixedViewerSequenceTests: MixedLibraryUITestBase, @unchecked Sendabl
         back.click()
         XCTAssertTrue(table.waitForExistence(timeout: 5))
         XCTAssertTrue(info.isEnabled)
-        XCTAssertTrue(app.windows["ImageGallery.MainWindow"].title.contains("已选 5 项"))
+        XCTAssertTrue(app.windows["ImageGallery.MainWindow"].title.contains(TestCopy.format("selectedCount", 5)))
         captureDesignWindow("flow-list-return")
     }
 
@@ -178,16 +178,16 @@ final class MixedViewerSequenceTests: MixedLibraryUITestBase, @unchecked Sendabl
         app.typeKey("r", modifierFlags: [.command, .shift])
         XCTAssertTrue(app.textFields["batchRenameTemplate"].waitForExistence(timeout: 5))
         app.typeText("review-{n}")
-        XCTAssertTrue(app.staticTexts["预览"].waitForExistence(timeout: 4))
-        XCTAssertTrue(app.staticTexts["重命名 5 个文件"].exists)
+        XCTAssertTrue(app.staticTexts[TestCopy.string("batchRenamePreviewTitle")].waitForExistence(timeout: 4))
+        XCTAssertTrue(app.staticTexts[TestCopy.format("batchRenameSheetTitle", 5)].exists)
         captureDesignWindow("formats-rename")
         app.typeKey(.escape, modifierFlags: [])
         XCTAssertTrue(app.textFields["batchRenameTemplate"].waitForNonExistence(timeout: 4))
         app.buttons["libraryToolbarSelectionInfo"].click()
         XCTAssertTrue(app.buttons["batchPhotoInfoRating-3"].waitForExistence(timeout: 5))
-        XCTAssertTrue(app.staticTexts["所选素材"].exists)
-        XCTAssertFalse(app.staticTexts["尺寸"].exists)
-        XCTAssertTrue(app.staticTexts["文件大小"].exists)
+        XCTAssertTrue(app.staticTexts[TestCopy.string("batchInfoSelectionSection")].exists)
+        XCTAssertFalse(app.staticTexts[TestCopy.string("inspectorLabelDimensions")].exists)
+        XCTAssertTrue(app.staticTexts[TestCopy.string("inspectorLabelFileSize")].exists)
         captureDesignWindow("formats-batch")
     }
 
@@ -195,8 +195,8 @@ final class MixedViewerSequenceTests: MixedLibraryUITestBase, @unchecked Sendabl
     func test_listMetadataColumnsStayAlignedAcrossMedia() throws {
         XCTAssertTrue(firstPhotoCell().waitForExistence(timeout: 12))
         app.descendants(matching: .any)["libraryToolbarViewMode"].click()
-        app.menuItems["列表"].click()
-        let table = app.outlines["素材列表"]
+        app.menuItems[TestCopy.string("layoutModeList")].click()
+        let table = app.outlines[TestCopy.string("a11yPhotoList")]
         let rows = table.descendants(matching: .outlineRow)
         XCTAssertTrue(rows.element(boundBy: 4).waitForExistence(timeout: 8))
         captureDesignWindow("numeric-list")
@@ -218,12 +218,12 @@ final class MixedViewerSequenceTests: MixedLibraryUITestBase, @unchecked Sendabl
     func test_listShowInfoOpensPDFAndReturnsToTheSameRow() {
         XCTAssertTrue(firstPhotoCell().waitForExistence(timeout: 12))
         app.descendants(matching: .any)["libraryToolbarViewMode"].click()
-        app.menuItems["列表"].click()
-        let table = app.outlines["素材列表"]
+        app.menuItems[TestCopy.string("layoutModeList")].click()
+        let table = app.outlines[TestCopy.string("a11yPhotoList")]
         let pdf = table.staticTexts.matching(identifier: "listFileSize").element(boundBy: 3)
         XCTAssertTrue(pdf.waitForExistence(timeout: 6))
         pdf.rightClick()
-        let info = app.menuItems["显示详情"]
+        let info = app.menuItems[TestCopy.string("contextMenuShowInfo")]
         XCTAssertTrue(info.waitForExistence(timeout: 3))
         info.click()
         XCTAssertTrue(app.descendants(matching: .any)["photoInfoPDFPageCount"].waitForExistence(timeout: 6))
@@ -242,7 +242,7 @@ final class MixedViewerSequenceTests: MixedLibraryUITestBase, @unchecked Sendabl
             let cell = app.groups.matching(NSPredicate(format: "label == %@", name)).firstMatch
             XCTAssertTrue(cell.waitForExistence(timeout: 10))
             cell.rightClick()
-            let info = app.menuItems["显示详情"]
+            let info = app.menuItems[TestCopy.string("contextMenuShowInfo")]
             XCTAssertTrue(info.waitForExistence(timeout: 3))
             info.click()
             XCTAssertTrue(filename.waitForExistence(timeout: 5), name)
@@ -269,9 +269,9 @@ final class MixedViewerSequenceTests: MixedLibraryUITestBase, @unchecked Sendabl
             expectation(for: NSPredicate(format: "title CONTAINS %@", name), evaluatedWith: window)
             waitForExpectations(timeout: 5)
             more.click()
-            XCTAssertTrue(window.menuItems["评分"].waitForExistence(timeout: 3))
-            XCTAssertTrue(window.menuItems["在 Finder 中显示"].exists)
-            XCTAssertEqual(window.menuItems["旋转"].exists, index == 0)
+            XCTAssertTrue(window.menuItems[TestCopy.string("inspectorLabelRating")].waitForExistence(timeout: 3))
+            XCTAssertTrue(window.menuItems[TestCopy.string("revealInFinder")].exists)
+            XCTAssertEqual(window.menuItems[TestCopy.string("contextMenuRotateSubmenu")].exists, index == 0)
             XCTAssertEqual(window.menuItems["viewerImageZoomMenu"].exists, index == 0)
             app.typeKey(.escape, modifierFlags: [])
             XCTAssertTrue(more.exists)
@@ -303,11 +303,11 @@ final class MixedViewerSequenceTests: MixedLibraryUITestBase, @unchecked Sendabl
         XCTAssertTrue(failure.waitForNonExistence(timeout: 5))
         XCTAssertTrue(toggle.wait(for: \.isEnabled, toEqual: true, timeout: 10))
         toggle.click()
-        XCTAssertTrue(toggle.wait(for: \.label, toEqual: "暂停", timeout: 5))
+        XCTAssertTrue(toggle.wait(for: \.label, toEqual: TestCopy.string("mediaPlaybackPause"), timeout: 5))
         app.buttons["viewerPreviousPhoto"].click()
         XCTAssertTrue(audio.waitForNonExistence(timeout: 5))
         XCTAssertTrue(toggle.wait(for: \.isEnabled, toEqual: true, timeout: 10))
-        XCTAssertEqual(toggle.label, "播放")
+        XCTAssertEqual(toggle.label, TestCopy.string("mediaPlaybackPlay"))
         XCTAssertFalse(failure.exists)
     }
 
@@ -365,11 +365,11 @@ final class MixedViewerSequenceTests: MixedLibraryUITestBase, @unchecked Sendabl
             let playable = index == 1 || index == 2
             if playable {
                 XCTAssertTrue(toggle.wait(for: \.isEnabled, toEqual: true, timeout: 8))
-                XCTAssertEqual(toggle.label, "播放")
+                XCTAssertEqual(toggle.label, TestCopy.string("mediaPlaybackPlay"))
                 XCTAssertTrue(duration.waitForExistence(timeout: 4))
                 if step < 4 {
                     toggle.click()
-                    XCTAssertTrue(toggle.wait(for: \.label, toEqual: "暂停", timeout: 5))
+                    XCTAssertTrue(toggle.wait(for: \.label, toEqual: TestCopy.string("mediaPlaybackPause"), timeout: 5))
                 }
             } else {
                 XCTAssertTrue(toggle.waitForNonExistence(timeout: 4))
@@ -454,11 +454,11 @@ final class MixedLibraryNavigationUITest: MixedLibraryUITestBase, @unchecked Sen
         waitForTitle("import-fixture.mp4 · 2 / 5")
         XCTAssertTrue(toggle.wait(for: \.isEnabled, toEqual: true, timeout: 10))
         toggle.click()
-        XCTAssertTrue(toggle.wait(for: \.label, toEqual: "暂停", timeout: 5))
+        XCTAssertTrue(toggle.wait(for: \.label, toEqual: TestCopy.string("mediaPlaybackPause"), timeout: 5))
         app.typeKey(.rightArrow, modifierFlags: [])
         waitForTitle("mixed-media.m4a · 3 / 5")
         XCTAssertTrue(toggle.wait(for: \.isEnabled, toEqual: true, timeout: 10))
-        XCTAssertEqual(toggle.label, "播放")
+        XCTAssertEqual(toggle.label, TestCopy.string("mediaPlaybackPlay"))
         XCTAssertFalse(app.descendants(matching: .any)["mediaPlaybackError"].exists)
         app.buttons["viewerToolbarBack"].click()
         let audio = cells.matching(NSPredicate(format: "label == 'mixed-media.m4a'")).firstMatch

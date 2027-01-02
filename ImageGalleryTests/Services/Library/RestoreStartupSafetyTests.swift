@@ -24,7 +24,7 @@ struct RestoreStartupSafetyTests {
         #expect(fm.fileExists(atPath: request.path))
         let retired = try #require(LibraryRestoreCoordinator.consumePendingRestore(libraryRoot: root))
         #expect(!retired.restored)
-        #expect(retired.message == String(localized: "restoreLegacyRequest"))
+        #expect(retired.message == TestCopy.string("restoreLegacyRequest"))
         #expect(!fm.fileExists(atPath: request.path))
         #expect(LibraryRestoreCoordinator.consumePendingRestore(libraryRoot: root) == nil)
     }

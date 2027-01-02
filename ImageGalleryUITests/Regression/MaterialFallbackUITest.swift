@@ -57,7 +57,7 @@ class MaterialFallbackTestCase: BaseUITestCase, @unchecked Sendable {
         XCTAssertTrue(cell.waitForExistence(timeout: 5))
         cell.click()
         app.typeKey(.delete, modifierFlags: [])
-        guard let confirm = destructiveConfirmButton(identifier: "confirmRecycleDelete", titles: ["移到最近删除"]) else {
+        guard let confirm = destructiveConfirmButton(identifier: "confirmRecycleDelete", titles: [TestCopy.string("toolbarMoveToRecycleBin")]) else {
             return XCTFail("Missing fixture deletion sheet")
         }
         captureDesignWindow(name + "-dialog")

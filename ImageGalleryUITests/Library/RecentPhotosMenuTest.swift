@@ -21,11 +21,11 @@ final class RecentPhotosMenuTest: BaseUITestCase, @unchecked Sendable {
         XCTAssertEqual(app.windows.count, 1,
                        "The library scene should expose one shared-state main window")
 
-        app.menuBars.menuBarItems["文件"].click()
-        let openRecent = app.menuItems["最近打开"]
+        app.menuBars.menuBarItems[TestSystemCopy.fileMenu.text].click()
+        let openRecent = app.menuItems[TestCopy.string("openRecent")]
         openRecent.click()
 
-        XCTAssertTrue(app.menuItems["在 Finder 中显示"].waitForExistence(timeout: 3),
+        XCTAssertTrue(app.menuItems[TestCopy.string("revealInFinder")].waitForExistence(timeout: 3),
                       "Finder reveal should be an explicitly named secondary command")
         let recentPhoto = openRecent
             .children(matching: .menu)

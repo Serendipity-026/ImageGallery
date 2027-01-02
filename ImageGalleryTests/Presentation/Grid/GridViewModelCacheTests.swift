@@ -519,7 +519,7 @@ struct GridViewModelCacheTests {
         model.filterState = FilterState(folders: [], tags: [], minRating: 3)
         let subtitle = model.grid.currentViewSubtitle
         // V4.36.x: filter active 时追加 "· 已筛选 (N)" 后缀
-        #expect(subtitle.contains("已筛选") || subtitle.contains("筛选"))
+        #expect(subtitle.hasSuffix(TestCopy.format("statusFilteredSuffix", model.filterState.activeCount)))
     }
 
     // MARK: - V6.38.1: selectedPhotosInVisible cache

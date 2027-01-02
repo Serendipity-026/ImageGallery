@@ -60,11 +60,12 @@ nonisolated class BaseUITestCase: XCTestCase, @unchecked Sendable {
             isolation = UITestIsolation()
             app = XCUIApplication(bundleIdentifier: "com.iridescent.ImageGallery")
             isolation.configure(app)
+            let language = TestLanguage.active
             app.launchArguments += [
-                // Most UI assertions use the project’s Chinese accessibility
-                // labels. Pin the language so their labels are deterministic.
-                "-AppleLanguages", "(zh-Hans)",
-                "-AppleLocale", "zh_CN",
+                // Expected labels resolve through TestCopy in the same
+                // language, so app and assertions stay in step.
+                "-AppleLanguages", language.appleLanguagesArgument,
+                "-AppleLocale", language.appleLocale,
             ]
             app.launchArguments += type(of: self).additionalLaunchArguments
             if type(of: self).requiresUITestImportFixture {
@@ -94,7 +95,7 @@ nonisolated class BaseUITestCase: XCTestCase, @unchecked Sendable {
     /// button against the visible header's bounds, not the left-aligned title.
     @MainActor
     func assertMessagesAnchored(to button: XCUIElement, file: StaticString = #filePath, line: UInt = #line) {
-        let title = app.staticTexts["消息"]
+        let title = app.staticTexts[TestCopy.string("messageCenterTitle")]
         let close = app.buttons["messageCenterClose"]
         XCTAssertTrue(title.waitForExistence(timeout: 5), file: file, line: line)
         XCTAssertTrue(close.waitForExistence(timeout: 5), file: file, line: line)

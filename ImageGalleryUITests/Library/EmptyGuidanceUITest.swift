@@ -3,14 +3,14 @@ import XCTest
 final class EmptyImportGuidanceUITest: BaseUITestCase, @unchecked Sendable {
     @MainActor
     func test_importOpensPickerAndCancelKeepsEntry() {
-        let start = app.buttons["导入文件"]
+        let start = app.buttons[TestCopy.string("importAction")]
         XCTAssertTrue(start.waitForExistence(timeout: 6))
-        XCTAssertTrue(app.staticTexts["图库中还没有素材"].exists)
-        XCTAssertTrue(app.staticTexts["拖入文件或文件夹，也可按 ⌘O 导入。\n图库保存副本，原文件不变。"].exists)
-        XCTAssertEqual(app.buttons["全部素材"].firstMatch.value as? String, "0")
+        XCTAssertTrue(app.staticTexts[TestCopy.string("emptyNoPhotosYet")].exists)
+        XCTAssertTrue(app.staticTexts[TestCopy.string("hintStartImport")].exists)
+        XCTAssertEqual(app.buttons[TestCopy.string("sidebarAllMedia")].firstMatch.value as? String, "0")
         captureDesignWindow("default-empty")
         start.click()
-        let cancel = app.buttons["取消"].firstMatch
+        let cancel = app.buttons[TestCopy.string("cancel")].firstMatch
         XCTAssertTrue(cancel.waitForExistence(timeout: 5))
         cancel.click()
         XCTAssertTrue(cancel.waitForNonExistence(timeout: 4))
@@ -48,12 +48,12 @@ final class EmptyResultsGuidanceUITest: BaseUITestCase, @unchecked Sendable {
     private func check(_ title: String, _ name: String, search: Bool, filter: Bool) {
         XCTAssertTrue(app.staticTexts[title].waitForExistence(timeout: 5))
         let hint = search
-            ? (filter ? "清除搜索会保留筛选条件，清除筛选会保留搜索词。" : "换个关键词，或清除搜索。")
-            : "放宽筛选条件，或清除筛选。"
+            ? (filter ? TestCopy.string("hintSearchAndFilterAdjust") : TestCopy.string("hintSearchOther"))
+            : TestCopy.string("hintFilterAdjust")
         XCTAssertTrue(app.staticTexts[hint].exists)
-        XCTAssertEqual(app.buttons["清除搜索"].firstMatch.exists, search)
-        XCTAssertEqual(app.buttons["清除筛选"].firstMatch.exists, filter)
-        XCTAssertFalse(app.buttons["导入文件"].exists)
+        XCTAssertEqual(app.buttons[TestCopy.string("clearSearch")].firstMatch.exists, search)
+        XCTAssertEqual(app.buttons[TestCopy.string("activeFiltersClear")].firstMatch.exists, filter)
+        XCTAssertFalse(app.buttons[TestCopy.string("importAction")].exists)
         captureDesignWindow("guidance-" + name)
     }
 
@@ -65,22 +65,22 @@ final class EmptyResultsGuidanceUITest: BaseUITestCase, @unchecked Sendable {
         app.buttons["sidebar-media-image"].click()
         XCTAssertTrue(app.groups[id].waitForExistence(timeout: 4))
         applyRating()
-        check("没有符合筛选条件的素材", "filter", search: false, filter: true)
+        check(TestCopy.string("emptyNoMatchFilter"), "filter", search: false, filter: true)
         search()
-        check("没有同时符合搜索和筛选条件的素材", "combined", search: true, filter: true)
-        app.buttons["清除筛选"].firstMatch.click()
-        check("没有搜索结果", "search", search: true, filter: false)
-        app.buttons["清除搜索"].firstMatch.click()
+        check(TestCopy.string("emptyNoMatchCombined"), "combined", search: true, filter: true)
+        app.buttons[TestCopy.string("activeFiltersClear")].firstMatch.click()
+        check(TestCopy.string("emptyNoMatchSearch"), "search", search: true, filter: false)
+        app.buttons[TestCopy.string("clearSearch")].firstMatch.click()
         XCTAssertTrue(app.groups[id].waitForExistence(timeout: 5))
 
         search()
         applyRating()
-        check("没有同时符合搜索和筛选条件的素材", "combined-reverse", search: true, filter: true)
-        app.buttons["清除搜索"].firstMatch.click()
-        check("没有符合筛选条件的素材", "filter-retained", search: false, filter: true)
-        app.buttons["清除筛选"].firstMatch.click()
+        check(TestCopy.string("emptyNoMatchCombined"), "combined-reverse", search: true, filter: true)
+        app.buttons[TestCopy.string("clearSearch")].firstMatch.click()
+        check(TestCopy.string("emptyNoMatchFilter"), "filter-retained", search: false, filter: true)
+        app.buttons[TestCopy.string("activeFiltersClear")].firstMatch.click()
         XCTAssertTrue(app.groups[id].waitForExistence(timeout: 5))
-        XCTAssertTrue(app.staticTexts["没有符合筛选条件的素材"].waitForNonExistence(timeout: 3))
+        XCTAssertTrue(app.staticTexts[TestCopy.string("emptyNoMatchFilter")].waitForNonExistence(timeout: 3))
         captureDesignWindow("guidance-restored")
         let grid = app.scrollViews["nativePhotoGrid"]
         let restored = grid.groups.matching(NSPredicate(format: "identifier == %@ AND label != ''", id)).firstMatch

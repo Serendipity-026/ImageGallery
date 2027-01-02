@@ -36,10 +36,10 @@ struct SettingsCategoryTests {
     }
 
     @Test func title_returnsChineseLabel() {
-        #expect(SettingsCategory.general.title == "通用")
-        #expect(SettingsCategory.library.title == "图库")
-        #expect(SettingsCategory.viewing.title == "查看")
-        #expect(SettingsCategory.browser.title == "浏览器")
+        #expect(SettingsCategory.general.title == TestCopy.string("settingsCategoryGeneral"))
+        #expect(SettingsCategory.library.title == TestCopy.string("settingsCategoryLibrary"))
+        #expect(SettingsCategory.viewing.title == TestCopy.string("settingsCategoryViewing"))
+        #expect(SettingsCategory.browser.title == TestCopy.string("settingsCategoryBrowser"))
     }
 
     @Test func normalized_mapsRemovedCategoriesToMergedDestinations() {
