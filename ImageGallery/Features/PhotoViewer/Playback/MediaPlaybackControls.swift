@@ -47,21 +47,32 @@ struct MediaPlaybackControls: View {
                     Button {
                         session.toggleMute()
                     } label: {
-                        Image(systemName: session.isMuted ? "speaker.slash" : (session.volume == 0 ? "speaker" : "speaker.wave.2"))
-                            .symbolVariant(.fill)
-                            .font(Typography.playbackVolumeIcon)
-                            .foregroundStyle(Surface.textPrimary)
-                            .frame(width: auxiliarySize,
-                                   height: auxiliarySize)
-                            .contentShape(Circle())
+                        Image(
+                            systemName: session.isMuted
+                                ? "speaker.slash" : (session.volume == 0 ? "speaker" : "speaker.wave.2")
+                        )
+                        .symbolVariant(.fill)
+                        .font(Typography.playbackVolumeIcon)
+                        .foregroundStyle(Surface.textPrimary)
+                        .frame(
+                            width: auxiliarySize,
+                            height: auxiliarySize
+                        )
+                        .contentShape(Circle())
                     }
                     .buttonStyle(InspectorButtonStyle(shape: Circle()))
                     .focused($focusedButton, equals: .mute)
-                    .accessibilityLabel(Text(session.isMuted
-                        ? String(localized: "mediaPlaybackUnmute", defaultValue: "取消静音")
-                        : String(localized: "mediaPlaybackMute", defaultValue: "静音")))
-                    .help((session.isMuted ? String(localized: "mediaPlaybackUnmute", defaultValue: "取消静音")
-                        : String(localized: "mediaPlaybackMute", defaultValue: "静音")) + "  M")
+                    .accessibilityLabel(
+                        Text(
+                            session.isMuted
+                                ? String(localized: "mediaPlaybackUnmute", defaultValue: "取消静音")
+                                : String(localized: "mediaPlaybackMute", defaultValue: "静音"))
+                    )
+                    .help(
+                        (session.isMuted
+                            ? String(localized: "mediaPlaybackUnmute", defaultValue: "取消静音")
+                            : String(localized: "mediaPlaybackMute", defaultValue: "静音")) + "  M"
+                    )
                     .accessibilityAddTraits(session.isMuted ? .isSelected : [])
                     .accessibilityIdentifier("mediaPlaybackMute")
                     ContinuousSlider(
@@ -80,7 +91,9 @@ struct MediaPlaybackControls: View {
 
                 HStack(spacing: Spacing.md) {
                     skipButton(backward: true)
-                    Button(action: session.togglePlayback) {
+                    Button {
+                        session.togglePlayback()
+                    } label: {
                         Image(systemName: session.isPlaying ? "pause.fill" : "play.fill")
                             .font(Typography.playbackActionIcon)
                             .frame(width: 44, height: 44)
@@ -90,12 +103,17 @@ struct MediaPlaybackControls: View {
                     .buttonStyle(.plain)
                     .focused($focusedButton, equals: .playback)
                     .disabled(session.phase != .ready)
-                    .accessibilityLabel(Text(session.isPlaying
-                        ? String(localized: "mediaPlaybackPause", defaultValue: "暂停")
-                        : String(localized: "mediaPlaybackPlay", defaultValue: "播放")))
-                    .help((session.isPlaying
-                        ? String(localized: "mediaPlaybackPause", defaultValue: "暂停")
-                        : String(localized: "mediaPlaybackPlay", defaultValue: "播放")) + "  Space / K")
+                    .accessibilityLabel(
+                        Text(
+                            session.isPlaying
+                                ? String(localized: "mediaPlaybackPause", defaultValue: "暂停")
+                                : String(localized: "mediaPlaybackPlay", defaultValue: "播放"))
+                    )
+                    .help(
+                        (session.isPlaying
+                            ? String(localized: "mediaPlaybackPause", defaultValue: "暂停")
+                            : String(localized: "mediaPlaybackPlay", defaultValue: "播放")) + "  Space / K"
+                    )
                     .accessibilityIdentifier("mediaPlaybackToggle")
                     skipButton(backward: false)
                 }
@@ -147,10 +165,13 @@ struct MediaPlaybackControls: View {
     }
 
     private func skipButton(backward: Bool) -> some View {
-        let label = backward
+        let label =
+            backward
             ? String(localized: "mediaPlaybackBackward", defaultValue: "后退 10 秒")
             : String(localized: "mediaPlaybackForward", defaultValue: "前进 10 秒")
-        return Button { session.skip(backward ? -10 : 10) } label: {
+        return Button {
+            session.skip(backward ? -10 : 10)
+        } label: {
             Image(systemName: backward ? "backward.end.fill" : "forward.end.fill")
                 .font(Typography.playbackSkipIcon)
                 .foregroundStyle(Surface.textPrimary)
@@ -168,7 +189,13 @@ struct MediaPlaybackControls: View {
     private var rateMenu: some View {
         let label = String(localized: "mediaPlaybackRate", defaultValue: "播放速度")
         return Menu {
-            Picker(label, selection: Binding(get: { session.playbackRate }, set: session.setPlaybackRate)) {
+            Picker(
+                label,
+                selection: Binding(
+                    get: { session.playbackRate },
+                    set: { session.setPlaybackRate($0) }
+                )
+            ) {
                 ForEach(MediaPlaybackSession.rates, id: \.self) { rate in
                     Text(verbatim: speed(rate)).tag(rate)
                 }
