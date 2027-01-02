@@ -24,7 +24,7 @@ nonisolated enum ImageContentValidator {
 
         var errorDescription: String? {
             switch self {
-            case let .unreadableImage(url):
+            case .unreadableImage(let url):
                 return "无法读取图片内容: \(url.lastPathComponent)"
             }
         }
@@ -35,13 +35,14 @@ nonisolated enum ImageContentValidator {
     static func validate(at url: URL, supportedExtensions: Set<String>) throws -> ImageFileValidation {
         let extensionName = url.pathExtension.lowercased()
         guard supportedExtensions.contains(extensionName),
-              let declaredType = UTType(filenameExtension: extensionName),
-              declaredType.conforms(to: .image),
-              let source = CGImageSourceCreateWithURL(url as CFURL, nil),
-              CGImageSourceGetCount(source) > 0,
-              let sourceType = CGImageSourceGetType(source),
-              let decodedType = UTType(sourceType as String),
-              decodedType.conforms(to: .image) else {
+            let declaredType = UTType(filenameExtension: extensionName),
+            declaredType.conforms(to: .image),
+            let source = CGImageSourceCreateWithURL(url as CFURL, nil),
+            CGImageSourceGetCount(source) > 0,
+            let sourceType = CGImageSourceGetType(source),
+            let decodedType = UTType(sourceType as String),
+            decodedType.conforms(to: .image)
+        else {
             throw ValidationError.unreadableImage(url)
         }
 
@@ -53,10 +54,11 @@ nonisolated enum ImageContentValidator {
         // as long as ImageIO can decode it as a real image with a positive
         // pixel size.
         guard let properties = CGImageSourceCopyPropertiesAtIndex(source, 0, nil) as? [CFString: Any],
-              let width = properties[kCGImagePropertyPixelWidth] as? Int,
-              let height = properties[kCGImagePropertyPixelHeight] as? Int,
-              width > 0,
-              height > 0 else {
+            let width = properties[kCGImagePropertyPixelWidth] as? Int,
+            let height = properties[kCGImagePropertyPixelHeight] as? Int,
+            width > 0,
+            height > 0
+        else {
             throw ValidationError.unreadableImage(url)
         }
 

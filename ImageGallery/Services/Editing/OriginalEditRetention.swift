@@ -1,3 +1,10 @@
+//
+//  OriginalEditRetention.swift
+//  ImageGallery
+//
+//  Durable ownership of the two managed files used by a copy-on-write edit.
+//
+
 import Foundation
 import SwiftData
 import os
@@ -28,7 +35,9 @@ enum OriginalEditRetention {
         private var released = false
 
         fileprivate init(id: UUID, storage: PhotoStorage, container: ModelContainer) {
-            self.id = id; self.storage = storage; self.container = container
+            self.id = id
+            self.storage = storage
+            self.container = container
         }
 
         func discard() {
@@ -39,7 +48,9 @@ enum OriginalEditRetention {
 
         deinit {
             guard !released else { return }
-            let id = id, storage = storage, container = container
+            let id = id
+            let storage = storage
+            let container = container
             Task { @MainActor in
                 OriginalEditRetention.release(id: id, storage: storage, container: container)
             }
@@ -77,36 +88,51 @@ enum OriginalEditRetention {
         do {
             let ids = Array(photoIDs)
             let context = ModelContext(container)
-            guard try context.fetchCount(FetchDescriptor<Photo>(
-                predicate: #Predicate { ids.contains($0.id) }
-            )) == 0 else { throw CocoaError(.fileWriteNoPermission) }
+            guard
+                try context.fetchCount(
+                    FetchDescriptor<Photo>(
+                        predicate: #Predicate { ids.contains($0.id) }
+                    )) == 0
+            else { throw CocoaError(.fileWriteNoPermission) }
             let directory = directory(for: storage)
             guard FileManager.default.fileExists(atPath: directory.path) else { return [] }
             guard try directory.resourceValues(forKeys: [.isSymbolicLinkKey]).isSymbolicLink == false else {
                 throw CocoaError(.fileReadCorruptFile)
             }
-            let urls = try FileManager.default.contentsOfDirectory(at: directory, includingPropertiesForKeys: nil)
-            var records: [Record] = []
-            for url in urls where url.pathExtension == "json" {
-                // Unknown or malformed ownership is not permission to unpin
-                // another live operation. Normal startup recovery retains it.
-                guard let record = try? JSONDecoder().decode(Record.self, from: Data(contentsOf: url)),
-                      record.version == 1, record.filenames.count == 2,
-                      Set(record.filenames).count == 2,
-                      url.lastPathComponent == "\(record.id.uuidString).json",
-                      let owner = record.photoID, photoIDs.contains(owner) else { continue }
-                records.append(record)
-            }
+            let records = try pinnedRecords(in: directory, matching: photoIDs)
             // Release the whole deleted chain before examining references,
             // including overlapping A->B and B->C versions.
             for record in records { pins[record.id] = nil }
-            var errors: [Error] = []
-            for record in records {
-                do { try cleanup(record: record, storage: storage, container: container) }
-                catch { errors.append(error) }
-            }
-            return errors
+            return records.compactMap { cleanupFailure($0, storage: storage, container: container) }
         } catch { return [error] }
+    }
+
+    private static func pinnedRecords(in directory: URL, matching photoIDs: Set<UUID>) throws -> [Record] {
+        let urls = try FileManager.default.contentsOfDirectory(at: directory, includingPropertiesForKeys: nil)
+        var records: [Record] = []
+        for url in urls where url.pathExtension == "json" {
+            // Unknown or malformed ownership is not permission to unpin
+            // another live operation. Normal startup recovery retains it.
+            guard let record = try? JSONDecoder().decode(Record.self, from: Data(contentsOf: url)),
+                record.version == 1, record.filenames.count == 2,
+                Set(record.filenames).count == 2,
+                url.lastPathComponent == "\(record.id.uuidString).json",
+                let owner = record.photoID, photoIDs.contains(owner)
+            else { continue }
+            records.append(record)
+        }
+        return records
+    }
+
+    private static func cleanupFailure(
+        _ record: Record, storage: PhotoStorage, container: ModelContainer
+    ) -> Error? {
+        do {
+            try cleanup(record: record, storage: storage, container: container)
+            return nil
+        } catch {
+            return error
+        }
     }
 
     /// Safe at startup and also useful to retry compensation after maintenance
@@ -119,24 +145,30 @@ enum OriginalEditRetention {
         guard (try? directory.resourceValues(forKeys: [.isSymbolicLinkKey]).isSymbolicLink) == false else {
             return RecoveryResult(recovered: 0, retained: 1)
         }
-        guard let urls = try? FileManager.default.contentsOfDirectory(
-            at: directory, includingPropertiesForKeys: nil
-        ) else { return RecoveryResult(recovered: 0, retained: 0) }
-        var recovered = 0, retained = 0
+        guard
+            let urls = try? FileManager.default.contentsOfDirectory(
+                at: directory, includingPropertiesForKeys: nil
+            )
+        else { return RecoveryResult(recovered: 0, retained: 0) }
+        var recovered = 0
+        var retained = 0
         for url in urls where url.pathExtension == "json" {
             do {
                 let record = try JSONDecoder().decode(Record.self, from: Data(contentsOf: url))
                 guard record.version == 1, record.filenames.count == 2,
-                      Set(record.filenames).count == 2,
-                      url.lastPathComponent == "\(record.id.uuidString).json" else {
-                    retained += 1; continue
+                    Set(record.filenames).count == 2,
+                    url.lastPathComponent == "\(record.id.uuidString).json"
+                else {
+                    retained += 1
+                    continue
                 }
                 guard pins[record.id] == nil else { continue }
                 try cleanup(record: record, storage: storage, container: container)
                 recovered += 1
             } catch {
                 retained += 1
-                Logger.app.error("保留原片版本恢复日志: \(error.localizedDescription, privacy: .private)")
+                Logger.app.error(
+                    "Retained original-version recovery journal: \(error.localizedDescription, privacy: .private)")
             }
         }
         return RecoveryResult(recovered: recovered, retained: retained)
@@ -146,17 +178,19 @@ enum OriginalEditRetention {
         pins[id] = nil
         // Retry only this lease; never sweep an unrelated live operation.
         do {
-            guard try directory(for: storage).resourceValues(forKeys: [.isSymbolicLinkKey]).isSymbolicLink != true else {
+            guard try directory(for: storage).resourceValues(forKeys: [.isSymbolicLinkKey]).isSymbolicLink != true
+            else {
                 throw CocoaError(.fileReadCorruptFile)
             }
             let url = journalURL(id: id, storage: storage)
             guard FileManager.default.fileExists(atPath: url.path) else { return }
             let record = try JSONDecoder().decode(Record.self, from: Data(contentsOf: url))
             guard record.version == 1, record.id == id, record.filenames.count == 2,
-                  Set(record.filenames).count == 2 else { return }
+                Set(record.filenames).count == 2
+            else { return }
             try cleanup(record: record, storage: storage, container: container)
         } catch {
-            Logger.app.error("延后回收原片版本: \(error.localizedDescription, privacy: .private)")
+            Logger.app.error("Deferred original-version reclamation: \(error.localizedDescription, privacy: .private)")
         }
     }
 
@@ -167,7 +201,8 @@ enum OriginalEditRetention {
         let urls = try record.filenames.map { name -> URL in
             let components = name.split(separator: "/", omittingEmptySubsequences: false)
             guard !name.hasPrefix("/"), !components.isEmpty,
-                  components.allSatisfy({ !$0.isEmpty && $0 != "." && $0 != ".." }) else {
+                components.allSatisfy({ !$0.isEmpty && $0 != "." && $0 != ".." })
+            else {
                 throw CocoaError(.fileReadCorruptFile)
             }
             let url = storage.photosDirectory.appendingPathComponent(name)
@@ -179,7 +214,8 @@ enum OriginalEditRetention {
             .union(pins.values.reduce(into: Set<String>()) { $0.formUnion($1) })
         for url in urls {
             guard !protected.contains(PhotoFileReferenceIndex.path(for: url)),
-                  FileManager.default.fileExists(atPath: url.path) else { continue }
+                FileManager.default.fileExists(atPath: url.path)
+            else { continue }
             try storage.delete(photoURL: url)
         }
         try FileManager.default.removeItem(at: journalURL(id: record.id, storage: storage))

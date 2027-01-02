@@ -1,3 +1,10 @@
+//
+//  WebImageImportRequest.swift
+//  ImageGallery
+//
+//  Typed requests for importing images and pages supplied by the browser extension.
+//
+
 import Foundation
 
 /// Metadata supplied by the active browser tab. No network access occurs until confirmation.
@@ -8,7 +15,8 @@ nonisolated struct WebPageImportRequest: Equatable, Sendable {
 
     init?(pageURL: URL, title: String, coverURL: URL?) {
         guard RemoteImageHostPolicy.isAllowed(pageURL), title.utf8.count <= 512,
-              coverURL.map(RemoteImageHostPolicy.isAllowed) ?? true else { return nil }
+            coverURL.map(RemoteImageHostPolicy.isAllowed) ?? true
+        else { return nil }
         self.pageURL = pageURL
         self.title = title.trimmingCharacters(in: .whitespacesAndNewlines)
         self.coverURL = coverURL

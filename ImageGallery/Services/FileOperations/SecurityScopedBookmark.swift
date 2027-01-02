@@ -12,13 +12,13 @@ import os
 
 /// Bookmark operation errors.
 enum SecurityScopedBookmarkError: Error, Equatable {
-    /// 用户拒绝授权 / TCC 拒绝。
+    /// The user denied access or TCC denied it.
     case noPermission
-    /// Bookmark data 损坏或格式不兼容。
+    /// Bookmark data is corrupted or uses an unsupported format.
     case invalidData
     /// Bookmark resolves, but the URL moved and the user should choose it again.
     case stale(URL)
-    /// 其他 OS 错误。
+    /// Any other OS error.
     case unknown(String)
 }
 
@@ -62,7 +62,7 @@ enum SecurityScopedBookmark {
                 throw SecurityScopedBookmarkError.stale(URL(fileURLWithPath: "/"))
             }
             if nsErr.domain == NSCocoaErrorDomain && (nsErr.code == 257 || nsErr.code == 260) {
-                // 257 = no permission, 260 = NSFileReadUnknownStringEncodingError / 类似损坏
+                // 257 = no permission, 260 = NSFileReadUnknownStringEncodingError / corrupted data.
                 throw SecurityScopedBookmarkError.noPermission
             }
             throw SecurityScopedBookmarkError.invalidData

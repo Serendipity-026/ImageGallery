@@ -1,3 +1,10 @@
+//
+//  MediaFileValidator.swift
+//  ImageGallery
+//
+//  Validates audio/video content before a managed copy is created.
+//
+
 import AVFoundation
 import Foundation
 import PDFKit
@@ -35,25 +42,34 @@ nonisolated enum MediaFileValidator {
         func u16(_ b: [UInt8], _ i: Int) -> Int { Int(b[i]) | Int(b[i + 1]) << 8 }
         func u32(_ b: [UInt8], _ i: Int) -> Int { u16(b, i) | u16(b, i + 2) << 16 }
         let signature: [UInt8] = [0x50, 0x4b, 0x05, 0x06]
-        guard let eocd = stride(from: tail.count - 22, through: 0, by: -1).first(where: {
-            Array(tail[$0..<$0 + 4]) == signature && $0 + 22 + u16(tail, $0 + 20) == tail.count
-        }) else { return false }
-        let size = u32(tail, eocd + 12), offset = u32(tail, eocd + 16)
+        guard
+            let eocd = stride(from: tail.count - 22, through: 0, by: -1).first(where: {
+                Array(tail[$0..<$0 + 4]) == signature && $0 + 22 + u16(tail, $0 + 20) == tail.count
+            })
+        else { return false }
+        let size = u32(tail, eocd + 12)
+        let offset = u32(tail, eocd + 16)
         guard size > 0, size <= 8_388_608, UInt64(offset) + UInt64(size) <= length else { return false }
         try handle.seek(toOffset: UInt64(offset))
         let directory = [UInt8](try handle.read(upToCount: size) ?? Data())
         guard directory.count == size else { return false }
-        var names = Set<String>(), cursor = 0
+        var names = Set<String>()
+        var cursor = 0
         while cursor + 46 <= directory.count {
             guard Array(directory[cursor..<cursor + 4]) == [0x50, 0x4b, 0x01, 0x02] else { return false }
-            let nameLength = u16(directory, cursor + 28), extraLength = u16(directory, cursor + 30), commentLength = u16(directory, cursor + 32)
+            let nameLength = u16(directory, cursor + 28)
+            let extraLength = u16(directory, cursor + 30)
+            let commentLength = u16(directory, cursor + 32)
             let end = cursor + 46 + nameLength + extraLength + commentLength
-            guard end <= directory.count, let name = String(bytes: directory[(cursor + 46)..<(cursor + 46 + nameLength)], encoding: .utf8) else { return false }
+            guard end <= directory.count,
+                let name = String(bytes: directory[(cursor + 46)..<(cursor + 46 + nameLength)], encoding: .utf8)
+            else { return false }
             names.insert(name)
             cursor = end
         }
         guard cursor == directory.count else { return false }
-        let required = ext == "docx" ? "word/document.xml" : (ext == "xlsx" ? "xl/workbook.xml" : "ppt/presentation.xml")
+        let required =
+            ext == "docx" ? "word/document.xml" : (ext == "xlsx" ? "xl/workbook.xml" : "ppt/presentation.xml")
         return names.contains("[Content_Types].xml") && names.contains(required)
     }
 
@@ -63,15 +79,16 @@ nonisolated enum MediaFileValidator {
         defer { try? handle.close() }
         let data = try handle.read(upToCount: 65_537) ?? Data()
         guard data.count <= 65_536,
-              let plist = try? PropertyListSerialization.propertyList(from: data, format: nil),
-              let dictionary = plist as? [String: Any],
-              let raw = dictionary["URL"] as? String,
-              raw.utf8.count <= 8_192,
-              let components = URLComponents(string: raw),
-              let scheme = components.scheme?.lowercased(), ["http", "https"].contains(scheme),
-              let host = components.host, !host.isEmpty,
-              components.user == nil, components.password == nil,
-              let destination = components.url else {
+            let plist = try? PropertyListSerialization.propertyList(from: data, format: nil),
+            let dictionary = plist as? [String: Any],
+            let raw = dictionary["URL"] as? String,
+            raw.utf8.count <= 8_192,
+            let components = URLComponents(string: raw),
+            let scheme = components.scheme?.lowercased(), ["http", "https"].contains(scheme),
+            let host = components.host, !host.isEmpty,
+            components.user == nil, components.password == nil,
+            let destination = components.url
+        else {
             throw ValidationError.unreadableMedia
         }
         return destination
@@ -79,16 +96,20 @@ nonisolated enum MediaFileValidator {
 
     static func webLinkCoverData(at url: URL) -> Data? {
         guard url.isFileURL, url.pathExtension.lowercased() == "webloc",
-              let handle = try? FileHandle(forReadingFrom: url) else { return nil }
+            let handle = try? FileHandle(forReadingFrom: url)
+        else { return nil }
         defer { try? handle.close() }
         guard let data = try? handle.read(upToCount: 65_537), data.count <= 65_536,
-              let plist = try? PropertyListSerialization.propertyList(from: data, format: nil) as? [String: Any],
-              let cover = plist["ImageGalleryCover"] as? Data, cover.count <= 48_000 else { return nil }
+            let plist = try? PropertyListSerialization.propertyList(from: data, format: nil) as? [String: Any],
+            let cover = plist["ImageGalleryCover"] as? Data, cover.count <= 48_000
+        else { return nil }
         return cover
     }
 
     static func validate(at url: URL) async throws -> Result {
-        guard url.isFileURL, let kind = LibraryMediaKind.candidate(for: url) else { throw ValidationError.unsupportedFile }
+        guard url.isFileURL, let kind = LibraryMediaKind.candidate(for: url) else {
+            throw ValidationError.unsupportedFile
+        }
         if kind == .webLink {
             _ = try webLinkURL(at: url)
             return Result(kind: kind, durationSeconds: nil)

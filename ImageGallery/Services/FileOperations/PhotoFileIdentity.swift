@@ -1,3 +1,10 @@
+//
+//  PhotoFileIdentity.swift
+//  ImageGallery
+//
+//  Immutable identity and revision checks for managed photo file bytes.
+//
+
 import CryptoKit
 import Darwin
 import Foundation
@@ -63,7 +70,8 @@ nonisolated struct PhotoFileIdentity: Sendable {
         // pixel size or EXIF; only image bytes go through ImageIO validation.
         let mediaKind = LibraryMediaKind.candidate(for: url)
         let isImage = mediaKind == nil || mediaKind == .image
-        let validation = isImage
+        let validation =
+            isImage
             ? try ImageContentValidator.validate(
                 at: url, supportedExtensions: [url.pathExtension.lowercased()]
             )
@@ -71,7 +79,8 @@ nonisolated struct PhotoFileIdentity: Sendable {
         var exif = PhotoEXIF()
         if readsEXIF && isImage {
             guard let source = CGImageSourceCreateWithURL(url as CFURL, nil),
-                  let properties = CGImageSourceCopyPropertiesAtIndex(source, 0, nil) as? [CFString: Any] else {
+                let properties = CGImageSourceCopyPropertiesAtIndex(source, 0, nil) as? [CFString: Any]
+            else {
                 throw ReadError.unreadableImage
             }
             // Parse the bytes just checked, not the URL-only Inspector cache.
@@ -79,9 +88,10 @@ nonisolated struct PhotoFileIdentity: Sendable {
         }
         let createdAt = try url.resourceValues(forKeys: [.creationDateKey]).creationDate
         guard fstat(descriptor, &status) == 0,
-              try Revision(status) == initial,
-              count == initial.byteCount,
-              try currentRevision(at: url) == initial else {
+            try Revision(status) == initial,
+            count == initial.byteCount,
+            try currentRevision(at: url) == initial
+        else {
             throw ReadError.changedDuringRead
         }
         return Self(
@@ -92,8 +102,8 @@ nonisolated struct PhotoFileIdentity: Sendable {
     }
 
     func isCurrent(at candidate: URL) -> Bool {
-        candidate.standardizedFileURL.path == url.standardizedFileURL.path &&
-            (try? Self.currentRevision(at: candidate)) == revision
+        candidate.standardizedFileURL.path == url.standardizedFileURL.path
+            && (try? Self.currentRevision(at: candidate)) == revision
     }
 
     private static func currentRevision(at url: URL) throws -> Revision {

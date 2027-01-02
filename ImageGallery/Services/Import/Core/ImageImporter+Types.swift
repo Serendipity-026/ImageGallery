@@ -2,14 +2,14 @@
 //  ImageImporter+Types.swift
 //  ImageGallery
 //
-//  导入流程共享 type: ImportProgress 回调 + ImportReport/Result 返回.
+//  Import types shared across the flow: the ImportProgress payload and ImportReport/ImportResult results.
 //
 
 import Foundation
 
-// 导入进度信息
-// inserted: 成功导入数（不含 unsupported format skip）
-// failureCount: 失败数（导入保存返回 Error 的）
+// Import progress information.
+// inserted: successfully imported count (excludes unsupported-format skips)
+// failureCount: failure count (imports whose save returned an Error)
 struct ImportProgress: Equatable, Sendable {
     enum Phase: Sendable { case preparing, downloading, checkingDuplicates, importing }
     var phase: Phase = .importing
@@ -83,9 +83,9 @@ struct ImportReport: Identifiable, Equatable, Sendable {
     }
 }
 
-/// 导入结果。
-/// - inserted: 成功导入数（含跳过的不支持格式——不算失败）
-/// - failures: (URL, Error) 对——调用方接 toast
+/// Import result.
+/// - inserted: successfully imported count (includes skipped unsupported formats — those are not failures)
+/// - failures: (URL, Error) pairs — callers surface them as a toast
 struct ImportResult: Sendable {
     let inserted: Int
     let failures: [(url: URL, error: Error)]

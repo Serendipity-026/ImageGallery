@@ -1,3 +1,10 @@
+//
+//  DuplicateCleanupService.swift
+//  ImageGallery
+//
+//  Duplicate keep recommendations, cleanup policy, and the cleanup transaction.
+//
+
 import Foundation
 import SwiftData
 
@@ -31,13 +38,15 @@ enum DuplicateCleanupPolicy {
             metadata: metadataByPhotoID[keeper.id],
             albumCount: albumIDsByPhotoID[keeper.id]?.count ?? 0
         )
-        if richness == photos.map({
-            metadataRichness(
-                $0,
-                metadata: metadataByPhotoID[$0.id],
-                albumCount: albumIDsByPhotoID[$0.id]?.count ?? 0
-            )
-        }).max(), richness > 0 {
+        if richness
+            == photos.map({
+                metadataRichness(
+                    $0,
+                    metadata: metadataByPhotoID[$0.id],
+                    albumCount: albumIDsByPhotoID[$0.id]?.count ?? 0
+                )
+            }).max(), richness > 0
+        {
             reasons.append(.richerMetadata)
         }
         if keeper.importedAt == photos.map(\.importedAt).max() {
@@ -72,7 +81,8 @@ enum DuplicateCleanupPolicy {
         var value = photo.note.isEmpty ? 0 : 1
         value += photo.tags.count + albumCount
         if let metadata {
-            value += [metadata.camera, metadata.lens, metadata.originalDateTimeText]
+            value +=
+                [metadata.camera, metadata.lens, metadata.originalDateTimeText]
                 .compactMap { $0 }.count
             value += metadata.focalLengthMM == nil ? 0 : 1
             value += metadata.apertureFNumber == nil ? 0 : 1
@@ -109,32 +119,19 @@ enum DuplicateCleanupService {
         }
         // Acquire away from MainActor: an already-running file mutation may
         // need time to finish. No new managed mutation can begin until release.
-        guard await Task.detached(priority: .userInitiated, operation: {
-            LibraryBackupActivity.begin()
-        }).value else { throw ServiceError.invalidSelection }
+        guard
+            await Task.detached(
+                priority: .userInitiated,
+                operation: {
+                    LibraryBackupActivity.begin()
+                }
+            ).value
+        else { throw ServiceError.invalidSelection }
         defer { LibraryBackupActivity.end() }
         try Task.checkCancellation()
-        let initialContext = ModelContext(container)
-        initialContext.autosaveEnabled = false
-        let initialPhotos = try initialContext.fetch(FetchDescriptor<Photo>())
-        let inputs = initialPhotos.compactMap { photo -> (UUID, URL, String)? in
-            guard !photo.isInTrash, let hash = photo.fileHash, keeperByHash[hash] != nil else { return nil }
-            return (photo.id, photo.fileURL, hash)
-        }
-        let initialIDsByHash = Dictionary(grouping: inputs, by: { $0.2 })
-            .mapValues { Set($0.map(\.0)) }
-        let verification = Task.detached(priority: .userInitiated) {
-            try Dictionary(uniqueKeysWithValues: inputs.map { id, url, hash in
-                let identity = try PhotoFileIdentity.read(at: url, readsEXIF: false)
-                guard identity.sha256 == hash else { throw ServiceError.invalidSelection }
-                return (id, identity)
-            })
-        }
-        let identities = try await withTaskCancellationHandler {
-            try await verification.value
-        } onCancel: {
-            verification.cancel()
-        }
+        let snapshot = try await verifyInitialIdentities(keeperByHash: keeperByHash, in: container)
+        let initialIDsByHash = snapshot.initialIDsByHash
+        let identities = snapshot.identities
         try Task.checkCancellation()
         // Re-fetch after await, including new members of a requested group.
         // Do not commit a stale model graph captured before hashing.
@@ -153,9 +150,12 @@ enum DuplicateCleanupService {
         )
         .mapValues { $0.map { $0.photo } }
         let requested = keeperByHash.sorted { $0.key < $1.key }
-        let referenceCountsByPath = Dictionary(grouping: photos, by: {
-            $0.fileURL.resolvingSymlinksInPath().standardizedFileURL.path
-        }).mapValues(\.count)
+        let referenceCountsByPath = Dictionary(
+            grouping: photos,
+            by: {
+                $0.fileURL.resolvingSymlinksInPath().standardizedFileURL.path
+            }
+        ).mapValues(\.count)
         // Build the relation indexes once for this cleanup. Fetching and
         // filtering the entire library for every duplicate group turns a
         // multi-group cleanup into O(groups × library relations).
@@ -173,12 +173,13 @@ enum DuplicateCleanupService {
         // revisions again immediately before the single database commit.
         for (hash, keeperID) in requested {
             guard let group = activeByHash[hash], group.count >= 2,
-                  group.contains(where: { $0.id == keeperID }),
-                  Set(group.map(\.id)) == initialIDsByHash[hash],
-                  group.allSatisfy({ identities[$0.id]?.isCurrent(at: $0.fileURL) == true }),
-                  group.filter({ $0.id != keeperID }).allSatisfy({
-                      referenceCountsByPath[$0.fileURL.resolvingSymlinksInPath().standardizedFileURL.path] == 1
-                  }) else {
+                group.contains(where: { $0.id == keeperID }),
+                Set(group.map(\.id)) == initialIDsByHash[hash],
+                group.allSatisfy({ identities[$0.id]?.isCurrent(at: $0.fileURL) == true }),
+                group.filter({ $0.id != keeperID }).allSatisfy({
+                    referenceCountsByPath[$0.fileURL.resolvingSymlinksInPath().standardizedFileURL.path] == 1
+                })
+            else {
                 throw ServiceError.invalidSelection
             }
         }
@@ -192,7 +193,8 @@ enum DuplicateCleanupService {
             for (hash, keeperID) in requested {
                 try Task.checkCancellation()
                 guard let group = activeByHash[hash], group.count >= 2,
-                      let keeper = group.first(where: { $0.id == keeperID }) else {
+                    let keeper = group.first(where: { $0.id == keeperID })
+                else {
                     throw ServiceError.invalidSelection
                 }
                 let donors = group.filter { $0.id != keeperID }
@@ -214,9 +216,10 @@ enum DuplicateCleanupService {
                 return Result(groupCount: 0, recycledCount: 0, mergedFieldCount: 0)
             }
             try Task.checkCancellation()
-            let publicationMetadata = try context.fetch(FetchDescriptor<PhotoMetadata>(
-                predicate: #Predicate { affectedIDs.contains($0.photoID) }
-            ))
+            let publicationMetadata = try context.fetch(
+                FetchDescriptor<PhotoMetadata>(
+                    predicate: #Predicate { affectedIDs.contains($0.photoID) }
+                ))
             try beforeSave()
             try Task.checkCancellation()
             guard identities.values.allSatisfy({ $0.isCurrent(at: $0.url) }) else {
@@ -233,6 +236,42 @@ enum DuplicateCleanupService {
             context.rollback()
             throw error
         }
+    }
+
+    private struct IdentitySnapshot {
+        let initialIDsByHash: [String: Set<UUID>]
+        let identities: [UUID: PhotoFileIdentity]
+    }
+
+    /// Reads and hashes every candidate file off the main actor before any
+    /// model is touched, so validation and commit share the same snapshot.
+    private static func verifyInitialIdentities(
+        keeperByHash: [String: UUID],
+        in container: ModelContainer
+    ) async throws -> IdentitySnapshot {
+        let initialContext = ModelContext(container)
+        initialContext.autosaveEnabled = false
+        let initialPhotos = try initialContext.fetch(FetchDescriptor<Photo>())
+        let inputs = initialPhotos.compactMap { photo -> (UUID, URL, String)? in
+            guard !photo.isInTrash, let hash = photo.fileHash, keeperByHash[hash] != nil else { return nil }
+            return (photo.id, photo.fileURL, hash)
+        }
+        let initialIDsByHash = Dictionary(grouping: inputs, by: { $0.2 })
+            .mapValues { Set($0.map(\.0)) }
+        let verification = Task.detached(priority: .userInitiated) {
+            try Dictionary(
+                uniqueKeysWithValues: inputs.map { id, url, hash in
+                    let identity = try PhotoFileIdentity.read(at: url, readsEXIF: false)
+                    guard identity.sha256 == hash else { throw ServiceError.invalidSelection }
+                    return (id, identity)
+                })
+        }
+        let identities = try await withTaskCancellationHandler {
+            try await verification.value
+        } onCancel: {
+            verification.cancel()
+        }
+        return IdentitySnapshot(initialIDsByHash: initialIDsByHash, identities: identities)
     }
 
     private static func merge(
@@ -280,60 +319,35 @@ enum DuplicateCleanupService {
 
     private static func mergeMetadata(_ donors: [PhotoMetadata], into keeper: PhotoMetadata) -> Int {
         var merged = 0
-
-        if keeper.fileCreatedAt == nil,
-           let value = donors.compactMap(\.fileCreatedAt).first {
-            keeper.fileCreatedAt = value
-            merged += 1
-        }
-        if keeper.originalTimeZoneOffsetMinutes == nil,
-           let value = donors.compactMap(\.originalTimeZoneOffsetMinutes).first {
-            keeper.originalTimeZoneOffsetMinutes = value
-            merged += 1
-        }
-        if keeper.originalDateTimeText == nil,
-           let value = donors.compactMap(\.originalDateTimeText).first {
-            keeper.originalDateTimeText = value
-            merged += 1
-        }
-        if keeper.camera == nil,
-           let value = donors.compactMap(\.camera).first {
-            keeper.camera = value
-            merged += 1
-        }
-        if keeper.lens == nil,
-           let value = donors.compactMap(\.lens).first {
-            keeper.lens = value
-            merged += 1
-        }
-        if keeper.focalLengthMM == nil,
-           let value = donors.compactMap(\.focalLengthMM).first {
-            keeper.focalLengthMM = value
-            merged += 1
-        }
-        if keeper.apertureFNumber == nil,
-           let value = donors.compactMap(\.apertureFNumber).first {
-            keeper.apertureFNumber = value
-            merged += 1
-        }
-        if keeper.exposureSeconds == nil,
-           let value = donors.compactMap(\.exposureSeconds).first {
-            keeper.exposureSeconds = value
-            merged += 1
-        }
-        if keeper.iso == nil,
-           let value = donors.compactMap(\.iso).first {
-            keeper.iso = value
-            merged += 1
-        }
+        merged += fillMissing(&keeper.fileCreatedAt, \.fileCreatedAt, from: donors)
+        merged += fillMissing(&keeper.originalTimeZoneOffsetMinutes, \.originalTimeZoneOffsetMinutes, from: donors)
+        merged += fillMissing(&keeper.originalDateTimeText, \.originalDateTimeText, from: donors)
+        merged += fillMissing(&keeper.camera, \.camera, from: donors)
+        merged += fillMissing(&keeper.lens, \.lens, from: donors)
+        merged += fillMissing(&keeper.focalLengthMM, \.focalLengthMM, from: donors)
+        merged += fillMissing(&keeper.apertureFNumber, \.apertureFNumber, from: donors)
+        merged += fillMissing(&keeper.exposureSeconds, \.exposureSeconds, from: donors)
+        merged += fillMissing(&keeper.iso, \.iso, from: donors)
         if keeper.captureDateSource == .legacyImportTime,
-           let source = donors.first(where: { $0.captureDateSource != .legacyImportTime }) {
+            let source = donors.first(where: { $0.captureDateSource != .legacyImportTime })
+        {
             keeper.capturedAt = source.capturedAt
             keeper.captureDateSource = source.captureDateSource
             merged += 1
         }
         if merged > 0 { keeper.updatedAt = .now }
         return merged
+    }
+
+    /// Copies the first donor value when the keeper still lacks that field.
+    private static func fillMissing<T>(
+        _ target: inout T?,
+        _ keyPath: KeyPath<PhotoMetadata, T?>,
+        from donors: [PhotoMetadata]
+    ) -> Int {
+        guard target == nil, let value = donors.compactMap({ $0[keyPath: keyPath] }).first else { return 0 }
+        target = value
+        return 1
     }
 
     private static func metadataRichness(_ metadata: PhotoMetadata) -> Int {
@@ -346,7 +360,7 @@ enum DuplicateCleanupService {
             metadata.focalLengthMM == nil ? 0 : 1,
             metadata.apertureFNumber == nil ? 0 : 1,
             metadata.exposureSeconds == nil ? 0 : 1,
-            metadata.iso == nil ? 0 : 1
+            metadata.iso == nil ? 0 : 1,
         ].reduce(0, +)
     }
 

@@ -6,27 +6,26 @@
 //  Imports run as background IO preparation followed by MainActor SwiftData
 //  insert/save work so hashing and file reads do not block the UI.
 //
-//  关联字段:
-//    - ImageImporter 主 struct (主 file) — importURLs 是 ImageImporter 成员方法
-//    - ImportProgress — onProgress 参数同 (current, total, inserted, failureCount)
-//    - ImportResult — 返回
-//    - DuplicateCheckResult — findDuplicates 调
-//    - collectFiles — 递归文件夹
-//    - PhotoStorage (storage stored property) — importSingleImage 调
-//    - ModelContext (modelContext stored property) — save 调
+//  Related symbols:
+//    - ImageImporter (main file) — importURLs is an ImageImporter member method
+//    - ImportProgress — onProgress parameters match (current, total, inserted, failureCount)
+//    - ImportResult — return value
+//    - DuplicateCheckResult — returned by findDuplicates
+//    - collectFiles — recursive folder expansion
+//    - PhotoStorage (storage stored property) — used by importSingleImage
+//    - ModelContext (modelContext stored property) — save
 //    - Photo @Model (SwiftData) — insert
-//    - ContentView / ContentViewModel.startImport (主调用方)
+//    - ContentView / ContentViewModel.startImport (main callers)
 //
 
-import Foundation
-
-// Logger.importer 在 @MainActor struct scope 会被推断成 main-actor isolated。
-// TaskGroup closure 使用文件级 nonisolated logger。
-
-import ImageIO
 import CryptoKit
+import Foundation
+import ImageIO
 import SwiftData
 import os
+
+// Logger.importer inside the @MainActor struct scope is inferred as main-actor
+// isolated; TaskGroup closures use the file-level nonisolated logger.
 
 extension ImageImporter {
     private struct ImportInsertionState {
@@ -44,45 +43,46 @@ extension ImageImporter {
         let membership: PhotoAlbumMembership?
     }
 
-    /// 导入一组 URL，自动处理文件和文件夹
-    /// 返回 ImportResult。SwiftData save 仍在主线程，hash 计算不阻塞 UI。
+    /// Imports a set of URLs, expanding files and folders automatically.
+    /// Returns ImportResult. SwiftData saves stay on the main thread; hashing does not block the UI.
     @discardableResult
     func importURLs(_ urls: [URL]) async -> ImportResult {
-        Logger.importer.debug("importURLs 收到 \(urls.count, privacy: .public) 个 URL")
+        Logger.importer.debug("importURLs received \(urls.count, privacy: .public) URL(s)")
         for url in urls {
             Logger.importer.debug("  - \(url.path, privacy: .private)")
         }
 
-        // 1. 先收集所有要导入的文件（递归文件夹）
+        // 1. Collect every file to import first (expanding folders recursively).
         let allFiles = collectImportFiles(urls)
         guard !Task.isCancelled else {
             return ImportResult(inserted: 0, failures: [], cancelledURLs: allFiles)
         }
 
-        Logger.importer.debug("展开后共 \(allFiles.count, privacy: .public) 个文件")
+        Logger.importer.debug("Expanded to \(allFiles.count, privacy: .public) files")
 
-        // 1a. 识别同名 RAW+JPEG 配对。配对 RAW 作为主 JPEG 的存档，不独立建 Photo。
+        // 1a. Detect same-name RAW+JPEG pairs. The paired RAW is archived for the
+        // primary JPEG and does not become its own Photo.
         let (primaryFiles, rawByJPEG) = Self.pairRAWJPEGSources(in: allFiles)
         let total = primaryFiles.count
         onProgress?(0, total, 0, 0, primaryFiles.first)
 
         let journal: ImportOperationJournal
         switch makeImportJournal() {
-        case let .success(created):
+        case .success(let created):
             journal = created
-        case let .failure(error):
+        case .failure(let error):
             return ImportResult(
                 inserted: 0,
                 failures: allFiles.map { ($0, error) }
             )
         }
 
-        // 两步导入：
-        // 1. 并发 IO 准备（file copy + size + hash, background）。
-        // 2. 串行 MainActor insert + save（保留单 file save 粒度）。
+        // Two-phase import:
+        // 1. Concurrent IO preparation (file copy + size + hash, background).
+        // 2. Serial MainActor insert + save (keeps per-file save granularity).
 
-        // 并发 IO 准备 (background)
-        //   每张图产出: (url, destURL, fileSize, width, height, fileHash) 跟 (optional error)
+        // Concurrent IO preparation (background).
+        //   Each image yields (url, destURL, fileSize, width, height, fileHash) plus an optional error.
         let prepared = await prepareImports(primaryFiles: primaryFiles, rawByJPEG: rawByJPEG, journal: journal)
 
         // A cancellation may arrive while a batch is being drained. In that
@@ -101,7 +101,7 @@ extension ImageImporter {
             )
         }
 
-        // 串行 MainActor insert + save。
+        // Serial MainActor insert + save.
         return await insertPreparedImports(prepared, total: total, journal: journal)
     }
 
@@ -120,7 +120,7 @@ extension ImageImporter {
         let rawByJPEG: [URL: URL] = Dictionary(uniqueKeysWithValues: rawPairs.map { ($0.jpegURL, $0.rawURL) })
         let primaryFiles = allFiles.filter { !pairedRAWURLs.contains($0) }
         if !rawPairs.isEmpty {
-            Logger.importer.debug("检测到 \(rawPairs.count, privacy: .public) 组 RAW+JPEG 配对")
+            Logger.importer.debug("Detected \(rawPairs.count, privacy: .public) RAW+JPEG pair(s)")
         }
         return (primaryFiles, rawByJPEG)
     }
@@ -129,12 +129,13 @@ extension ImageImporter {
         do {
             return .success(try ImportOperationJournal(storage: storage))
         } catch {
-            Logger.importer.error("无法创建导入恢复日志: \(error.localizedDescription, privacy: .private)")
+            Logger.importer.error(
+                "Failed to create import recovery journal: \(error.localizedDescription, privacy: .private)")
             return .failure(error)
         }
     }
 
-    /// 串行执行 MainActor 插入、保存、进度回调和收尾。
+    /// Runs the serial MainActor insertion, saving, progress callbacks, and cleanup.
     private func insertPreparedImports(
         _ prepared: [(Int, PreparedImport?, URL, Error?)],
         total: Int,
@@ -180,17 +181,19 @@ extension ImageImporter {
             if error is CancellationError {
                 return cancelledImportsResult(prepared: prepared, from: preparedIndex, state: state)
             }
-            // IO 准备失败 (file copy 失败)
-            Logger.importer.error("复制失败: \(url.lastPathComponent, privacy: .private) - \(error.localizedDescription, privacy: .private)")
+            // IO preparation failed (file copy error).
+            Logger.importer.error(
+                "Copy failed: \(url.lastPathComponent, privacy: .private) - \(error.localizedDescription, privacy: .private)"
+            )
             state.failures.append((url, error))
         } else if let prep {
-            // IO 准备成功，插入 photo 并保存。
+            // IO preparation succeeded; insert the photo and save.
             let pending = makePendingImport(for: prep, url: url)
             persistPendingImport(pending, prep: prep, url: url, state: &state)
         } else {
             state.skippedURLs.append(url)
         }
-        // else: 不支持格式 = 跳过，不算 inserted 不算 failure。
+        // Otherwise: unsupported format → skipped; counted as neither inserted nor failed.
         onProgress?(index + 1, total, state.inserted, state.failures.count, url)
         return nil
     }
@@ -266,14 +269,14 @@ extension ImageImporter {
         }
         do {
             try modelContext.save()
-            Logger.importer.info("已导入: \(url.lastPathComponent, privacy: .private)")
+            Logger.importer.info("Imported: \(url.lastPathComponent, privacy: .private)")
             state.inserted += 1
             // ImportResult keeps source URLs for report correlation;
             // Open Recent must persist the managed library URL.
             state.importedURLs.append(url)
             state.recentPhotoURLs.append(prep.destURL)
         } catch {
-            Logger.importer.error("保存失败: \(error.localizedDescription, privacy: .private)")
+            Logger.importer.error("Save failed: \(error.localizedDescription, privacy: .private)")
             rollbackPendingImport(pending, prep: prep, url: url, saveError: error, state: &state)
         }
     }
@@ -298,17 +301,20 @@ extension ImageImporter {
                 try storage.delete(photoURL: fileURL)
             } catch {
                 state.requiresStartupRecovery = true
-                Logger.importer.error("保存失败后的文件补偿失败: \(error.localizedDescription, privacy: .private)")
+                Logger.importer.error(
+                    "File compensation failed after save failure: \(error.localizedDescription, privacy: .private)")
             }
         }
         state.failures.append((url, saveError))
     }
 
-    // 记录到最近导入，供 File > Open Recent 菜单显示。
+    // Record the import in recents so it appears under File > Open Recent.
     private func recordImportedPhotos(_ recentPhotoURLs: [URL]) {
         RecentPhotosStore.shared.recordImports(recentPhotoURLs)
         if !recentPhotoURLs.isEmpty {
-            let thumbnailURLs = recentPhotoURLs.filter { Self.supportedImageExtensions.contains($0.pathExtension.lowercased()) }
+            let thumbnailURLs = recentPhotoURLs.filter {
+                Self.supportedImageExtensions.contains($0.pathExtension.lowercased())
+            }
             let documentURLs = recentPhotoURLs.filter { LibraryMediaKind.candidate(for: $0) == .document }
             Task.detached(priority: .utility) {
                 await ImageLoader.generateImportedThumbnailRenditions(urls: thumbnailURLs)
@@ -330,9 +336,10 @@ extension ImageImporter {
 
     private func compensateManagedFiles(_ prep: PreparedImport) {
         for fileURL in prep.allManagedFileURLs {
-            do { try storage.delete(photoURL: fileURL) }
-            catch {
-                Logger.importer.error("取消导入时的文件补偿失败: \(error.localizedDescription, privacy: .private)")
+            do { try storage.delete(photoURL: fileURL) } catch {
+                Logger.importer.error(
+                    "File compensation failed while cancelling the import: \(error.localizedDescription, privacy: .private)"
+                )
             }
         }
     }

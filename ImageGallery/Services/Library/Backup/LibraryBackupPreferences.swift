@@ -1,3 +1,10 @@
+//
+//  LibraryBackupPreferences.swift
+//  ImageGallery
+//
+//  Allowlist of user preferences included in library backup packages.
+//
+
 import Foundation
 
 /// Explicit allowlist for preferences that affect library presentation and
@@ -44,7 +51,7 @@ nonisolated enum LibraryBackupPreferences {
         UserDefaultsKeys.albumFolderStateData,
         UserDefaultsKeys.viewerFilmstripVisible,
         UserDefaultsKeys.viewerFilmstripDensity,
-        UserDefaultsKeys.viewerStartsFocused
+        UserDefaultsKeys.viewerStartsFocused,
     ]
 
     static func encode(from defaults: UserDefaults) throws -> Data {
@@ -60,12 +67,14 @@ nonisolated enum LibraryBackupPreferences {
     }
 
     static func apply(_ data: Data, to defaults: UserDefaults) throws {
-        guard let values = try PropertyListSerialization.propertyList(
-            from: data,
-            options: [],
-            format: nil
-        ) as? [String: Any],
-        Set(values.keys).isSubset(of: Set(supportedKeys)) else {
+        guard
+            let values = try PropertyListSerialization.propertyList(
+                from: data,
+                options: [],
+                format: nil
+            ) as? [String: Any],
+            Set(values.keys).isSubset(of: Set(supportedKeys))
+        else {
             throw LibraryBackupService.ServiceError.invalidPackage
         }
         for key in supportedKeys { defaults.removeObject(forKey: key) }

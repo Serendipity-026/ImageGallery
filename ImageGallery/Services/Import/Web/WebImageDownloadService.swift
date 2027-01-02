@@ -1,3 +1,10 @@
+//
+//  WebImageDownloadService.swift
+//  ImageGallery
+//
+//  Downloads web images with redirect, host, and size validation.
+//
+
 import Foundation
 import UniformTypeIdentifiers
 
@@ -73,17 +80,7 @@ nonisolated enum WebImageDownloadService {
             throw DownloadError.unsafeRedirect
         }
 
-        let configuration = URLSessionConfiguration.ephemeral
-        configuration.timeoutIntervalForRequest = 20
-        configuration.timeoutIntervalForResource = 60
-        configuration.httpMaximumConnectionsPerHost = 2
-        configuration.urlCache = nil
-        configuration.httpCookieStorage = nil
-        let session = URLSession(
-            configuration: configuration,
-            delegate: RedirectGuard(),
-            delegateQueue: nil
-        )
+        let session = makeSession()
         defer { session.invalidateAndCancel() }
 
         var currentURL = request.imageURL
@@ -97,15 +94,17 @@ nonisolated enum WebImageDownloadService {
             // Reject any automatically followed redirect that landed on a
             // blocked host, an IP literal, http, or a non-default port.
             if let finalURL = httpResponse.url,
-               !RemoteImageHostPolicy.isAllowed(finalURL) {
+                !RemoteImageHostPolicy.isAllowed(finalURL)
+            {
                 removeDownloadedFile(at: temporaryURL)
                 throw DownloadError.unsafeRedirect
             }
 
             if (300..<400).contains(httpResponse.statusCode) {
                 guard let location = httpResponse.value(forHTTPHeaderField: "Location"),
-                      let next = URL(string: location, relativeTo: currentURL)?.absoluteURL,
-                      RemoteImageHostPolicy.isAllowed(next) else {
+                    let next = URL(string: location, relativeTo: currentURL)?.absoluteURL,
+                    RemoteImageHostPolicy.isAllowed(next)
+                else {
                     removeDownloadedFile(at: temporaryURL)
                     throw DownloadError.unsafeRedirect
                 }
@@ -129,12 +128,23 @@ nonisolated enum WebImageDownloadService {
         throw DownloadError.tooManyRedirects
     }
 
+    private static func makeSession() -> URLSession {
+        let configuration = URLSessionConfiguration.ephemeral
+        configuration.timeoutIntervalForRequest = 20
+        configuration.timeoutIntervalForResource = 60
+        configuration.httpMaximumConnectionsPerHost = 2
+        configuration.urlCache = nil
+        configuration.httpCookieStorage = nil
+        return URLSession(configuration: configuration, delegate: RedirectGuard(), delegateQueue: nil)
+    }
+
     static func removeTemporaryFiles(in urls: [URL]) {
         for url in urls where isTemporaryWebImportFile(url) {
             try? FileManager.default.removeItem(at: url)
             let parent = url.deletingLastPathComponent()
             if parent.deletingLastPathComponent().standardizedFileURL == temporaryDirectory().standardizedFileURL,
-               UUID(uuidString: parent.lastPathComponent) != nil {
+                UUID(uuidString: parent.lastPathComponent) != nil
+            {
                 try? FileManager.default.removeItem(at: parent)
             }
         }
@@ -156,13 +166,15 @@ nonisolated enum WebImageDownloadService {
         // The extension comes from the response, never from the caller-supplied
         // URL, so an arbitrary payload cannot be staged under an image name.
         guard let contentType = response.value(forHTTPHeaderField: "Content-Type"),
-              let fileExtension = imageFileExtension(from: contentType),
-              ImageImporter.supportedImageExtensions.contains(fileExtension) else {
+            let fileExtension = imageFileExtension(from: contentType),
+            ImageImporter.supportedImageExtensions.contains(fileExtension)
+        else {
             throw DownloadError.unexpectedContentType
         }
 
         let directory = try prepareTemporaryDirectory()
-        let destination = directory
+        let destination =
+            directory
             .appendingPathComponent(UUID().uuidString)
             .appendingPathExtension(fileExtension)
         guard !FileManager.default.fileExists(atPath: destination.path) else {
@@ -173,12 +185,14 @@ nonisolated enum WebImageDownloadService {
     }
 
     private static func imageFileExtension(from header: String) -> String? {
-        guard let mime = header.split(separator: ";").first?
+        guard
+            let mime = header.split(separator: ";").first?
                 .trimmingCharacters(in: .whitespaces)
                 .lowercased(),
-              mime.hasPrefix("image/"),
-              let type = UTType(mimeType: mime),
-              let fileExtension = type.preferredFilenameExtension else { return nil }
+            mime.hasPrefix("image/"),
+            let type = UTType(mimeType: mime),
+            let fileExtension = type.preferredFilenameExtension
+        else { return nil }
         return fileExtension.lowercased()
     }
 
@@ -206,7 +220,8 @@ nonisolated enum WebImageDownloadService {
     }
 
     private static func temporaryDirectory() -> URL {
-        let base = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask).first
+        let base =
+            FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask).first
             ?? FileManager.default.temporaryDirectory
         return base.appendingPathComponent("ImageGalleryWebImports", isDirectory: true)
     }

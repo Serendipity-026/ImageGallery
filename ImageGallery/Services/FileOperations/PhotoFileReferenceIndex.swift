@@ -1,3 +1,10 @@
+//
+//  PhotoFileReferenceIndex.swift
+//  ImageGallery
+//
+//  Indexes persisted photo references so orphan cleanup respects filesystem aliases.
+//
+
 import Foundation
 import SwiftData
 
@@ -8,9 +15,10 @@ enum PhotoFileReferenceIndex {
     static func paths(in context: ModelContext) throws -> Set<String> {
         var descriptor = FetchDescriptor<Photo>()
         descriptor.propertiesToFetch = [\Photo.fileURL]
-        return Set(try context.fetch(descriptor).compactMap { photo in
-            photo.fileURL.isFileURL ? path(for: photo.fileURL) : nil
-        })
+        return Set(
+            try context.fetch(descriptor).compactMap { photo in
+                photo.fileURL.isFileURL ? path(for: photo.fileURL) : nil
+            })
     }
 
     nonisolated static func path(for url: URL) -> String {

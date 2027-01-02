@@ -1,3 +1,10 @@
+//
+//  LibraryHealthService.swift
+//  ImageGallery
+//
+//  Scans the library for consistency issues and repairs the safe subset.
+//
+
 import Foundation
 import SwiftData
 
@@ -103,30 +110,13 @@ enum LibraryHealthService {
             }
 
             if repairableKinds.contains(.orphanMetadata)
-                || repairableKinds.contains(.invalidCaptureDateSource) {
-                let metadata = try context.fetch(FetchDescriptor<PhotoMetadata>())
-                for item in metadata {
-                    try Task.checkCancellation()
-                    if repairableKinds.contains(.orphanMetadata),
-                       !photoIDs.contains(item.photoID) {
-                        context.delete(item)
-                        repaired += 1
-                    } else if repairableKinds.contains(.invalidCaptureDateSource),
-                              PhotoCaptureDateSource(rawValue: item.captureDateSourceRawValue) == nil {
-                        item.captureDateSource = .legacyImportTime
-                        repaired += 1
-                    }
-                }
+                || repairableKinds.contains(.invalidCaptureDateSource)
+            {
+                repaired += try repairMetadata(kinds: repairableKinds, photoIDs: photoIDs, in: context)
             }
 
             if repairableKinds.contains(.orphanAlbumMembership) {
-                let memberships = try context.fetch(FetchDescriptor<PhotoAlbumMembership>())
-                for membership in memberships
-                where !photoIDs.contains(membership.photoID) || !albumIDs.contains(membership.albumID) {
-                    try Task.checkCancellation()
-                    context.delete(membership)
-                    repaired += 1
-                }
+                repaired += try repairMemberships(photoIDs: photoIDs, albumIDs: albumIDs, in: context)
             }
 
             try Task.checkCancellation()
@@ -139,6 +129,40 @@ enum LibraryHealthService {
             context.rollback()
             throw error
         }
+    }
+
+    private static func repairMetadata(
+        kinds: Set<LibraryHealthIssueKind>, photoIDs: Set<UUID>, in context: ModelContext
+    ) throws -> Int {
+        let metadata = try context.fetch(FetchDescriptor<PhotoMetadata>())
+        var repaired = 0
+        for item in metadata {
+            try Task.checkCancellation()
+            if kinds.contains(.orphanMetadata), !photoIDs.contains(item.photoID) {
+                context.delete(item)
+                repaired += 1
+            } else if kinds.contains(.invalidCaptureDateSource),
+                PhotoCaptureDateSource(rawValue: item.captureDateSourceRawValue) == nil
+            {
+                item.captureDateSource = .legacyImportTime
+                repaired += 1
+            }
+        }
+        return repaired
+    }
+
+    private static func repairMemberships(
+        photoIDs: Set<UUID>, albumIDs: Set<UUID>, in context: ModelContext
+    ) throws -> Int {
+        let memberships = try context.fetch(FetchDescriptor<PhotoAlbumMembership>())
+        var repaired = 0
+        for membership in memberships
+        where !photoIDs.contains(membership.photoID) || !albumIDs.contains(membership.albumID) {
+            try Task.checkCancellation()
+            context.delete(membership)
+            repaired += 1
+        }
+        return repaired
     }
 
     nonisolated private static func scan(_ input: ScanInput) throws -> LibraryHealthReport {

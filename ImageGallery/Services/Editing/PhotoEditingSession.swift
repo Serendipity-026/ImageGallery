@@ -1,3 +1,10 @@
+//
+//  PhotoEditingSession.swift
+//  ImageGallery
+//
+//  Sheet-owned edit targets and deletion protection for photo editing.
+//
+
 import Foundation
 import SwiftData
 

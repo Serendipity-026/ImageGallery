@@ -1,3 +1,10 @@
+//
+//  LibraryRestoreCoordinator.swift
+//  ImageGallery
+//
+//  Persists and consumes user-approved restore requests before SwiftData opens.
+//
+
 import Foundation
 
 /// Persists a user-approved restore request and consumes it before SwiftData
@@ -71,7 +78,8 @@ nonisolated enum LibraryRestoreCoordinator {
             relativeTo: nil
         )
         let request = Request(version: 2, packageBookmark: bookmark, packagePath: packageURL.path)
-        let encoder = JSONEncoder(); encoder.outputFormatting = [.sortedKeys]
+        let encoder = JSONEncoder()
+        encoder.outputFormatting = [.sortedKeys]
         return PreparedRestore(data: try encoder.encode(request))
     }
 
@@ -81,8 +89,9 @@ nonisolated enum LibraryRestoreCoordinator {
     ) -> StartupReport? {
         let url = requestURL(for: libraryRoot)
         guard let data = try? Data(contentsOf: url),
-              let request = try? JSONDecoder().decode(Request.self, from: data),
-              [1, 2].contains(request.version) else { return nil }
+            let request = try? JSONDecoder().decode(Request.self, from: data),
+            [1, 2].contains(request.version)
+        else { return nil }
         // Consume once even on failure, preventing a corrupt package from
         // trapping every subsequent launch in the same restore attempt.
         do {
@@ -100,14 +109,7 @@ nonisolated enum LibraryRestoreCoordinator {
             )
         }
 
-        var stale = false
-        let resolved = try? URL(
-            resolvingBookmarkData: request.packageBookmark,
-            options: [.withSecurityScope],
-            relativeTo: nil,
-            bookmarkDataIsStale: &stale
-        )
-        guard let packageURL = resolved, !stale else {
+        guard let packageURL = resolvePackageURL(request.packageBookmark) else {
             return StartupReport(
                 restored: false,
                 preferencesRestored: false,
@@ -138,6 +140,19 @@ nonisolated enum LibraryRestoreCoordinator {
         }
     }
 
+    /// Resolves the stored security-scoped bookmark, rejecting stale data.
+    private static func resolvePackageURL(_ bookmark: Data) -> URL? {
+        var stale = false
+        let resolved = try? URL(
+            resolvingBookmarkData: bookmark,
+            options: [.withSecurityScope],
+            relativeTo: nil,
+            bookmarkDataIsStale: &stale
+        )
+        guard let resolved, !stale else { return nil }
+        return resolved
+    }
+
     /// Called only for a durably committed directory swap. Replay is safe if
     /// startup was interrupted between applying defaults and removing the file.
     @MainActor static func finishPreferences(root: URL, defaults: UserDefaults) throws -> Bool {
@@ -159,10 +174,12 @@ nonisolated enum LibraryRestoreCoordinator {
     }
 
     private static func removeTransientSQLiteSharedMemory(in root: URL) {
-        guard let enumerator = FileManager.default.enumerator(
-            at: root,
-            includingPropertiesForKeys: [.isRegularFileKey]
-        ) else { return }
+        guard
+            let enumerator = FileManager.default.enumerator(
+                at: root,
+                includingPropertiesForKeys: [.isRegularFileKey]
+            )
+        else { return }
         for case let url as URL in enumerator where url.lastPathComponent.hasSuffix(".store-shm") {
             try? FileManager.default.removeItem(at: url)
         }

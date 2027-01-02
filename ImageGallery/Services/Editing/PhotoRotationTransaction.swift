@@ -1,3 +1,10 @@
+//
+//  PhotoRotationTransaction.swift
+//  ImageGallery
+//
+//  Copy-on-write rotation that keeps the original bytes for exact undo.
+//
+
 import Foundation
 import ImageIO
 import SwiftData
@@ -32,7 +39,9 @@ enum PhotoRotationTransaction {
         private let lease: OriginalEditRetention.Lease
 
         fileprivate init(before: State, after: State, lease: OriginalEditRetention.Lease) {
-            self.before = before; self.after = after; self.lease = lease
+            self.before = before
+            self.after = after
+            self.lease = lease
         }
     }
 
@@ -43,11 +52,15 @@ enum PhotoRotationTransaction {
         didCommit: (State) -> Void = { _ in }
     ) async throws -> Change {
         let context = ModelContext(container)
-        guard let photo = try context.fetch(FetchDescriptor<Photo>(
-            predicate: #Predicate { $0.id == photoID }
-        )).first, !photo.isInTrash,
-              photo.fileURL.standardizedFileURL.path == expectedURL.standardizedFileURL.path,
-              storage.isManagedPhotoFile(expectedURL) else { throw ChangeError.stalePhoto }
+        guard
+            let photo = try context.fetch(
+                FetchDescriptor<Photo>(
+                    predicate: #Predicate { $0.id == photoID }
+                )
+            ).first, !photo.isInTrash,
+            photo.fileURL.standardizedFileURL.path == expectedURL.standardizedFileURL.path,
+            storage.isManagedPhotoFile(expectedURL)
+        else { throw ChangeError.stalePhoto }
         let filename = photo.filename
         // Do not accumulate UUID prefixes on every consecutive rotation.
         let destination = try storage.makeImportDestination(
@@ -59,36 +72,51 @@ enum PhotoRotationTransaction {
         )
         do {
             let preparation = Task.detached(priority: .userInitiated) {
-                let before = try PhotoFileIdentity.read(at: expectedURL, readsEXIF: false)
-                guard let source = CGImageSourceCreateWithURL(expectedURL as CFURL, nil),
-                      CGImageSourceGetCount(source) == 1,
-                      let properties = CGImageSourceCopyPropertiesAtIndex(source, 0, nil) as? [CFString: Any] else {
-                    throw ChangeError.unsupportedImage
-                }
-                let original = (properties[kCGImagePropertyOrientation] as? UInt32)
-                    .flatMap(PhotoOrientation.init(rawValue:)) ?? .up
-                try storage.copyImportFile(from: expectedURL, to: destination)
-                try Task.checkCancellation()
-                let orientation = clockwise ? original.rotated90Clockwise() : original.rotated90CounterClockwise()
-                guard PhotoRotationService.applyOrientation(orientation, to: destination) else {
-                    throw ChangeError.unsupportedImage
-                }
-                let after = try PhotoFileIdentity.read(at: destination, readsEXIF: false)
-                guard before.isCurrent(at: expectedURL) else { throw ChangeError.changedFile }
-                return (before, after)
+                try prepareRotation(
+                    expectedURL: expectedURL, destination: destination, clockwise: clockwise, storage: storage
+                )
             }
             let identities = try await withTaskCancellationHandler {
                 try await preparation.value
-            } onCancel: { preparation.cancel() }
+            } onCancel: {
+                preparation.cancel()
+            }
             let before = State(photoID: photoID, filename: filename, identity: identities.0)
             let after = State(photoID: photoID, filename: filename, identity: identities.1)
-            try commit(expected: [before], targets: [after], storage: storage, container: container, beforeSave: beforeSave)
+            try commit(
+                expected: [before], targets: [after], storage: storage, container: container, beforeSave: beforeSave)
             didCommit(after)
             return Change(before: before, after: after, lease: lease)
         } catch {
             lease.discard()
             throw error
         }
+    }
+
+    /// Reads the source identity, applies the rotated bytes to the managed
+    /// destination, and verifies the source did not change underneath us.
+    nonisolated private static func prepareRotation(
+        expectedURL: URL, destination: URL, clockwise: Bool, storage: PhotoStorage
+    ) throws -> (PhotoFileIdentity, PhotoFileIdentity) {
+        let before = try PhotoFileIdentity.read(at: expectedURL, readsEXIF: false)
+        guard let source = CGImageSourceCreateWithURL(expectedURL as CFURL, nil),
+            CGImageSourceGetCount(source) == 1,
+            let properties = CGImageSourceCopyPropertiesAtIndex(source, 0, nil) as? [CFString: Any]
+        else {
+            throw ChangeError.unsupportedImage
+        }
+        let original =
+            (properties[kCGImagePropertyOrientation] as? UInt32)
+            .flatMap(PhotoOrientation.init(rawValue:)) ?? .up
+        try storage.copyImportFile(from: expectedURL, to: destination)
+        try Task.checkCancellation()
+        let orientation = clockwise ? original.rotated90Clockwise() : original.rotated90CounterClockwise()
+        guard PhotoRotationService.applyOrientation(orientation, to: destination) else {
+            throw ChangeError.unsupportedImage
+        }
+        let after = try PhotoFileIdentity.read(at: destination, readsEXIF: false)
+        guard before.isCurrent(at: expectedURL) else { throw ChangeError.changedFile }
+        return (before, after)
     }
 
     /// All selected versions are checked off the main actor, then committed in
@@ -111,7 +139,9 @@ enum PhotoRotationTransaction {
         }
         let verified = try await withTaskCancellationHandler {
             try await verification.value
-        } onCancel: { verification.cancel() }
+        } onCancel: {
+            verification.cancel()
+        }
         let verifiedTargets = Array(verified.dropFirst(expected.count))
         try commit(
             expected: Array(verified.prefix(expected.count)), targets: verifiedTargets,
@@ -135,10 +165,11 @@ enum PhotoRotationTransaction {
             let publication = LibraryMutationPublication.Transaction(photos: photos)
             for (source, target) in zip(expected, targets) {
                 guard source.photoID == target.photoID, let photo = byID[source.photoID], !photo.isInTrash,
-                      photo.fileURL.standardizedFileURL.path == source.identity.url.standardizedFileURL.path,
-                      photo.filename == source.filename,
-                      storage.isManagedPhotoFile(source.identity.url),
-                      storage.isManagedPhotoFile(target.identity.url) else { throw ChangeError.stalePhoto }
+                    photo.fileURL.standardizedFileURL.path == source.identity.url.standardizedFileURL.path,
+                    photo.filename == source.filename,
+                    storage.isManagedPhotoFile(source.identity.url),
+                    storage.isManagedPhotoFile(target.identity.url)
+                else { throw ChangeError.stalePhoto }
                 target.publish(to: photo)
             }
             try beforeSave()

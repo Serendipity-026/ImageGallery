@@ -6,37 +6,37 @@
 //  Import behavior is split into focused extension files for duplicate checks,
 //  file collection, and the two-phase import pipeline.
 //
-//  关联字段:
+//  Related symbols:
 //    - ImageImporter+Types.swift — ImportProgress + ImportResult
-//    - ImageImporter+Dedup.swift — 重复检测
-//    - ImageImporter+Import.swift — 主导入函数
-//    - ImageImporter+Collect.swift — 文件收集 + hash helper
+//    - ImageImporter+Dedup.swift — duplicate detection
+//    - ImageImporter+Import.swift — main import entry point
+//    - ImageImporter+Collect.swift — file collection + hash helpers
 //    - Photo @Model (SwiftData) — insert / fetch
-//    - PhotoStorage (storage stored property) — 注入便于测试
+//    - PhotoStorage (storage stored property) — injected for tests
 //    - ModelContext (modelContext stored property) — SwiftData save
 //
 
+import CryptoKit
 import Foundation
 import ImageIO
-import CryptoKit
 import SwiftData
 import os
 
-/// modelContext 操作必须保持在主 actor。
+/// modelContext operations must stay on the main actor.
 @MainActor
-// swift6-mode-scan: ignore unchecked_sendable_misuse 内部含 ModelContext + Folder (@Model), SwiftData @Model 非 Sendable。
+// swift6-mode-scan: ignore unchecked_sendable_misuse Contains ModelContext + Folder (@Model); SwiftData @Model is not Sendable.
 // Sync discipline: @MainActor struct; ModelContext, Folder and progress callbacks are touched only on the main actor.
 struct ImageImporter: @unchecked Sendable {
     let modelContext: ModelContext
-    /// 导入时自动归入的目标文件夹（nil = 不归类）
+    /// Target folder that imported photos are filed into automatically (nil = no filing).
     let folder: Folder?
     /// Import metadata policy captured from UserSettings when the operation starts.
     var readsEXIF: Bool = true
     var preferredTimeSource: DefaultTimeSource = .defaultValue
     var webSources: [URL: WebImageImportRequest] = [:]
 
-    /// 进度回调签名 (current, total, inserted, failureCount, currentURL)。
-    /// current/total 跟踪文件索引（包含 unsupported skip），inserted/failureCount 跟踪结果数。
+    /// Progress callback signature (current, total, inserted, failureCount, currentURL).
+    /// current/total track file indices (including unsupported skips); inserted/failureCount track result counts.
     var onProgress: ((Int, Int, Int, Int, URL?) -> Void)? = nil
 
     // The extension sets live in Domain so import, relinking and photo

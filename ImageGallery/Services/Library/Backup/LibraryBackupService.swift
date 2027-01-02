@@ -1,3 +1,10 @@
+//
+//  LibraryBackupService.swift
+//  ImageGallery
+//
+//  Creates, verifies, and restores self-describing, versioned library packages.
+//
+
 import CryptoKit
 import Foundation
 import SQLite3
@@ -18,7 +25,6 @@ nonisolated enum LibraryBackupService {
     static let limitsByFormatVersion: [Int: PackageLimits] = [
         currentFormatVersion: .v1
     ]
-
 
     struct Manifest: Codable, Equatable, Sendable {
         struct File: Codable, Equatable, Sendable {
@@ -67,18 +73,19 @@ nonisolated enum LibraryBackupService {
         var errorDescription: String? {
             switch self {
             case .invalidPackage: return "The selected file is not a valid ImageGallery backup."
-            case let .unsupportedVersion(version): return "Backup format version \(version) is not supported."
-            case let .unsupportedSchemaVersion(version): return "Library schema version \(version) is not supported."
-            case let .insufficientSpace(required, available): return "Not enough free space (required \(required) bytes, available \(available) bytes)."
-            case let .missingFile(path): return "The backup is missing \(path)."
-            case let .unexpectedFile(path): return "The backup contains an unlisted file: \(path)."
-            case let .invalidPath(path): return "The backup contains an unsafe path: \(path)."
+            case .unsupportedVersion(let version): return "Backup format version \(version) is not supported."
+            case .unsupportedSchemaVersion(let version): return "Library schema version \(version) is not supported."
+            case .insufficientSpace(let required, let available):
+                return "Not enough free space (required \(required) bytes, available \(available) bytes)."
+            case .missingFile(let path): return "The backup is missing \(path)."
+            case .unexpectedFile(let path): return "The backup contains an unlisted file: \(path)."
+            case .invalidPath(let path): return "The backup contains an unsafe path: \(path)."
             case .resourceLimitExceeded: return "The backup exceeds supported safety limits."
-            case let .sizeMismatch(path): return "The size of \(path) does not match the manifest."
-            case let .checksumMismatch(path): return "The checksum of \(path) does not match the manifest."
+            case .sizeMismatch(let path): return "The size of \(path) does not match the manifest."
+            case .checksumMismatch(let path): return "The checksum of \(path) does not match the manifest."
             case .cancelled: return "The operation was cancelled."
             case .databaseSnapshotFailed: return "The library database could not be captured safely."
-            case let .restoreRecoveryPreserved(path):
+            case .restoreRecoveryPreserved(let path):
                 return "The restore could not complete. Your previous library was preserved at \(path)."
             }
         }
@@ -120,10 +127,11 @@ nonisolated enum LibraryBackupService {
         let (totalBytes, totalOverflow) = sourceAndDatabaseBytes.addingReportingOverflow(preferencesBytes)
         let totalFileCount = sourceFiles.count + (preferencesData == nil ? 0 : 1) + (databaseURL == nil ? 0 : 1)
         guard !databaseOverflow,
-              !totalOverflow,
-              totalFileCount <= limits.maximumFileCount,
-              totalBytes >= 0,
-              totalBytes <= limits.maximumTotalBytes else {
+            !totalOverflow,
+            totalFileCount <= limits.maximumFileCount,
+            totalBytes >= 0,
+            totalBytes <= limits.maximumTotalBytes
+        else {
             throw ServiceError.resourceLimitExceeded
         }
         try requireSpace(
@@ -131,20 +139,25 @@ nonisolated enum LibraryBackupService {
             bytes: totalBytes,
             availableCapacity: availableCapacity
         )
-        progress(.init(phase: .preflight, completedFiles: 0, totalFiles: totalFileCount, completedBytes: 0, totalBytes: totalBytes))
+        progress(
+            .init(
+                phase: .preflight, completedFiles: 0, totalFiles: totalFileCount, completedBytes: 0,
+                totalBytes: totalBytes))
 
         let staging = destination.deletingLastPathComponent()
             .appendingPathComponent(".\(UUID().uuidString).backup-staging", isDirectory: true)
         defer { try? fm.removeItem(at: staging) }
-        try fm.createDirectory(at: staging.appendingPathComponent(payloadName, isDirectory: true), withIntermediateDirectories: true)
+        try fm.createDirectory(
+            at: staging.appendingPathComponent(payloadName, isDirectory: true), withIntermediateDirectories: true)
 
-        var entries: [Manifest.File] = []
-        var completedBytes: Int64 = 0
-        var completedFiles = 0
+        var stagingState = StagingState(
+            payload: staging.appendingPathComponent(payloadName, isDirectory: true),
+            totalFileCount: totalFileCount, totalBytes: totalBytes
+        )
         if let databaseURL {
             guard !isCancelled() else { throw ServiceError.cancelled }
             let relative = try relativePath(of: databaseURL, under: libraryRoot)
-            let target = staging.appendingPathComponent(payloadName, isDirectory: true).appendingPathComponent(relative)
+            let target = stagingState.payload.appendingPathComponent(relative)
             try fm.createDirectory(at: target.deletingLastPathComponent(), withIntermediateDirectories: true)
             try createSQLiteSnapshot(from: databaseURL, to: target, isCancelled: isCancelled)
             // The backup API can create transient WAL shared-memory sidecars
@@ -153,40 +166,30 @@ nonisolated enum LibraryBackupService {
             // the manifest.
             try? fm.removeItem(at: URL(fileURLWithPath: target.path + "-wal"))
             try? fm.removeItem(at: URL(fileURLWithPath: target.path + "-shm"))
-            let size = try fileSize(at: target)
-            entries.append(.init(path: relative, byteCount: size, sha256: try sha256(of: target)))
-            completedBytes += size
-            completedFiles = 1
-            progress(.init(phase: .copying, completedFiles: completedFiles, totalFiles: totalFileCount, completedBytes: completedBytes, totalBytes: totalBytes))
+            try recordStagedFile(target, relativePath: relative, state: &stagingState, progress: progress)
         }
         for source in sourceFiles {
             guard !isCancelled() else { throw ServiceError.cancelled }
             let relative = try relativePath(of: source, under: libraryRoot)
-            let target = staging.appendingPathComponent(payloadName, isDirectory: true).appendingPathComponent(relative)
+            let target = stagingState.payload.appendingPathComponent(relative)
             try fm.createDirectory(at: target.deletingLastPathComponent(), withIntermediateDirectories: true)
             try fm.copyItem(at: source, to: target)
-            let size = try fileSize(at: target)
-            entries.append(.init(path: relative, byteCount: size, sha256: try sha256(of: target)))
-            completedBytes += size
-            completedFiles += 1
-            progress(.init(phase: .copying, completedFiles: completedFiles, totalFiles: totalFileCount, completedBytes: completedBytes, totalBytes: totalBytes))
+            try recordStagedFile(target, relativePath: relative, state: &stagingState, progress: progress)
         }
 
         if let preferencesData {
             guard !isCancelled() else { throw ServiceError.cancelled }
             let relative = LibraryBackupPreferences.fileName
-            let target = staging.appendingPathComponent(payloadName, isDirectory: true)
-                .appendingPathComponent(relative)
+            let target = stagingState.payload.appendingPathComponent(relative)
             try preferencesData.write(to: target, options: .atomic)
-            let size = try fileSize(at: target)
-            entries.append(.init(path: relative, byteCount: size, sha256: try sha256(of: target)))
-            completedBytes += size
-            completedFiles += 1
-            progress(.init(phase: .copying, completedFiles: completedFiles, totalFiles: totalFileCount, completedBytes: completedBytes, totalBytes: totalBytes))
+            try recordStagedFile(target, relativePath: relative, state: &stagingState, progress: progress)
         }
 
+        let entries = stagingState.entries
         let actualTotalBytes = entries.reduce(Int64.zero) { $0 + $1.byteCount }
-        let manifest = Manifest(formatVersion: currentFormatVersion, schemaVersion: schemaVersion, createdAt: .now, files: entries.sorted { $0.path < $1.path }, totalByteCount: actualTotalBytes)
+        let manifest = Manifest(
+            formatVersion: currentFormatVersion, schemaVersion: schemaVersion, createdAt: .now,
+            files: entries.sorted { $0.path < $1.path }, totalByteCount: actualTotalBytes)
         let encoder = JSONEncoder()
         encoder.dateEncodingStrategy = .iso8601
         encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
@@ -194,8 +197,35 @@ nonisolated enum LibraryBackupService {
         _ = try verifyPackage(at: staging, isCancelled: isCancelled, progress: progress)
         guard !fm.fileExists(atPath: destination.path) else { throw CocoaError(.fileWriteFileExists) }
         try fm.moveItem(at: staging, to: destination)
-        progress(.init(phase: .complete, completedFiles: entries.count, totalFiles: entries.count, completedBytes: actualTotalBytes, totalBytes: actualTotalBytes))
+        progress(
+            .init(
+                phase: .complete, completedFiles: entries.count, totalFiles: entries.count,
+                completedBytes: actualTotalBytes, totalBytes: actualTotalBytes))
         return Report(fileCount: entries.count, totalByteCount: actualTotalBytes, packageURL: destination)
+    }
+
+    private struct StagingState {
+        let payload: URL
+        let totalFileCount: Int
+        let totalBytes: Int64
+        var entries: [Manifest.File] = []
+        var completedBytes: Int64 = 0
+        var completedFiles = 0
+    }
+
+    /// Adds one staged payload file to the manifest and reports copy progress.
+    private static func recordStagedFile(
+        _ target: URL, relativePath: String, state: inout StagingState,
+        progress: @Sendable (Progress) -> Void
+    ) throws {
+        let size = try fileSize(at: target)
+        state.entries.append(.init(path: relativePath, byteCount: size, sha256: try sha256(of: target)))
+        state.completedBytes += size
+        state.completedFiles += 1
+        progress(
+            .init(
+                phase: .copying, completedFiles: state.completedFiles, totalFiles: state.totalFileCount,
+                completedBytes: state.completedBytes, totalBytes: state.totalBytes))
     }
 
     static func verifyPackage(
@@ -212,12 +242,15 @@ nonisolated enum LibraryBackupService {
             throw ServiceError.resourceLimitExceeded
         }
         guard let data = try? Data(contentsOf: manifestURL) else { throw ServiceError.invalidPackage }
-        let decoder = JSONDecoder(); decoder.dateDecodingStrategy = .iso8601
+        let decoder = JSONDecoder()
+        decoder.dateDecodingStrategy = .iso8601
         guard let manifest = try? decoder.decode(Manifest.self, from: data) else { throw ServiceError.invalidPackage }
         let limits = try packageLimits(for: manifest.formatVersion)
-        guard ImageGalleryLibraryFormat.readableBackupSchemaVersions.contains(
-            manifest.schemaVersion
-        ) else {
+        guard
+            ImageGalleryLibraryFormat.readableBackupSchemaVersions.contains(
+                manifest.schemaVersion
+            )
+        else {
             throw ServiceError.unsupportedSchemaVersion(manifest.schemaVersion)
         }
         try validateManifest(manifest, limits: limits)
@@ -233,7 +266,6 @@ nonisolated enum LibraryBackupService {
         try validateDatabase(at: payload.appendingPathComponent(store.path))
         return manifest
     }
-
 
     /// Atomically replaces the library root. The current root is retained until
     /// the verified replacement is installed; any failure restores it.
@@ -254,7 +286,8 @@ nonisolated enum LibraryBackupService {
             availableCapacity: availableCapacity
         )
         let transactionID = UUID()
-        let replacement = libraryRoot.deletingLastPathComponent().appendingPathComponent(".\(transactionID.uuidString).restore-staging", isDirectory: true)
+        let replacement = libraryRoot.deletingLastPathComponent().appendingPathComponent(
+            ".\(transactionID.uuidString).restore-staging", isDirectory: true)
         let previous = LibraryRestoreTransaction.previousURL(for: libraryRoot, id: transactionID)
         // The replacement contains only copied backup data and is always safe
         // to discard. The previous library is different: it is the user's
@@ -268,7 +301,10 @@ nonisolated enum LibraryBackupService {
             try verifyFiles(in: replacement, manifest: manifest, isCancelled: isCancelled, progress: { _ in })
             try validateReplacement(replacement)
             guard !isCancelled() else { throw ServiceError.cancelled }
-            progress(.init(phase: .restoring, completedFiles: manifest.files.count, totalFiles: manifest.files.count, completedBytes: manifest.totalByteCount, totalBytes: manifest.totalByteCount))
+            progress(
+                .init(
+                    phase: .restoring, completedFiles: manifest.files.count, totalFiles: manifest.files.count,
+                    completedBytes: manifest.totalByteCount, totalBytes: manifest.totalByteCount))
             if fm.fileExists(atPath: libraryRoot.path) {
                 try fm.moveItem(at: libraryRoot, to: previous)
             }
@@ -285,20 +321,11 @@ nonisolated enum LibraryBackupService {
         }
         // The previous root and journal remain until the normal app opens its
         // ModelContainer successfully and explicitly commits the transaction.
-        progress(.init(phase: .complete, completedFiles: manifest.files.count, totalFiles: manifest.files.count, completedBytes: manifest.totalByteCount, totalBytes: manifest.totalByteCount))
+        progress(
+            .init(
+                phase: .complete, completedFiles: manifest.files.count, totalFiles: manifest.files.count,
+                completedBytes: manifest.totalByteCount, totalBytes: manifest.totalByteCount))
         return Report(fileCount: manifest.files.count, totalByteCount: manifest.totalByteCount, packageURL: packageURL)
     }
-
-
-
-
-
-
-
-
-
-
-
-
 
 }

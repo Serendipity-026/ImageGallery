@@ -8,8 +8,8 @@
 //  allocation, and file I/O are not async-signal-safe.
 //
 
-import Foundation
 import AppKit
+import Foundation
 import os.log
 
 // MARK: - C-compatible handlers
@@ -52,21 +52,21 @@ enum CrashReporter {
         let appVersion = AppVersion.current.shortString
 
         let body = """
-        ============================
-        ImageGallery Crash Report
-        ============================
-        Time:     \(iso) (unix \(timestamp))
-        Type:     \(crashType)
-        Name:     \(crashName)
-        Reason:   \(crashReason.isEmpty ? "(none)" : crashReason)
-        macOS:    \(systemVersion)
-        App:      ImageGallery \(appVersion)
+            ============================
+            ImageGallery Crash Report
+            ============================
+            Time:     \(iso) (unix \(timestamp))
+            Type:     \(crashType)
+            Name:     \(crashName)
+            Reason:   \(crashReason.isEmpty ? "(none)" : crashReason)
+            macOS:    \(systemVersion)
+            App:      ImageGallery \(appVersion)
 
-        --- Call stack ---
-        \(crashStack)
+            --- Call stack ---
+            \(crashStack)
 
-        --- End of report ---
-        """
+            --- End of report ---
+            """
 
         let logsDir = logDirectory()
         try? FileManager.default.createDirectory(at: logsDir, withIntermediateDirectories: true)
@@ -79,7 +79,8 @@ enum CrashReporter {
 
     /// Crash log directory.
     static func logDirectory() -> URL {
-        let home = FileManager.default.urls(for: .libraryDirectory, in: .userDomainMask).first
+        let home =
+            FileManager.default.urls(for: .libraryDirectory, in: .userDomainMask).first
             ?? FileManager.default.temporaryDirectory
         return home.appendingPathComponent("Logs/ImageGallery", isDirectory: true)
     }

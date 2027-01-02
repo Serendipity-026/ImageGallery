@@ -1,3 +1,10 @@
+//
+//  PendingPhotoOpenRequest.swift
+//  ImageGallery
+//
+//  Persists pending photo-open requests across window creation and app launches.
+//
+
 import Foundation
 
 nonisolated enum PendingPhotoOpenRequest: Codable, Equatable, Sendable {
@@ -24,7 +31,8 @@ nonisolated enum PendingPhotoOpenRequestStore {
         defer { clear(defaults: defaults) }
 
         if let data = defaults.data(forKey: requestKey),
-           let request = try? JSONDecoder().decode(PendingPhotoOpenRequest.self, from: data) {
+            let request = try? JSONDecoder().decode(PendingPhotoOpenRequest.self, from: data)
+        {
             return request
         }
 

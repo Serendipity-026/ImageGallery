@@ -1,3 +1,10 @@
+//
+//  PhotoRotationCoordinator.swift
+//  ImageGallery
+//
+//  Window-owned queue that serializes rotation commands over frozen IDs.
+//
+
 import Foundation
 import SwiftData
 import os
@@ -30,9 +37,7 @@ final class PhotoRotationCoordinator {
         let task = Task { @MainActor [weak self] in
             await previous?.value
             guard let self else { return }
-            defer {
-                if self.tailID == requestID { self.tail = nil; self.tailID = nil }
-            }
+            defer { self.releaseTail(requestID) }
             guard !Task.isCancelled, !ids.isEmpty else { return }
             await self.perform(
                 ids: ids, clockwise: clockwise, context: context,
@@ -44,6 +49,13 @@ final class PhotoRotationCoordinator {
         return task
     }
 
+    private func releaseTail(_ requestID: UUID) {
+        if tailID == requestID {
+            tail = nil
+            tailID = nil
+        }
+    }
+
     private func perform(
         ids: [UUID], clockwise: Bool, context: ModelContext,
         undoManager: ImageGalleryUndoManager, storage: PhotoStorage,
@@ -52,6 +64,27 @@ final class PhotoRotationCoordinator {
     ) async {
         let protection = LibraryMutationPublication.beginDraft(affecting: Set(ids), in: context)
         defer { protection.end() }
+        let rotation = await rotateAll(
+            ids: ids, clockwise: clockwise, context: context, storage: storage, didCommit: didCommit
+        )
+        if !rotation.changes.isEmpty {
+            registerUndo(
+                for: rotation.changes, context: context, storage: storage,
+                undoManager: undoManager, didCommit: didCommit, didFailVersionSwitch: didFailVersionSwitch
+            )
+        }
+        didFinish(Outcome(requestedCount: rotation.requestedCount, rotatedCount: rotation.changes.count))
+    }
+
+    private struct RotationBatch {
+        let changes: [PhotoRotationTransaction.Change]
+        let requestedCount: Int
+    }
+
+    private func rotateAll(
+        ids: [UUID], clockwise: Bool, context: ModelContext, storage: PhotoStorage,
+        didCommit: @escaping ([UUID]) -> Void
+    ) async -> RotationBatch {
         var changes: [PhotoRotationTransaction.Change] = []
         // Only image targets count as requested; media that opens in another
         // app was never rotatable, so it is not a failure.
@@ -61,11 +94,14 @@ final class PhotoRotationCoordinator {
             do {
                 // A previous queued rotation may have switched the URL. Read
                 // the committed version now instead of replaying a stale URL.
-                let current = try ModelContext(context.container).fetch(FetchDescriptor<Photo>(
-                    predicate: #Predicate { $0.id == id }
-                )).first
+                let current = try ModelContext(context.container).fetch(
+                    FetchDescriptor<Photo>(
+                        predicate: #Predicate { $0.id == id }
+                    )
+                ).first
                 guard let current,
-                      LibraryMediaKind.candidate(for: current.fileURL) == .image else { continue }
+                    LibraryMediaKind.candidate(for: current.fileURL) == .image
+                else { continue }
                 requestCount += 1
                 let change = try await PhotoRotationTransaction.rotate(
                     photoID: id, expectedURL: current.fileURL, clockwise: clockwise,
@@ -79,28 +115,32 @@ final class PhotoRotationCoordinator {
                 Logger.swiftData.error("Rotation command failed: \(error.localizedDescription, privacy: .private)")
             }
         }
-        if !changes.isEmpty {
-            let committed = changes
-            undoManager.registerUndoOnlyAsyncResult(
-                description: Copy.Library.undoRotate(committed.count),
-                affectedPhotoIDs: Set(committed.map { $0.after.photoID }),
-                undo: { [weak self] in
-                    guard let self else { return false }
-                    return await self.switchVersions(
-                        committed, restoringOriginals: true, context: context, storage: storage,
-                        didCommit: didCommit, didFail: didFailVersionSwitch
-                    )
-                },
-                redo: { [weak self] in
-                    guard let self else { return false }
-                    return await self.switchVersions(
-                        committed, restoringOriginals: false, context: context, storage: storage,
-                        didCommit: didCommit, didFail: didFailVersionSwitch
-                    )
-                }
-            )
-        }
-        didFinish(Outcome(requestedCount: requestCount, rotatedCount: changes.count))
+        return RotationBatch(changes: changes, requestedCount: requestCount)
+    }
+
+    private func registerUndo(
+        for changes: [PhotoRotationTransaction.Change], context: ModelContext, storage: PhotoStorage,
+        undoManager: ImageGalleryUndoManager, didCommit: @escaping ([UUID]) -> Void,
+        didFailVersionSwitch: @escaping () -> Void
+    ) {
+        undoManager.registerUndoOnlyAsyncResult(
+            description: Copy.Library.undoRotate(changes.count),
+            affectedPhotoIDs: Set(changes.map { $0.after.photoID }),
+            undo: { [weak self] in
+                guard let self else { return false }
+                return await self.switchVersions(
+                    changes, restoringOriginals: true, context: context, storage: storage,
+                    didCommit: didCommit, didFail: didFailVersionSwitch
+                )
+            },
+            redo: { [weak self] in
+                guard let self else { return false }
+                return await self.switchVersions(
+                    changes, restoringOriginals: false, context: context, storage: storage,
+                    didCommit: didCommit, didFail: didFailVersionSwitch
+                )
+            }
+        )
     }
 
     private func switchVersions(

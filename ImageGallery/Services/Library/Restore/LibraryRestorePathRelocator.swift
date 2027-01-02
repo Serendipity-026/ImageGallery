@@ -1,3 +1,10 @@
+//
+//  LibraryRestorePathRelocator.swift
+//  ImageGallery
+//
+//  Rewrites absolute photo paths inside a verified restore staging copy.
+//
+
 import Foundation
 
 /// Only rewrites a verified staging copy. Never reads from the absolute paths
@@ -18,18 +25,20 @@ nonisolated final class LibraryRestorePathRelocator {
 
     func relocate(_ oldURL: URL, directory: String = "Photos") throws -> URL {
         guard oldURL.isFileURL, oldURL.path.hasPrefix("/"),
-              !oldURL.pathComponents.contains("..") else {
+            !oldURL.pathComponents.contains("..")
+        else {
             throw LibraryBackupService.ServiceError.invalidPath(oldURL.path)
         }
         let parts = oldURL.standardizedFileURL.pathComponents
         let candidates = parts.indices.filter { index in
-            parts[index] == directory && index < parts.count - 1 &&
-                (!sourceIsProduction || (index > 0 && parts[index - 1] == "ImageGallery"))
+            parts[index] == directory && index < parts.count - 1
+                && (!sourceIsProduction || (index > 0 && parts[index - 1] == "ImageGallery"))
         }
         // Ambiguous nested Photos directories require an established root.
         let matches = candidates.filter { index in
-            originalStorage == nil || URL(fileURLWithPath: NSString.path(withComponents: Array(parts[..<index])))
-                .standardizedFileURL == originalStorage
+            originalStorage == nil
+                || URL(fileURLWithPath: NSString.path(withComponents: Array(parts[..<index])))
+                    .standardizedFileURL == originalStorage
         }
         guard matches.count == 1, let index = matches.first else {
             throw LibraryBackupService.ServiceError.invalidPath(oldURL.path)
@@ -76,7 +85,7 @@ nonisolated final class LibraryRestorePathRelocator {
             }
             for (oldName, newName) in [
                 (source, databaseFilename),
-                ((source as NSString).deletingPathExtension, (databaseFilename as NSString).deletingPathExtension)
+                ((source as NSString).deletingPathExtension, (databaseFilename as NSString).deletingPathExtension),
             ] {
                 let fromSupport = root.appendingPathComponent(".\(oldName)_SUPPORT")
                 if fm.fileExists(atPath: fromSupport.path) {

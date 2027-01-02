@@ -4,26 +4,26 @@
 //
 //  AppleScript `search` command.
 //  AppleScript: tell application "ImageGallery" to search "beach"
-//  行为: 设置 sidebar 搜索词 (model.grid.searchText)。
-//  桥接: ExternalCommandBridge.search。
-//  search 接受空 string (clear search) 但不能 nil。
+//  Behavior: sets the sidebar search text (model.grid.searchText).
+//  Bridge: ExternalCommandBridge.search.
+//  search accepts an empty string (clears the search) but not nil.
 //
-//  关联字段:
-//    - NSScriptCommand (AppKit) — SearchCommand 父类
-//    - ExternalCommandBridge — 类型化跨框架请求
-//    - ContentViewModel.handleExternalCommand — 主窗口路由
+//  Related symbols:
+//    - NSScriptCommand (AppKit) — SearchCommand superclass
+//    - ExternalCommandBridge — typed cross-framework request
+//    - ContentViewModel.handleExternalCommand — main-window routing
 //
 
-import os
-import Foundation
 import AppKit
+import Foundation
+import os
 
 @objc(SearchCommand)
 nonisolated final class SearchCommand: NSScriptCommand {
     override func performDefaultImplementation() -> Any? {
-        // search 接受空 string (clear search) 但不能 nil。
+        // search accepts an empty string (clears the search) but not nil.
         guard let directParameter = directParameter else {
-            Logger.app.error("SearchCommand 缺 directParameter")
+            Logger.app.error("SearchCommand missing directParameter")
             setScriptError(.parameterMissing, message: "search command requires a query string (empty to clear)")
             return ""
         }
@@ -32,12 +32,12 @@ nonisolated final class SearchCommand: NSScriptCommand {
         case .value(let value):
             query = value
         case .wrongType(let actualType):
-            // 类型不对 → -1708 general error。
-            Logger.app.error("SearchCommand directParameter 无法解析 \(actualType)")
+            // Wrong type → -1708 general error.
+            Logger.app.error("SearchCommand cannot parse directParameter \(actualType)")
             setScriptError(.generalError, message: "search requires a text string, got \(actualType)")
             return ""
         case .missing:
-            Logger.app.error("SearchCommand 缺 directParameter")
+            Logger.app.error("SearchCommand missing directParameter")
             setScriptError(.parameterMissing, message: "search command requires a query string (empty to clear)")
             return ""
         }

@@ -26,16 +26,21 @@ nonisolated final class PhotoStorage: Sendable {
     nonisolated init(rootDirectory: URL? = nil) {
         // Application Support should exist on macOS, but fall back to Pictures for
         // unusual CI or filesystem states instead of crashing during startup.
-        let appSupport = FileManager.default.urls(
-            for: .applicationSupportDirectory, in: .userDomainMask
-        ).first
+        let appSupport =
+            FileManager.default.urls(
+                for: .applicationSupportDirectory, in: .userDomainMask
+            ).first
             ?? FileManager.default.homeDirectoryForCurrentUser
-                .appendingPathComponent("Pictures", isDirectory: true)
-        let root = rootDirectory ?? appSupport
+            .appendingPathComponent("Pictures", isDirectory: true)
+        let root =
+            rootDirectory
+            ?? appSupport
             .appendingPathComponent("ImageGallery", isDirectory: true)
-        photosDirectory = root
+        photosDirectory =
+            root
             .appendingPathComponent("Photos", isDirectory: true)
-        deletionStagingDirectory = root
+        deletionStagingDirectory =
+            root
             .appendingPathComponent("PendingDeletion", isDirectory: true)
         do {
             try FileManager.default.createDirectory(
@@ -47,12 +52,12 @@ nonisolated final class PhotoStorage: Sendable {
             initializationErrorDescription = nil
         } catch {
             initializationErrorDescription = error.localizedDescription
-            Logger.app.error("图库存储初始化失败: \(error.localizedDescription, privacy: .private)")
+            Logger.app.error("Photo storage initialization failed: \(error.localizedDescription, privacy: .private)")
         }
         // Imported files are the user's managed originals. They must remain
         // eligible for Time Machine backup; only regenerable caches may opt out.
-        enableBackups(for: root, label: "存储根目录")
-        enableBackups(for: photosDirectory, label: "Photos/ 目录")
+        enableBackups(for: root, label: "storage root")
+        enableBackups(for: photosDirectory, label: "Photos/ directory")
     }
 
     private func enableBackups(for directory: URL, label: String) {
@@ -62,12 +67,14 @@ nonisolated final class PhotoStorage: Sendable {
         do {
             try directory.setResourceValues(resourceValues)
         } catch {
-            Logger.app.warning("无法启用 \(label, privacy: .private) 备份: \(error.localizedDescription, privacy: .private)")
+            Logger.app.warning(
+                "Failed to enable backups for \(label, privacy: .private): \(error.localizedDescription, privacy: .private)"
+            )
         }
     }
 
-    /// 把外部文件复制到应用 Photos 目录，返回新的 URL。
-    /// - 命名规则：`{UUID}_{原文件名}` 避免冲突
+    /// Copies an external file into the app's Photos directory and returns the new URL.
+    /// - Naming rule: `{UUID}_{original filename}` avoids collisions.
     @discardableResult
     func importFile(from sourceURL: URL) throws -> URL {
         let destURL = try makeImportDestination(for: sourceURL)
@@ -114,7 +121,7 @@ nonisolated final class PhotoStorage: Sendable {
         }
     }
 
-    /// 永久删除应用 Photos 目录里的文件。
+    /// Permanently deletes a file from the app's Photos directory.
     func delete(photoURL: URL) throws {
         try ensureInitialized()
         guard isManagedPhotoFile(photoURL) else {
@@ -147,7 +154,8 @@ nonisolated final class PhotoStorage: Sendable {
             at: deletionStagingDirectory,
             withIntermediateDirectories: true
         )
-        return deletionStagingDirectory
+        return
+            deletionStagingDirectory
             .appendingPathComponent("\(UUID().uuidString)_\(photoURL.lastPathComponent)")
     }
 
@@ -228,7 +236,8 @@ nonisolated final class PhotoStorage: Sendable {
 
     private func isDirectRegularFile(_ url: URL, in directory: URL) -> Bool {
         guard isDirectDestination(url, in: directory),
-              !isSymbolicLink(url) else {
+            !isSymbolicLink(url)
+        else {
             return false
         }
         let values = try? url.resourceValues(forKeys: [.isRegularFileKey, .isSymbolicLinkKey])
@@ -244,14 +253,16 @@ nonisolated final class PhotoStorage: Sendable {
         let parent = normalized.deletingLastPathComponent().standardizedFileURL
         let normalizedDirectory = directory.standardizedFileURL
         guard !normalized.lastPathComponent.isEmpty,
-              normalized.lastPathComponent != ".",
-              normalized.lastPathComponent != "..",
-              parent.path.hasPrefix(normalizedDirectory.path + "/") || parent.path == normalizedDirectory.path else {
+            normalized.lastPathComponent != ".",
+            normalized.lastPathComponent != "..",
+            parent.path.hasPrefix(normalizedDirectory.path + "/") || parent.path == normalizedDirectory.path
+        else {
             return false
         }
         let canonicalRoot = normalizedDirectory.resolvingSymlinksInPath().standardizedFileURL
         let canonicalParent = parent.resolvingSymlinksInPath().standardizedFileURL
-        guard canonicalParent.path == canonicalRoot.path || canonicalParent.path.hasPrefix(canonicalRoot.path + "/") else {
+        guard canonicalParent.path == canonicalRoot.path || canonicalParent.path.hasPrefix(canonicalRoot.path + "/")
+        else {
             return false
         }
         return !containsSymbolicLink(between: normalizedDirectory, and: parent)
@@ -273,7 +284,7 @@ nonisolated final class PhotoStorage: Sendable {
         return false
     }
 
-    /// 验证 Photos 目录可访问。
+    /// Verifies that the Photos directory is accessible.
     func verifyStorage() -> Bool {
         initializationErrorDescription == nil && FileManager.default.isWritableFile(atPath: photosDirectory.path)
     }

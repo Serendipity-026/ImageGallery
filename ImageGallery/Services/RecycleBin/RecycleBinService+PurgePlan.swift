@@ -29,26 +29,29 @@ extension RecycleBinService {
         container: ModelContainer
     ) throws -> DeletionPlan? {
         let selectedPhotoIDs = Array(selectedIDs)
-        let storedPhotos = try deletionContext.fetch(FetchDescriptor<Photo>(
-            predicate: #Predicate { selectedPhotoIDs.contains($0.id) }
-        ))
+        let storedPhotos = try deletionContext.fetch(
+            FetchDescriptor<Photo>(
+                predicate: #Predicate { selectedPhotoIDs.contains($0.id) }
+            ))
         if let cutoff, Self.itemsEligibleForPurge(among: storedPhotos, cutoffDate: cutoff).count != storedPhotos.count {
             return nil
         }
         let storedMetadata: [PhotoMetadata]
         if container.schema.entities.contains(where: { $0.name == "PhotoMetadata" }) {
-            storedMetadata = try deletionContext.fetch(FetchDescriptor<PhotoMetadata>(
-                predicate: #Predicate { selectedPhotoIDs.contains($0.photoID) }
-            ))
+            storedMetadata = try deletionContext.fetch(
+                FetchDescriptor<PhotoMetadata>(
+                    predicate: #Predicate { selectedPhotoIDs.contains($0.photoID) }
+                ))
         } else {
             // Compatibility for focused legacy-schema tests and V1/V2 tools.
             storedMetadata = []
         }
         let storedMemberships: [PhotoAlbumMembership]
         if container.schema.entities.contains(where: { $0.name == "PhotoAlbumMembership" }) {
-            storedMemberships = try deletionContext.fetch(FetchDescriptor<PhotoAlbumMembership>(
-                predicate: #Predicate { selectedPhotoIDs.contains($0.photoID) }
-            ))
+            storedMemberships = try deletionContext.fetch(
+                FetchDescriptor<PhotoAlbumMembership>(
+                    predicate: #Predicate { selectedPhotoIDs.contains($0.photoID) }
+                ))
         } else {
             storedMemberships = []
         }
@@ -65,7 +68,8 @@ extension RecycleBinService {
             }
             return photoCandidates
         }
-        return DeletionPlan(photos: storedPhotos, metadata: storedMetadata, memberships: storedMemberships, candidates: candidates)
+        return DeletionPlan(
+            photos: storedPhotos, metadata: storedMetadata, memberships: storedMemberships, candidates: candidates)
     }
 
     /// Restores staged files after a save failure and reports every recovery
@@ -95,7 +99,7 @@ extension RecycleBinService {
                     try stagedTransaction.completeJournal()
                 } catch {
                     Logger.swiftData.fault(
-                        "永久删除失败回滚后恢复日志删除失败，已留给启动恢复处理: \(error.localizedDescription, privacy: .private)"
+                        "Failed to delete the recovery journal after rolling back a failed permanent deletion; startup recovery will handle it: \(error.localizedDescription, privacy: .private)"
                     )
                 }
             }.value

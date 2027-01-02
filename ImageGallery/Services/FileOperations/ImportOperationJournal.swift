@@ -113,7 +113,9 @@ actor ImportOperationJournal {
         do {
             references = try PhotoFileReferenceIndex.paths(in: modelContext)
         } catch {
-            Logger.importer.error("无法确认原片引用，保留导入恢复文件: \(error.localizedDescription, privacy: .private)")
+            Logger.importer.error(
+                "Cannot verify original file references; retaining import recovery files: \(error.localizedDescription, privacy: .private)"
+            )
             return RecoveryResult(recoveredOperations: 0, deletedOrphanFiles: 0, retainedOperations: candidates.count)
         }
 
@@ -144,7 +146,7 @@ actor ImportOperationJournal {
             // we cannot list is not: report it instead of silently
             // pretending the recovery pass was complete.
             Logger.importer.fault(
-                "导入恢复日志目录无法读取，本次启动可能漏检未完成的导入: \(error.localizedDescription, privacy: .private)"
+                "Import recovery journal directory is unreadable; start-up may miss incomplete imports: \(error.localizedDescription, privacy: .private)"
             )
             return nil
         }
@@ -157,10 +159,12 @@ actor ImportOperationJournal {
         counts: inout RecoveryCounts
     ) {
         guard let data = try? Data(contentsOf: journalURL),
-              let record = try? JSONDecoder().decode(Record.self, from: data),
-              record.version == 1 else {
+            let record = try? JSONDecoder().decode(Record.self, from: data),
+            record.version == 1
+        else {
             counts.retainedOperations += 1
-            Logger.importer.error("保留无法解析的导入恢复日志: \(journalURL.lastPathComponent, privacy: .private)")
+            Logger.importer.error(
+                "Retained unparseable import recovery journal: \(journalURL.lastPathComponent, privacy: .private)")
             return
         }
 
@@ -191,7 +195,9 @@ actor ImportOperationJournal {
         } catch {
             // Keep the journal for a later retry. Never delete blindly
             // when SwiftData cannot prove the file is orphaned.
-            Logger.importer.error("导入恢复未完成: \(filename, privacy: .private) - \(error.localizedDescription, privacy: .private)")
+            Logger.importer.error(
+                "Import recovery incomplete: \(filename, privacy: .private) - \(error.localizedDescription, privacy: .private)"
+            )
             return false
         }
     }
@@ -222,9 +228,10 @@ actor ImportOperationJournal {
     private static func managedFilename(for destination: URL, storage: PhotoStorage) -> String? {
         let filename = destination.lastPathComponent
         guard !filename.isEmpty,
-              filename != ".",
-              filename != "..",
-              destination.deletingLastPathComponent().standardizedFileURL == storage.photosDirectory.standardizedFileURL else {
+            filename != ".",
+            filename != "..",
+            destination.deletingLastPathComponent().standardizedFileURL == storage.photosDirectory.standardizedFileURL
+        else {
             return nil
         }
         return filename
@@ -232,9 +239,10 @@ actor ImportOperationJournal {
 
     private static func managedURL(for filename: String, storage: PhotoStorage) -> URL? {
         guard !filename.isEmpty,
-              filename == URL(fileURLWithPath: filename).lastPathComponent,
-              filename != ".",
-              filename != ".." else {
+            filename == URL(fileURLWithPath: filename).lastPathComponent,
+            filename != ".",
+            filename != ".."
+        else {
             return nil
         }
         return storage.photosDirectory.appendingPathComponent(filename)
@@ -252,7 +260,7 @@ enum ImportOperationJournalError: LocalizedError {
 
     var errorDescription: String? {
         switch self {
-        case let .unmanagedDestination(url):
+        case .unmanagedDestination(let url):
             return "导入恢复日志拒绝非图库文件路径: \(url.path)"
         }
     }

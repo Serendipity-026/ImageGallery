@@ -27,12 +27,14 @@ scope: Phase 18.6
 
 | 指标 | 2027-01-02 数值 |
 |---|---:|
-| 生产 Swift 文件 | 584 |
-| `comment-style-baseline.json` 豁免文件 | 349 |
-| 含中文注释的文件（全部在豁免内） | 165 |
-| 缺标准文件头的文件（全部在豁免内） | 211 |
+| 生产 Swift 文件 | 585 |
+| `comment-style-baseline.json` 豁免文件 | 305 |
+| 含中文注释的文件（全部在豁免内） | 149 |
+| 缺标准文件头的文件（全部在豁免内） | 183 |
 
-2027-01-02 晚定向偿还 `Presentation/ViewModels/` 层：23 个文件完成中文注释英译，2 个仅缺文件头的文件补标准头，该层 68 个生产文件现已全部合规；同时从基线剔除 150 个已合规但仍挂在豁免表里的历史条目，豁免总数 554→349。触碰的 25 个文件按增量门禁完成 `swift-format` 整理，格式化使 `ContentViewModel+Selection.restoreSelection` 行数增长，已拆出 `restorePrefixedSelection` 与 `uuid(after:in:)` 并移出复杂度预算（83→82）。其余存量集中在 Services、Features、Scenes 等层，继续按触碰即偿还收敛；契约测试新增“基线不得保留已合规文件”的守卫。
+2027-01-02 晚定向偿还 `Presentation/ViewModels/` 层：23 个文件完成中文注释英译，2 个仅缺文件头的文件补标准头，该层 68 个生产文件现已全部合规；同时从基线剔除 150 个已合规但仍挂在豁免表里的历史条目，豁免总数 554→349。触碰的 25 个文件按增量门禁完成 `swift-format` 整理，格式化使 `ContentViewModel+Selection.restoreSelection` 行数增长，已拆出 `restorePrefixedSelection` 与 `uuid(after:in:)` 并移出复杂度预算（83→82）。
+
+2027-01-02 夜定向偿还 `Services/` 层：44 个基线文件全部合规（16 个文件的中文注释与中文日志英译，28 个仅缺文件头的文件补标准头），Services 层 63 个生产文件现已全部合规，豁免 349→305、含中文注释 165→149、缺文件头 211→183。整层（含 8 个非基线但格式欠账内的文件）按 `swift-format --strict` 整理后 lint 清零；格式化使 18 个预算函数行数或嵌套增长并新增 2 个候选，逐一拆出 helper（如 `DuplicateCleanupService.clean` → `verifyInitialIdentities`、`LibraryBackupService.createBackup` → `StagingState`/`recordStagedFile`、`LibraryMutationPublication` 状态快照移到 `+State.swift` 扩展文件），复杂度候选 82→70。其余存量集中在 Features、Scenes 等层，继续按触碰即偿还收敛。
 
 新增文件必须带标准文件头、英文注释与 `// Sync discipline:`；存量文件按"触碰即偿还"处理：对某个存量文件做实质改动时，补标准文件头并把该文件注释改为英文，随后从基线移除，基线数量只减不增。CI 的 `Build and Test` job 对本次 push/PR 改动或新增的 Swift 文件运行 `scripts/lint-swift-format.sh --changed-since <base>`（`swift-format lint --strict`，只读；浅克隆下直接对比两棵树，diff 失败显式退出，`workflow_dispatch` 无变更集时跳过，无 diff 基线时退回 `--head-commit`，后者在无父提交时安全跳过），不要求整库一次性重排格式。
 

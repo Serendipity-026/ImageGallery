@@ -4,21 +4,21 @@
 //
 //  ImageImporter file collection and async hash helpers.
 //
-//  关联字段:
-//    - ImageImporter 主 struct (主 file) — 2 collectFiles + computeFileHashAsync 是 ImageImporter 成员方法
-//    - supportedExtensions (主 file stored property) — collectFiles 用
-//    - SHA256 / FileHandle (CryptoKit / Foundation) — computeFileHashAsync 用
-//    - importURLs — 调 collectFiles
-//    - dedup func — 调 computeFileHashAsync
+//  Related symbols:
+//    - ImageImporter (main file) — collectFiles + computeFileHashAsync are ImageImporter members
+//    - supportedExtensions (stored property in the main file) — used by collectFiles
+//    - SHA256 / FileHandle (CryptoKit / Foundation) — used by computeFileHashAsync
+//    - importURLs — calls collectFiles
+//    - dedup — calls computeFileHashAsync
 //
 
-import Foundation
 import CryptoKit
+import Foundation
 
 extension ImageImporter {
-    /// 递归收集所有图片文件
+    /// Recursively collects all image files.
     func collectFiles(at url: URL, into collection: inout [URL]) {
-        // 防 symlink 循环：用 visited Set 跟踪已访问的规范化路径。
+        // Guard against symlink cycles: track normalized paths already visited.
         var visited = Set<URL>()
         collectFiles(at: url, into: &collection, visited: &visited)
     }
@@ -46,21 +46,22 @@ extension ImageImporter {
         }
     }
 
-    /// async 后台 hash。SHA256 大文件读盘计算卸到 Task.detached，不阻塞主线程。
+    /// Async background hash. SHA256 reads large files on a detached task so the main thread is not blocked.
     static func computeFileHashAsync(at url: URL) async -> String? {
         await Task.detached(priority: .userInitiated) {
             Self.fileHash(at: url)
         }.value
     }
 
-    /// 同步 SHA256（4MB chunk + 预分配 buffer 复用）。导入流水线和去重共用同一
-    /// 实现，避免两处 chunk 读取逻辑各自演进。
+    /// Synchronous SHA256 (4 MB chunks with a reused preallocated buffer). The import
+    /// pipeline and duplicate check share this implementation so the chunked read
+    /// logic cannot diverge.
     nonisolated static func fileHash(at url: URL) -> String? {
         var hasher = SHA256()
         guard let handle = try? FileHandle(forReadingFrom: url) else { return nil }
         defer { try? handle.close() }
 
-        // 4MB chunk + 预分配 buffer 复用。
+        // 4 MB chunks with a reused preallocated buffer.
         let chunkSize = 4 * 1024 * 1024
         var buffer = Data(capacity: chunkSize)
         while true {

@@ -274,11 +274,11 @@ scope: 结构性债、运行时验证与工程基础能力复核
 |---|---|---|
 | R-01 运行时验证闭环 | 关闭 | `master` 已推送并 CI 全绿（run 53278103711 等）；双语言 `ImageGalleryTests` 每次 push 执行，`docs/quality/runtime-verification-log.md` 记录全部 run；托管 runner 的完整 UI 套件实跑后确认不可作门禁（run 53256993902）；2027-01-02 在 Terminal.app 交互式图形会话执行 `scripts/run-ui-smoke.sh`：首轮 8 个用例通过但暴露脚本在 bash 3.2 下的变量解析缺陷（`587fff99` 修复并加契约测试），修复后重跑对 `c608d1e2` 在 `Simplified Chinese` / `English` 两配置各 8 用例全部通过（16 test runs 0 failed） |
 | R-02 超大类型 | 关闭 | 类型预算 `size-budgets.json` 三项全空；6 个千行级类型与 GridViewModel 再拆协作对象后均降至预算内 |
-| R-03 高复杂度函数 | 关闭 | `DocumentThumbnailGenerator.image`、`VideoThumbnailGenerator.image`、`startFlightTask`、`handlePhotoKeyboardEvent` 拆分；`scripts/check-complexity.py` + `complexity-budgets.json` 86→84→83 只减不增（`cfcd1431` 移除 `membershipMenu`） |
+| R-03 高复杂度函数 | 关闭 | `DocumentThumbnailGenerator.image`、`VideoThumbnailGenerator.image`、`startFlightTask`、`handlePhotoKeyboardEvent` 拆分；`scripts/check-complexity.py` + `complexity-budgets.json` 86→84→83→70 只减不增（`cfcd1431` 移除 `membershipMenu`；2027-01-02 Services 层格式化后拆分 `clean`、`createBackup`、`hasPendingChanges` 等并移除 12 条预算） |
 | R-04 模块边界 / SPM | 评估完成（暂不拆分） | 2027-01-02 产出 [SPM 模块化可行性评估](../architecture/spm-modularization-assessment.md)：现状 5 目标单 app 模块、584 文件约 6.5 万行；建议先归位 Domain/Core/Features 的 14 个边界渗漏文件并以 import 方向静态契约替代编译期边界，出现构建时长/团队规模/复用收益信号后再按 Domain→UI→Services→FeatureUI 分阶段迁移 |
 | R-05 测试反馈体系 | 部分关闭 | 覆盖率基线 + `ImageGallery.app` 下限门禁（40.59% / 容差 1pp）、跳过台账、中英双配置测试计划、测试文案参数化已落地；UI 常态执行与大测试文件拆分未完成 |
 | R-06 发布姿态 | 部分关闭 | 工程配置三目标 Debug/Release 均开启 warnings-as-errors；Release 干跑与 §4.2 手工验证受 Developer ID 凭据阻塞，仍需签名版人工确认 |
-| R-07 规范债 | 进行中 | 增量格式门禁修复浅克隆空跑后真实执行（触碰即偿还）；注释基线 584 / 554 / 188 / 213 写入 engineering-health，触碰文件按偿还流程继续收敛 |
+| R-07 规范债 | 进行中 | 增量格式门禁修复浅克隆空跑后真实执行（触碰即偿还）；注释基线 584 / 554 / 188 / 213 写入 engineering-health；2027-01-02 晚偿还 ViewModels 层（554→349）、夜偿还 Services 层（349→305，含中文注释 165→149、缺文件头 211→183），复杂度候选 82→70；其余存量在 Features、Scenes 等层继续按偿还流程收敛 |
 | R-08 仓库体积 | 部分关闭 | `tmp_pack_*` 已清；`check-tracked-asset-budget.py` 读数 640 个 ≥256KB 资产、357.8 MB（预算 420 MB），证据冻结策略不变 |
 | R-09 文档时效 | 本轮关闭 | 两份基础质量审查已迁入 `docs/reviews/` 并在索引登记；`HANDOFF.md` 改为当前状态指针；CHANGELOG 分卷暂不做 |
 | R-10 工具脚本治理 | 部分关闭 | `swift6-mode-scan.py` 默认路径修复并有契约断言；该启发式扫描器未接入静态门禁，Swift 6 语言模式启用后只作历史参考（其 124 项 HIGH 多为误报）；其余未接入扫描器的归档/接入评估待做 |

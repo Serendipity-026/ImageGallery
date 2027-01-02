@@ -1,3 +1,10 @@
+//
+//  LocalVisionCache.swift
+//  ImageGallery
+//
+//  Per-session cache for local Vision feature prints, aesthetics scores, and preview signals.
+//
+
 import Foundation
 import ImageIO
 import Vision
@@ -21,10 +28,14 @@ nonisolated struct PreviewSignals: Sendable {
         guard width > 0, !pixels.isEmpty, pixels.count.isMultiple(of: width) else {
             throw LocalVisionError.invalidImage
         }
-        var delta = 0, pairs = 0, low = 0, high = 0
+        var delta = 0
+        var pairs = 0
+        var low = 0
+        var high = 0
         for (i, pixel) in pixels.enumerated() {
-            if i.isMultiple(of: width) { try Task.checkCancellation() }
-            else {
+            if i.isMultiple(of: width) {
+                try Task.checkCancellation()
+            } else {
                 delta += abs(Int(pixel) - Int(pixels[i - 1]))
                 pairs += 1
             }
@@ -41,13 +52,15 @@ nonisolated struct PreviewSignals: Sendable {
     }
 
     init(image: CGImage) throws {
-        let width = image.width, height = image.height
+        let width = image.width
+        let height = image.height
         var pixels = [UInt8](repeating: 0, count: width * height)
         try pixels.withUnsafeMutableBytes { bytes in
             guard let space = CGColorSpace(name: CGColorSpace.genericGrayGamma2_2),
-                  let context = CGContext(data: bytes.baseAddress, width: width, height: height,
-                                          bitsPerComponent: 8, bytesPerRow: width,
-                                          space: space, bitmapInfo: CGImageAlphaInfo.none.rawValue)
+                let context = CGContext(
+                    data: bytes.baseAddress, width: width, height: height,
+                    bitsPerComponent: 8, bytesPerRow: width,
+                    space: space, bitmapInfo: CGImageAlphaInfo.none.rawValue)
             else { throw LocalVisionError.invalidImage }
             let bounds = CGRect(x: 0, y: 0, width: width, height: height)
             context.setFillColor(gray: 0.5, alpha: 1)
@@ -78,9 +91,10 @@ actor LocalVisionCache {
             guard input.url.isFileURL else { throw LocalVisionError.invalidImage }
             let attributes = try FileManager.default.attributesOfItem(atPath: input.url.path)
             guard attributes[.type] as? FileAttributeType == .typeRegular,
-                  let modified = attributes[.modificationDate] as? Date,
-                  let size = attributes[.size] as? NSNumber,
-                  let inode = attributes[.systemFileNumber] as? NSNumber else { throw LocalVisionError.invalidImage }
+                let modified = attributes[.modificationDate] as? Date,
+                let size = attributes[.size] as? NSNumber,
+                let inode = attributes[.systemFileNumber] as? NSNumber
+            else { throw LocalVisionError.invalidImage }
             self.input = input
             self.modified = modified
             self.size = size.intValue
@@ -113,8 +127,9 @@ actor LocalVisionCache {
         try Task.checkCancellation()
         let score = try await CalculateImageAestheticsScoresRequest().perform(on: image).overallScore
         guard score.isFinite, features.elementCount > 0 else { throw LocalVisionError.invalidImage }
-        let result = try LocalVisionResult(features: features, score: score, signals: PreviewSignals(image: image),
-                                           width: image.width, height: image.height)
+        let result = try LocalVisionResult(
+            features: features, score: score, signals: PreviewSignals(image: image),
+            width: image.width, height: image.height)
         try Task.checkCancellation()
         guard ticket == generation else { throw CancellationError() }
         guard try Version(input) == version else { throw LocalVisionError.changed }
@@ -129,11 +144,12 @@ actor LocalVisionCache {
             kCGImageSourceCreateThumbnailFromImageAlways: true,
             kCGImageSourceCreateThumbnailWithTransform: true,
             kCGImageSourceShouldCacheImmediately: true,
-            kCGImageSourceThumbnailMaxPixelSize: 512
+            kCGImageSourceThumbnailMaxPixelSize: 512,
         ]
         guard let source = CGImageSourceCreateWithURL(url as CFURL, nil),
-              let image = CGImageSourceCreateThumbnailAtIndex(source, 0, options as CFDictionary),
-              image.width <= 512, image.height <= 512 else { throw LocalVisionError.invalidImage }
+            let image = CGImageSourceCreateThumbnailAtIndex(source, 0, options as CFDictionary),
+            image.width <= 512, image.height <= 512
+        else { throw LocalVisionError.invalidImage }
         return image
     }
 }

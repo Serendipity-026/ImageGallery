@@ -1,3 +1,10 @@
+//
+//  ExternalMediaOpener.swift
+//  ImageGallery
+//
+//  Opens managed audio/video files with the user's default application.
+//
+
 import AppKit
 import Foundation
 

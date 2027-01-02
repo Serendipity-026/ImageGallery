@@ -1,3 +1,10 @@
+//
+//  PhotoAlbumMembershipService.swift
+//  ImageGallery
+//
+//  Album membership edits and backfill through isolated model contexts.
+//
+
 import Foundation
 import SwiftData
 
@@ -24,16 +31,18 @@ enum PhotoAlbumMembershipService {
         let context = ModelContext(container)
         context.autosaveEnabled = false
         do {
-            let photos = try context.fetch(FetchDescriptor<Photo>(
-                predicate: #Predicate { photoIDs.contains($0.id) }
-            ))
+            let photos = try context.fetch(
+                FetchDescriptor<Photo>(
+                    predicate: #Predicate { photoIDs.contains($0.id) }
+                ))
             let albums = try context.fetch(FetchDescriptor<Folder>())
             guard photos.count == photoIDs.count else { throw ChangeError.missingRecords }
             let album: Folder
             if let newAlbum {
                 guard shouldBelong, !photos.isEmpty, photos.allSatisfy({ !$0.isInTrash }),
-                      newAlbum.id == albumID, newAlbum.modelContext == nil,
-                      !albums.contains(where: { $0.id == albumID }) else { throw ChangeError.missingRecords }
+                    newAlbum.id == albumID, newAlbum.modelContext == nil,
+                    !albums.contains(where: { $0.id == albumID })
+                else { throw ChangeError.missingRecords }
                 context.insert(newAlbum)
                 album = newAlbum
             } else {

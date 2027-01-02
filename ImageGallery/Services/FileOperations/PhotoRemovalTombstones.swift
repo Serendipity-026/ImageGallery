@@ -1,3 +1,10 @@
+//
+//  PhotoRemovalTombstones.swift
+//  ImageGallery
+//
+//  Window-local tombstones that keep committed deletions from reappearing.
+//
+
 import Foundation
 import SwiftData
 
@@ -30,5 +37,8 @@ final class PhotoRemovalTombstones {
         records.filter { !photoIDs.contains($0.photoID) }
     }
 
-    func reset() { photoIDs.removeAll(); identities.removeAll() }
+    func reset() {
+        photoIDs.removeAll()
+        identities.removeAll()
+    }
 }

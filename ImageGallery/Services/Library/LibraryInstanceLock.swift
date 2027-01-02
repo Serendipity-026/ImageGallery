@@ -1,3 +1,10 @@
+//
+//  LibraryInstanceLock.swift
+//  ImageGallery
+//
+//  Ensures one cooperating process owns a persistent library at a time.
+//
+
 import Darwin
 import Foundation
 
@@ -18,7 +25,8 @@ nonisolated final class LibraryInstanceLock: Sendable {
 
     static func lockURL(for root: URL) throws -> URL {
         guard root.isFileURL, root.path.hasPrefix("/"), root.path != "/",
-              !root.lastPathComponent.isEmpty else { throw LockError.unavailable(EINVAL) }
+            !root.lastPathComponent.isEmpty
+        else { throw LockError.unavailable(EINVAL) }
         let resolved = root.resolvingSymlinksInPath()
         guard resolved.path != "/", resolved.lastPathComponent != "/" else {
             throw LockError.unavailable(EINVAL)
@@ -49,17 +57,15 @@ nonisolated final class LibraryInstanceLock: Sendable {
 
     private static func acquireDescriptor(at lock: URL, alreadyOwned: [Int32]) throws -> Int32? {
         try FileManager.default.createDirectory(at: lock.deletingLastPathComponent(), withIntermediateDirectories: true)
-        let descriptor = lock.withUnsafeFileSystemRepresentation { path in
-            guard let path else { return Int32(-1) }
-            return Darwin.open(path, O_RDWR | O_CREAT | O_NOFOLLOW | O_CLOEXEC | O_NONBLOCK, mode_t(0o600))
-        }
+        let descriptor = openLockDescriptor(lock)
         guard descriptor >= 0 else { throw LockError.unavailable(errno) }
         var owned = false
         defer { if !owned { Darwin.close(descriptor) } }
         var opened = stat()
         guard fstat(descriptor, &opened) == 0 else { throw LockError.unavailable(errno) }
         guard opened.st_mode & S_IFMT == S_IFREG, opened.st_nlink == 1,
-              opened.st_uid == getuid() else { throw LockError.unavailable(EINVAL) }
+            opened.st_uid == getuid()
+        else { throw LockError.unavailable(EINVAL) }
         for existing in alreadyOwned {
             var prior = stat()
             guard fstat(existing, &prior) == 0 else { throw LockError.unavailable(errno) }
@@ -70,14 +76,27 @@ nonisolated final class LibraryInstanceLock: Sendable {
             if code == EWOULDBLOCK || code == EAGAIN { throw LockError.inUse }
             throw LockError.unavailable(code)
         }
-        var named = stat()
-        let result = lock.withUnsafeFileSystemRepresentation { path in
-            guard let path else { return Int32(-1) }
-            return lstat(path, &named)
-        }
-        guard result == 0, named.st_dev == opened.st_dev, named.st_ino == opened.st_ino,
-              named.st_nlink == 1 else { throw LockError.unavailable(EAGAIN) }
+        let named = onDiskStat(lock)
+        guard named.result == 0, named.info.st_dev == opened.st_dev, named.info.st_ino == opened.st_ino,
+            named.info.st_nlink == 1
+        else { throw LockError.unavailable(EAGAIN) }
         owned = true
         return descriptor
+    }
+
+    private static func openLockDescriptor(_ lock: URL) -> Int32 {
+        lock.withUnsafeFileSystemRepresentation { path in
+            guard let path else { return Int32(-1) }
+            return Darwin.open(path, O_RDWR | O_CREAT | O_NOFOLLOW | O_CLOEXEC | O_NONBLOCK, mode_t(0o600))
+        }
+    }
+
+    private static func onDiskStat(_ lock: URL) -> (result: Int32, info: stat) {
+        var info = stat()
+        let result = lock.withUnsafeFileSystemRepresentation { path in
+            guard let path else { return Int32(-1) }
+            return lstat(path, &info)
+        }
+        return (result, info)
     }
 }

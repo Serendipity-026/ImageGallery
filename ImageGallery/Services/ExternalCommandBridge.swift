@@ -1,3 +1,10 @@
+//
+//  ExternalCommandBridge.swift
+//  ImageGallery
+//
+//  Typed external requests bridged from AppKit / Apple Events to the SwiftUI window model.
+//
+
 import Foundation
 
 /// Typed requests crossing from AppKit/Apple Events into the active SwiftUI

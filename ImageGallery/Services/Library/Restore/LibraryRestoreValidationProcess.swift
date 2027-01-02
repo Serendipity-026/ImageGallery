@@ -1,3 +1,10 @@
+//
+//  LibraryRestoreValidationProcess.swift
+//  ImageGallery
+//
+//  Runs restore preflight validation in a short-lived child process.
+//
+
 import Foundation
 
 /// SwiftData can keep asynchronous store work alive after a temporary
@@ -12,7 +19,8 @@ enum LibraryRestoreValidationProcess {
         executableURL: URL? = Bundle.main.executableURL
     ) throws {
         guard let executableURL,
-              try LibraryRestoreTransaction.permitsValidation(staging: root, root: destinationRoot) else {
+            try LibraryRestoreTransaction.permitsValidation(staging: root, root: destinationRoot)
+        else {
             throw LibraryBackupService.ServiceError.invalidPackage
         }
         let process = Process()

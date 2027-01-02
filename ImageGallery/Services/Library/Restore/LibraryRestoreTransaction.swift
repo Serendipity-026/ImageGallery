@@ -1,3 +1,10 @@
+//
+//  LibraryRestoreTransaction.swift
+//  ImageGallery
+//
+//  Durable directory-swap journal for crash-safe library restore.
+//
+
 import Foundation
 
 /// A durable directory-swap journal outside the live library. Until the real
@@ -18,7 +25,7 @@ nonisolated enum LibraryRestoreTransaction {
 
         var errorDescription: String? {
             switch self {
-            case let .unresolved(url):
+            case .unresolved(let url):
                 "An unfinished library restore needs recovery. The preserved data and journal are at \(url.path)."
             }
         }
@@ -42,7 +49,8 @@ nonisolated enum LibraryRestoreTransaction {
         guard !fm.fileExists(atPath: journal.path) else {
             throw RecoveryError.unresolved(journal)
         }
-        try write(Record(version: 1, id: id, hadPrevious: fm.fileExists(atPath: root.path), phase: .prepared), root: root)
+        try write(
+            Record(version: 1, id: id, hadPrevious: fm.fileExists(atPath: root.path), phase: .prepared), root: root)
     }
 
     /// Worker mode may open only the UUID staging directory belonging to a
@@ -53,8 +61,8 @@ nonisolated enum LibraryRestoreTransaction {
             ".\(record.id.uuidString).restore-staging", isDirectory: true
         )
         let values = try staging.resourceValues(forKeys: [.isDirectoryKey, .isSymbolicLinkKey])
-        return staging.standardizedFileURL.path == expected.standardizedFileURL.path &&
-            values.isDirectory == true && values.isSymbolicLink != true
+        return staging.standardizedFileURL.path == expected.standardizedFileURL.path && values.isDirectory == true
+            && values.isSymbolicLink != true
     }
 
     static func markInstalled(root: URL) throws {
@@ -71,7 +79,8 @@ nonisolated enum LibraryRestoreTransaction {
     static func commit(root: URL, onCommitted: () throws -> Void = {}) throws {
         guard var record = try read(root: root) else { return }
         guard record.phase == .installed || record.phase == .committed,
-              FileManager.default.fileExists(atPath: root.path) else {
+            FileManager.default.fileExists(atPath: root.path)
+        else {
             throw RecoveryError.unresolved(journalURL(for: root))
         }
         record.phase = .committed

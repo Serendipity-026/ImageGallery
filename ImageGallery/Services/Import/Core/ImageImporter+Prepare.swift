@@ -7,9 +7,9 @@
 //  ImageImporter+Import.swift.
 //
 
+import CryptoKit
 import Foundation
 import ImageIO
-import CryptoKit
 import SwiftData
 import os
 
@@ -42,9 +42,9 @@ extension ImageImporter {
             journal: journal
         )
         var prepared: [(Int, PreparedImport?, URL, Error?)] = []
-        // 分批 addTask + 每批 drain，限制并发并保留 allFiles 顺序。
+        // Adds tasks in batches and drains each batch to bound concurrency while preserving allFiles order.
         let batchSize = 8
-        // stride 模式: 0, 8, 16, ... 每批 8 张，drain 完才进下一批。
+        // Stride pattern: 0, 8, 16, ... — 8 images per batch, drained before the next batch starts.
         for batchStart in stride(from: 0, to: primaryFiles.count, by: batchSize) {
             let batchEnd = min(batchStart + batchSize, primaryFiles.count)
             let batchResults = await Self.prepareBatch(
@@ -56,7 +56,7 @@ extension ImageImporter {
             prepared.append(contentsOf: batchResults)
             if Task.isCancelled { break }
         }
-        // 按 index 排序，恢复 allFiles 顺序。
+        // Sort by index to restore allFiles order.
         prepared.sort { $0.0 < $1.0 }
         return prepared
     }
@@ -73,7 +73,7 @@ extension ImageImporter {
             for index in range {
                 let url = primaryFiles[index]
                 let rawSource = rawByJPEG[url]
-                // index 是 allFiles 全局 index。
+                // index is the global index within allFiles.
                 group.addTask {
                     await Self.prepareUnit(index: index, url: url, rawSource: rawSource, environment: environment)
                 }
@@ -94,9 +94,9 @@ extension ImageImporter {
         guard !Task.isCancelled else {
             return (index, nil, url, CancellationError())
         }
-        //   1a) 扩展名检查 (同步, 快)
+        //   1a) Extension check (synchronous, fast)
         guard environment.supportedExtensions.contains(url.pathExtension.lowercased()) else {
-            return (index, nil, url, nil)  // 不支持格式 = 跳过
+            return (index, nil, url, nil)  // Unsupported format → skip
         }
         let isImage = Self.supportedImageExtensions.contains(url.pathExtension.lowercased())
         let validated: ValidatedSource
@@ -106,14 +106,16 @@ extension ImageImporter {
             return (index, nil, url, error)
         }
         let fileCreatedAt = try? url.resourceValues(forKeys: [.creationDateKey]).creationDate
-        // 1b) file copy (background, IO 密集) — PhotoStorage.shared (单例, thread-safe)
+        // 1b) File copy (background, IO-heavy) — PhotoStorage.shared (singleton, thread-safe)
         let destURL: URL
         do {
-            destURL = try await copyPrimaryFile(url: url, canonicalExtension: validated.canonicalExtension, environment: environment)
+            destURL = try await copyPrimaryFile(
+                url: url, canonicalExtension: validated.canonicalExtension, environment: environment)
         } catch {
             return (index, nil, url, error)
         }
-        // 1b') 配对 RAW 存档复制。RAW 复制失败不阻断主 JPEG，配对降级为纯 JPEG。
+        // 1b') Paired RAW archive copy. A RAW copy failure does not block the primary JPEG;
+        // the pair degrades to JPEG only.
         var rawDestURL: URL? = nil
         if let rawSource {
             rawDestURL = await copyPairedRAW(rawSource: rawSource, environment: environment)
@@ -121,9 +123,9 @@ extension ImageImporter {
         guard !Task.isCancelled else {
             return cancelledPreparation(index: index, url: url, copied: (destURL, rawDestURL), environment: environment)
         }
-        // 1c) read size (同步, ImageIO)
+        // 1c) Read size (synchronous, ImageIO)
         let metadata = readFileMetadata(destURL: destURL, url: url, isImage: isImage, readsEXIF: environment.readsEXIF)
-        // 1d) hash 计算 (background, IO 密集)
+        // 1d) Hash computation (background, IO-heavy)
         let fileHash = await Self.computeFileHashAsync(at: destURL)
         guard !Task.isCancelled else {
             return cancelledPreparation(index: index, url: url, copied: (destURL, rawDestURL), environment: environment)
@@ -153,7 +155,8 @@ extension ImageImporter {
         let width: Int
         let height: Int
         if isImage {
-            let validation = try ImageContentValidator.validate(at: url, supportedExtensions: Self.supportedImageExtensions)
+            let validation = try ImageContentValidator.validate(
+                at: url, supportedExtensions: Self.supportedImageExtensions)
             width = validation.width
             height = validation.height
             canonicalExtension = validation.preferredExtension
@@ -190,7 +193,9 @@ extension ImageImporter {
             try environment.storage.copyImportFile(from: rawSource, to: rawDest)
             return rawDest
         } catch {
-            backgroundImporterLogger.error("ImageImporter.importURLs: 配对 RAW 复制失败, 降级为纯 JPEG url=\(rawSource.lastPathComponent, privacy: .private) error=\(error.localizedDescription, privacy: .private)")
+            backgroundImporterLogger.error(
+                "ImageImporter.importURLs: paired RAW copy failed, degrading to JPEG only url=\(rawSource.lastPathComponent, privacy: .private) error=\(error.localizedDescription, privacy: .private)"
+            )
             return nil
         }
     }
@@ -215,7 +220,8 @@ extension ImageImporter {
         let fileSize = (try? FileManager.default.attributesOfItem(atPath: destURL.path)[.size] as? Int64) ?? 0
         var exif = PhotoEXIF()
         if isImage, let imageSource = CGImageSourceCreateWithURL(destURL as CFURL, nil),
-           let properties = CGImageSourceCopyPropertiesAtIndex(imageSource, 0, nil) as? [CFString: Any] {
+            let properties = CGImageSourceCopyPropertiesAtIndex(imageSource, 0, nil) as? [CFString: Any]
+        {
             if readsEXIF {
                 exif = PhotoEXIFReader.parse(properties)
             }
@@ -223,7 +229,9 @@ extension ImageImporter {
             // The source was already validated before copy.
             // Keep the import valid if a second metadata-only
             // decode fails, while retaining its dimensions.
-            backgroundImporterLogger.error("ImageImporter.importURLs: 已验证图片的元数据解析失败, url=\(url.lastPathComponent, privacy: .private) dest=\(destURL.path, privacy: .private)")
+            backgroundImporterLogger.error(
+                "ImageImporter.importURLs: metadata parse failed for validated image, url=\(url.lastPathComponent, privacy: .private) dest=\(destURL.path, privacy: .private)"
+            )
         }
         return (fileSize, exif)
     }
@@ -241,11 +249,11 @@ struct PreparedImport: Sendable {
     let fileHash: String?
     let fileCreatedAt: Date?
     let exif: PhotoEXIF
-    /// 配对 RAW 在 Photos/ 里的存档路径（nil = 无配对）。
+    /// Archive path of the paired RAW inside Photos/ (nil = no pair).
     let rawDestURL: URL?
 
-    /// 本导入单元在 Photos/ 占用的所有文件（主文件 + 可选配对 RAW）。
-    /// 用于取消/失败时的统一补偿删除。
+    /// All files this import unit occupies inside Photos/ (primary file + optional paired RAW).
+    /// Used for unified compensation deletion on cancel or failure.
     var allManagedFileURLs: [URL] {
         var urls = [destURL]
         if let rawDestURL { urls.append(rawDestURL) }
@@ -253,6 +261,5 @@ struct PreparedImport: Sendable {
     }
 }
 
-
-// TaskGroup closure 内使用的 nonisolated logger。
+// Nonisolated logger used inside TaskGroup closures.
 nonisolated let backgroundImporterLogger = Logger(subsystem: Log.subsystem, category: "importer")

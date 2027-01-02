@@ -45,42 +45,61 @@ nonisolated extension LibraryBackupService {
         var completedBytes: Int64 = 0
         for (index, entry) in manifest.files.enumerated() {
             guard !isCancelled() else { throw ServiceError.cancelled }
-            try validateRelativePath(entry.path, limits: limits)
-            let url = payload.appendingPathComponent(entry.path).standardizedFileURL
-            guard url.path.hasPrefix(payload.standardizedFileURL.path + "/") else { throw ServiceError.invalidPath(entry.path) }
-            guard FileManager.default.fileExists(atPath: url.path) else { throw ServiceError.missingFile(entry.path) }
-            guard try fileSize(at: url) == entry.byteCount else { throw ServiceError.sizeMismatch(entry.path) }
-            guard try sha256(of: url) == entry.sha256 else { throw ServiceError.checksumMismatch(entry.path) }
-            let (nextBytes, overflow) = completedBytes.addingReportingOverflow(entry.byteCount)
-            guard !overflow, nextBytes <= limits.maximumTotalBytes else {
-                throw ServiceError.resourceLimitExceeded
-            }
-            completedBytes = nextBytes
-            progress(.init(phase: .verifying, completedFiles: index + 1, totalFiles: manifest.files.count, completedBytes: completedBytes, totalBytes: manifest.totalByteCount))
+            completedBytes = try verifiedBytes(
+                for: entry, in: payload, limits: limits, completedBytes: completedBytes
+            )
+            progress(
+                .init(
+                    phase: .verifying, completedFiles: index + 1, totalFiles: manifest.files.count,
+                    completedBytes: completedBytes, totalBytes: manifest.totalByteCount))
         }
         guard completedBytes == manifest.totalByteCount else { throw ServiceError.invalidPackage }
+    }
+
+    /// Verifies one manifest entry against the payload and returns the running
+    /// byte total after adding its size.
+    private static func verifiedBytes(
+        for entry: Manifest.File, in payload: URL, limits: PackageLimits, completedBytes: Int64
+    ) throws -> Int64 {
+        try validateRelativePath(entry.path, limits: limits)
+        let url = payload.appendingPathComponent(entry.path).standardizedFileURL
+        guard url.path.hasPrefix(payload.standardizedFileURL.path + "/") else {
+            throw ServiceError.invalidPath(entry.path)
+        }
+        guard FileManager.default.fileExists(atPath: url.path) else { throw ServiceError.missingFile(entry.path) }
+        guard try fileSize(at: url) == entry.byteCount else { throw ServiceError.sizeMismatch(entry.path) }
+        guard try sha256(of: url) == entry.sha256 else { throw ServiceError.checksumMismatch(entry.path) }
+        let (nextBytes, overflow) = completedBytes.addingReportingOverflow(entry.byteCount)
+        guard !overflow, nextBytes <= limits.maximumTotalBytes else {
+            throw ServiceError.resourceLimitExceeded
+        }
+        return nextBytes
     }
 
     static func validateDatabase(at url: URL) throws {
         var database: OpaquePointer?
         defer { if let database { sqlite3_close(database) } }
         guard sqlite3_open_v2(url.path, &database, SQLITE_OPEN_READONLY | SQLITE_OPEN_FULLMUTEX, nil) == SQLITE_OK,
-              let database else { throw ServiceError.invalidPackage }
+            let database
+        else { throw ServiceError.invalidPackage }
         var statement: OpaquePointer?
         defer { sqlite3_finalize(statement) }
         guard sqlite3_prepare_v2(database, "PRAGMA quick_check", -1, &statement, nil) == SQLITE_OK,
-              sqlite3_step(statement) == SQLITE_ROW,
-              let result = sqlite3_column_text(statement, 0),
-              String(cString: result) == "ok" else { throw ServiceError.invalidPackage }
+            sqlite3_step(statement) == SQLITE_ROW,
+            let result = sqlite3_column_text(statement, 0),
+            String(cString: result) == "ok"
+        else { throw ServiceError.invalidPackage }
         sqlite3_finalize(statement)
         statement = nil
         guard sqlite3_prepare_v2(database, "SELECT Z_PLIST FROM Z_METADATA LIMIT 1", -1, &statement, nil) == SQLITE_OK,
-              sqlite3_step(statement) == SQLITE_ROW,
-              let bytes = sqlite3_column_blob(statement, 0) else { throw ServiceError.invalidPackage }
+            sqlite3_step(statement) == SQLITE_ROW,
+            let bytes = sqlite3_column_blob(statement, 0)
+        else { throw ServiceError.invalidPackage }
         let data = Data(bytes: bytes, count: Int(sqlite3_column_bytes(statement, 0)))
         guard let metadata = try? PropertyListSerialization.propertyList(from: data, format: nil) as? [String: Any],
-              let hashes = metadata["NSStoreModelVersionHashes"] as? [String: Any],
-              Set(["Photo", "Folder", "Tag"]).isSubset(of: Set(hashes.keys)) else {
+            let hashes = metadata["NSStoreModelVersionHashes"] as? [String: Any],
+            Set(["Photo", "Folder", "Tag"]).isSubset(of: Set(hashes.keys))
+        else {
             throw ServiceError.invalidPackage
         }
     }
@@ -93,13 +112,15 @@ nonisolated extension LibraryBackupService {
         let keys: Set<URLResourceKey> = [.isRegularFileKey, .isSymbolicLinkKey]
         // Without an error handler Foundation can silently skip unreadable subtrees.
         let failure = OSAllocatedUnfairLock<(any Error)?>(initialState: nil)
-        guard let enumerator = FileManager.default.enumerator(
-            at: root, includingPropertiesForKeys: Array(keys),
-            errorHandler: { _, error in
-                failure.withLock { $0 = error }
-                return false
-            }
-        ) else { throw CocoaError(.fileReadUnknown) }
+        guard
+            let enumerator = FileManager.default.enumerator(
+                at: root, includingPropertiesForKeys: Array(keys),
+                errorHandler: { _, error in
+                    failure.withLock { $0 = error }
+                    return false
+                }
+            )
+        else { throw CocoaError(.fileReadUnknown) }
         var files: [URL] = []
         for case let url as URL in enumerator {
             let values = try url.resourceValues(forKeys: keys)
@@ -151,9 +172,12 @@ nonisolated extension LibraryBackupService {
             if let destination { sqlite3_close(destination) }
         }
         guard sqlite3_open_v2(sourceURL.path, &source, SQLITE_OPEN_READONLY | SQLITE_OPEN_FULLMUTEX, nil) == SQLITE_OK,
-              let source,
-              sqlite3_open_v2(destinationURL.path, &destination, SQLITE_OPEN_READWRITE | SQLITE_OPEN_CREATE | SQLITE_OPEN_FULLMUTEX, nil) == SQLITE_OK,
-              let destination else {
+            let source,
+            sqlite3_open_v2(
+                destinationURL.path, &destination, SQLITE_OPEN_READWRITE | SQLITE_OPEN_CREATE | SQLITE_OPEN_FULLMUTEX,
+                nil) == SQLITE_OK,
+            let destination
+        else {
             throw ServiceError.databaseSnapshotFailed
         }
         sqlite3_busy_timeout(source, 2_000)
@@ -161,6 +185,14 @@ nonisolated extension LibraryBackupService {
         guard let backup = sqlite3_backup_init(destination, "main", source, "main") else {
             throw ServiceError.databaseSnapshotFailed
         }
+        try copyDatabase(backup: backup, destination: destination, isCancelled: isCancelled)
+    }
+
+    /// Steps a SQLite online backup to completion and switches the snapshot to
+    /// rollback-journal mode so the copy is self-contained.
+    private static func copyDatabase(
+        backup: OpaquePointer, destination: OpaquePointer, isCancelled: @Sendable () -> Bool
+    ) throws {
         var finishedBackup = false
         defer {
             if !finishedBackup { sqlite3_backup_finish(backup) }
@@ -172,7 +204,8 @@ nonisolated extension LibraryBackupService {
                 let finishResult = sqlite3_backup_finish(backup)
                 finishedBackup = true
                 guard finishResult == SQLITE_OK,
-                      sqlite3_exec(destination, "PRAGMA journal_mode=DELETE", nil, nil, nil) == SQLITE_OK else {
+                    sqlite3_exec(destination, "PRAGMA journal_mode=DELETE", nil, nil, nil) == SQLITE_OK
+                else {
                     throw ServiceError.databaseSnapshotFailed
                 }
                 return
@@ -200,10 +233,11 @@ nonisolated extension LibraryBackupService {
     static func validateRelativePath(_ path: String, limits: PackageLimits) throws {
         let components = path.split(separator: "/", omittingEmptySubsequences: false)
         guard !path.isEmpty,
-              path.utf8.count <= limits.maximumPathLength,
-              components.count <= limits.maximumPathDepth,
-              !path.hasPrefix("/"),
-              !components.contains(where: { $0.isEmpty || $0 == "." || $0 == ".." }) else {
+            path.utf8.count <= limits.maximumPathLength,
+            components.count <= limits.maximumPathDepth,
+            !path.hasPrefix("/"),
+            !components.contains(where: { $0.isEmpty || $0 == "." || $0 == ".." })
+        else {
             throw ServiceError.invalidPath(path)
         }
     }
@@ -217,8 +251,9 @@ nonisolated extension LibraryBackupService {
 
     static func validateManifest(_ manifest: Manifest, limits: PackageLimits) throws {
         guard manifest.files.count <= limits.maximumFileCount,
-              manifest.totalByteCount >= 0,
-              manifest.totalByteCount <= limits.maximumTotalBytes else {
+            manifest.totalByteCount >= 0,
+            manifest.totalByteCount <= limits.maximumTotalBytes
+        else {
             throw ServiceError.resourceLimitExceeded
         }
         var paths = Set<String>()
@@ -226,9 +261,10 @@ nonisolated extension LibraryBackupService {
         for entry in manifest.files {
             try validateRelativePath(entry.path, limits: limits)
             guard entry.byteCount >= 0,
-                  entry.byteCount <= limits.maximumFileBytes,
-                  entry.sha256.count == 64,
-                  entry.sha256.allSatisfy({ $0.isHexDigit }) else {
+                entry.byteCount <= limits.maximumFileBytes,
+                entry.sha256.count == 64,
+                entry.sha256.allSatisfy({ $0.isHexDigit })
+            else {
                 throw ServiceError.resourceLimitExceeded
             }
             guard paths.insert(entry.path).inserted else { throw ServiceError.invalidPackage }
@@ -246,7 +282,8 @@ nonisolated extension LibraryBackupService {
     }
 
     static func sha256(of url: URL) throws -> String {
-        let handle = try FileHandle(forReadingFrom: url); defer { try? handle.close() }
+        let handle = try FileHandle(forReadingFrom: url)
+        defer { try? handle.close() }
         var hasher = SHA256()
         while let data = try handle.read(upToCount: 1024 * 1024), !data.isEmpty { hasher.update(data: data) }
         return hasher.finalize().map { String(format: "%02x", $0) }.joined()

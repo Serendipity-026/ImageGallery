@@ -1,3 +1,10 @@
+//
+//  AIEngineDetection.swift
+//  ImageGallery
+//
+//  Detects installed AI engines and reports whether each can accept image input.
+//
+
 import AppKit
 import Vision
 
@@ -74,9 +81,12 @@ nonisolated struct AIEngineDetection: Sendable {
     }
 
     private static func checkVision() async throws -> Bool {
-        guard let canvas = CGContext(data: nil, width: 256, height: 256, bitsPerComponent: 8,
-                                     bytesPerRow: 0, space: CGColorSpaceCreateDeviceRGB(),
-                                     bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue) else { return false }
+        guard
+            let canvas = CGContext(
+                data: nil, width: 256, height: 256, bitsPerComponent: 8,
+                bytesPerRow: 0, space: CGColorSpaceCreateDeviceRGB(),
+                bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue)
+        else { return false }
         canvas.setFillColor(gray: 1, alpha: 1)
         canvas.fillEllipse(in: CGRect(x: 64, y: 64, width: 128, height: 128))
         guard let image = canvas.makeImage() else { return false }

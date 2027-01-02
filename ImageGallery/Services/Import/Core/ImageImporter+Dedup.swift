@@ -7,54 +7,55 @@
 //  identify files already present in the library. Hashing itself lives in
 //  ImageImporter+Collect.swift so duplicate checks and imports share one loop.
 //
-//  关联字段:
-//    - ImageImporter 主 struct (主 file) — dedup func 是 ImageImporter 成员方法
-//    - Photo @Model (SwiftData) — fileHash 字段
-//    - ModelContext (ImageImporter.modelContext) — fetch 现有 photo
-//    - CryptoKit.SHA256 (Foundation) — 算新 URL 的 fileHash
-//    - importURLs — 调 dedup func
-//    - ContentViewModel.startImport (Models/ViewModel) — 接 dedup 结果决定 confirm dialog
+//  Related symbols:
+//    - ImageImporter (main file) — dedup is an ImageImporter member method
+//    - Photo @Model (SwiftData) — fileHash field
+//    - ModelContext (ImageImporter.modelContext) — fetches existing photos
+//    - CryptoKit.SHA256 (Foundation) — hashes incoming URLs
+//    - importURLs — calls dedup
+//    - ContentViewModel.startImport (Models/ViewModel) — uses the result to decide the confirmation dialog
 //
 
 import Foundation
 import SwiftData
 
 extension ImageImporter {
-    // MARK: - 重复检测
+    // MARK: - Duplicate Detection
 
-    /// 重复检测结果。
-    /// 导入前扫现有 photo 的 fileHash + 算新 urls 的 fileHash，返回已存在的 URL
+    /// Duplicate check result.
+    /// Scans existing photos' fileHash values and hashes incoming URLs, returning
+    /// the source URLs that already exist in the library.
     struct DuplicateCheckResult: Sendable {
-        let existing: [URL]   // 已存在（fileHash 匹配）的源 URL
-        let newCount: Int      // 真正新文件的数量
-        let totalCount: Int    // 总数
+        let existing: [URL]  // Source URLs already present (matching fileHash)
+        let newCount: Int  // Truly new files
+        let totalCount: Int  // Total count
 
         var hasDuplicates: Bool { !existing.isEmpty }
     }
 
-    /// 异步重复检测，在后台 actor 跑 SHA256，不阻塞 main thread。
-    /// - 进度回调 onProgress(current, total) — 算完一张调一次
-    /// - onProgress 在 @MainActor 上下文调用（content view 用 await + 闭包自动 MainActor 跳）
+    /// Async duplicate check that runs SHA256 on a background actor without blocking the main thread.
+    /// - Progress callback onProgress(current, total) — called once per hashed file
+    /// - onProgress runs in a @MainActor context (the content view awaits and the closure hops to MainActor)
     static func checkDuplicatesAsync(
         newURLs: [URL],
         in modelContext: ModelContext,
         onProgress: @MainActor @Sendable @escaping (Int, Int) -> Void = { _, _ in }
     ) async -> DuplicateCheckResult {
-        // 1. 先在主线程拉现有 fileHash（SwiftData 限制）。
-        // 只 fetch fileHash 列，避免把 Photo 对象和无关字段装入内存。
+        // 1. Fetch existing fileHash values on the main thread first (SwiftData restriction).
+        // Fetch only the fileHash column so Photo objects and unrelated fields stay out of memory.
         var existingFetch = FetchDescriptor<Photo>(predicate: #Predicate { $0.fileHash != nil })
         existingFetch.propertiesToFetch = [\Photo.fileHash]
         let existingPhotos = (try? modelContext.fetch(existingFetch)) ?? []
         let existingHashesSet: Set<String> = Set(existingPhotos.compactMap { $0.fileHash })
 
-        // 2. 后台 actor 算新 urls 的 fileHash，不阻塞主线程。
+        // 2. Hash incoming URLs on a background actor without blocking the main thread.
         let total = newURLs.count
         var existing: [URL] = []
         var newCount = 0
         for outerBatch in Self.hashBatches(for: newURLs.count) {
             if Task.isCancelled { break }
             let batchResults = await Self.hashBatch(newURLs: newURLs, outerBatch: outerBatch)
-            // TaskGroup 完成顺序不保证；按 index 排序后再报告进度。
+            // TaskGroup completion order is not guaranteed; sort by index before reporting progress.
             for (index, url, hash) in batchResults.sorted(by: { $0.0 < $1.0 }) {
                 guard let url = url else { continue }
                 if let hash = hash, existingHashesSet.contains(hash) {
@@ -62,7 +63,7 @@ extension ImageImporter {
                 } else {
                     newCount += 1
                 }
-                // onProgress 是 sync @MainActor closure。
+                // onProgress is a synchronous @MainActor closure.
                 onProgress(index + 1, total)
             }
         }
@@ -74,8 +75,8 @@ extension ImageImporter {
         )
     }
 
-    /// 分批 addTask + 每批 drain，限制并发 IO 和 file descriptor 数量。
-    /// inner batch 8 个，outer batch 3 段并发，总并发上限 24。
+    /// Adds tasks in batches and drains each batch to bound concurrent IO and file descriptors.
+    /// Inner batches hold 8 files, 3 outer batches run concurrently, capping total concurrency at 24.
     private static func hashBatches(for count: Int) -> [[[Int]]] {
         let batchSize = 8
         let innerBatches = stride(from: 0, to: count, by: batchSize).map { start -> [Int] in

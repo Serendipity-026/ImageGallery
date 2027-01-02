@@ -36,7 +36,9 @@ extension RecycleBinService {
         let publication: LibraryMutationPublication.Purge
     }
 
-    func purgeSelectedIDs(_ selectedIDs: Set<UUID>, expiredBefore cutoff: Date?) async -> PermanentDeletionTransaction.Success? {
+    func purgeSelectedIDs(_ selectedIDs: Set<UUID>, expiredBefore cutoff: Date?) async -> PermanentDeletionTransaction
+        .Success?
+    {
         guard let preparation = preparePurge(selectedIDs: selectedIDs, cutoff: cutoff) else { return nil }
         let deletionContext = preparation.context
         let plan = preparation.plan
@@ -47,9 +49,10 @@ extension RecycleBinService {
 
         let storage = storage
         let container = modelContext.container
-        let expected = Dictionary(uniqueKeysWithValues: storedPhotos.map {
-            ($0.id, PurgeFileState(url: $0.fileURL, raw: $0.rawFileURL, trash: $0.trashedAt))
-        })
+        let expected = Dictionary(
+            uniqueKeysWithValues: storedPhotos.map {
+                ($0.id, PurgeFileState(url: $0.fileURL, raw: $0.rawFileURL, trash: $0.trashedAt))
+            })
         let purgePublication = LibraryMutationPublication.Purge(
             photos: storedPhotos, metadata: storedMetadata, memberships: storedMemberships
         )
@@ -75,7 +78,8 @@ extension RecycleBinService {
             // before yielding so a retained context cannot later commit failed
             // deletions after their files have been restored.
             deletionContext.rollback()
-            await handlePurgeSaveFailure(error, stagedTransaction: stagedTransaction, storage: storage, onError: onError)
+            await handlePurgeSaveFailure(
+                error, stagedTransaction: stagedTransaction, storage: storage, onError: onError)
             return nil
         }
     }
@@ -95,7 +99,10 @@ extension RecycleBinService {
         deletionContext.autosaveEnabled = false
         let plan: DeletionPlan
         do {
-            guard let loaded = try loadDeletionPlan(selectedIDs: selectedIDs, cutoff: cutoff, in: deletionContext, container: modelContext.container) else {
+            guard
+                let loaded = try loadDeletionPlan(
+                    selectedIDs: selectedIDs, cutoff: cutoff, in: deletionContext, container: modelContext.container)
+            else {
                 // A restore may have completed while waiting for another window's purge.
                 return nil
             }
@@ -137,12 +144,12 @@ extension RecycleBinService {
         _ result: Result<PermanentDeletionFileTransaction, Error>
     ) async -> PermanentDeletionFileTransaction? {
         switch result {
-        case let .success(transaction):
+        case .success(let transaction):
             return transaction
-        case let .failure(error as PermanentDeletionFileTransaction.StageFailure):
+        case .failure(let error as PermanentDeletionFileTransaction.StageFailure):
             await reportStagingFailure(error)
             return nil
-        case let .failure(error):
+        case .failure(let error):
             reportPermanentDeletionPreflightFailure(error)
             return nil
         }
@@ -172,7 +179,7 @@ extension RecycleBinService {
                 // The journal stays on disk, so startup recovery keeps
                 // the operation visible instead of losing this failure.
                 Logger.swiftData.fault(
-                    "撤销暂存后恢复日志删除失败，已留给启动恢复处理: \(error.localizedDescription, privacy: .private)"
+                    "Failed to delete the recovery journal after undoing staging; startup recovery will handle it: \(error.localizedDescription, privacy: .private)"
                 )
             }
         }.value
@@ -184,7 +191,8 @@ extension RecycleBinService {
     ) throws {
         // New drafts may have appeared while staging suspended the actor.
         // Restore this attempt's files rather than discarding those edits.
-        guard !LibraryMutationPublication.hasPendingChanges(affecting: attempt.selectedIDs, including: modelContext) else {
+        guard !LibraryMutationPublication.hasPendingChanges(affecting: attempt.selectedIDs, including: modelContext)
+        else {
             throw PermanentDeletionError(message: Copy.Feedback.permanentDeletionUnsavedPhoto)
         }
         // Staging yielded the actor. Re-read through a fresh context: an
@@ -212,16 +220,17 @@ extension RecycleBinService {
         let currentSelected = currentPhotos.filter { selectedIDs.contains($0.id) }
         let stagedPaths = Set(stagedTransaction.records.map { PhotoFileReferenceIndex.path(for: $0.originalURL) })
         guard currentSelected.count == selectedIDs.count,
-              currentSelected.allSatisfy({ photo in
-                  guard let original = expected[photo.id] else { return false }
-                  return original.url == photo.fileURL && original.raw == photo.rawFileURL
-                      && original.trash == photo.trashedAt
-              }),
-              !currentPhotos.contains(where: { photo in
-                  guard !selectedIDs.contains(photo.id), !stagedPaths.isEmpty else { return false }
-                  if stagedPaths.contains(PhotoFileReferenceIndex.path(for: photo.fileURL)) { return true }
-                  return photo.rawFileURL.map { stagedPaths.contains(PhotoFileReferenceIndex.path(for: $0)) } ?? false
-              }) else {
+            currentSelected.allSatisfy({ photo in
+                guard let original = expected[photo.id] else { return false }
+                return original.url == photo.fileURL && original.raw == photo.rawFileURL
+                    && original.trash == photo.trashedAt
+            }),
+            !currentPhotos.contains(where: { photo in
+                guard !selectedIDs.contains(photo.id), !stagedPaths.isEmpty else { return false }
+                if stagedPaths.contains(PhotoFileReferenceIndex.path(for: photo.fileURL)) { return true }
+                return photo.rawFileURL.map { stagedPaths.contains(PhotoFileReferenceIndex.path(for: $0)) } ?? false
+            })
+        else {
             throw PermanentDeletionError(message: Copy.Feedback.permanentDeletionUnsavedPhoto)
         }
     }
@@ -254,7 +263,8 @@ extension RecycleBinService {
             photoIDs: attempt.selectedIDs, storage: attempt.storage, container: attempt.container
         )
         for error in versionCleanupErrors {
-            Logger.swiftData.error("Permanent deletion version cleanup deferred: \(error.localizedDescription, privacy: .private)")
+            Logger.swiftData.error(
+                "Permanent deletion version cleanup deferred: \(error.localizedDescription, privacy: .private)")
             onError(error)
         }
 
@@ -283,7 +293,7 @@ extension RecycleBinService {
                 try stagedTransaction.completeJournal()
             } catch {
                 Logger.swiftData.fault(
-                    "永久删除完成后恢复日志删除失败，已留给启动恢复处理: \(error.localizedDescription, privacy: .private)"
+                    "Failed to delete the recovery journal after permanent deletion completed; startup recovery will handle it: \(error.localizedDescription, privacy: .private)"
                 )
             }
         }.value

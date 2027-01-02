@@ -4,32 +4,34 @@
 //
 //  Shared AppleScript command infrastructure.
 //
-//  支持 7 个 commands: open / import / set rating / select / search / create folder / add tag.
+//  Supports 7 commands: open / import / set rating / select / search / create folder / add tag.
 //
-//  桥接策略:
-//    1. .sdef (ImageGallery.sdef) 定义 AppleScript 字典: 7 commands
-//    2. NSScriptCommand 子类 (+Xxx file): performDefaultImplementation() 解析参数
-//    3. NSScriptCommand 把类型化请求交给 ExternalCommandBridge
-//    4. 主窗口模型统一路由请求到 grid / import 子模型
+//  Bridge strategy:
+//    1. The .sdef dictionary (ImageGallery.sdef) declares the 7 commands.
+//    2. NSScriptCommand subclasses (+Xxx files) parse arguments in performDefaultImplementation().
+//    3. Each subclass passes a typed request to ExternalCommandBridge.
+//    4. The main window model routes requests to the grid / import sub-models.
 //
-//  主 file 只保留共享基础设施：AppleScriptErrorCode enum、NSScriptCommand helper、
-//  Notification.Name bridge。各 Command 业务类放在 +Xxx files。
+//  This file keeps only shared infrastructure: the AppleScriptErrorCode enum,
+//  the NSScriptCommand helper, and the Notification.Name bridge. Each command
+//  class lives in its own +Xxx file.
 //
-//  关联字段:
-//    - 7 Command 业务类 (Views/Services/AppleScriptCommands+{Open,Import,SetRating,Select,Search,CreateFolder,AddTag}.swift)
-//    - AppleScriptErrorCode (主 file) — 7 Command 共享错误码
-//    - NSScriptCommand extension (主 file) — setScriptError 桥接 helper
-//    - ExternalCommandBridge — AppKit/Apple Event 到 SwiftUI 的窄桥接
+//  Related symbols:
+//    - 7 command classes (Views/Services/AppleScriptCommands+{Open,Import,SetRating,Select,Search,CreateFolder,AddTag}.swift)
+//    - AppleScriptErrorCode (this file) — error codes shared by the 7 commands
+//    - NSScriptCommand extension (this file) — setScriptError bridge helper
+//    - ExternalCommandBridge — narrow bridge from AppKit / Apple Events to SwiftUI
 //
 
-import Foundation
 @preconcurrency import AppKit
+import Foundation
 import os
 
-// MARK: - AppleScript 错误码
-// 7 Command 共享 AppleScriptErrorCode enum。
-// macOS 标准 Apple Event 错误码 (-43 / -1728 / -1701 / -1708 等) + 业务专属错误 (-100 / -101)
-// AppleScript 端 try/catch 可拿到 number + string:
+// MARK: - AppleScript Error Codes
+// AppleScriptErrorCode shared by the 7 commands.
+// macOS standard Apple Event error codes (-43 / -1728 / -1701 / -1708, etc.)
+// plus app-specific codes (-100 / -101). AppleScript can read the number and
+// message through try/catch:
 //   try
 //     tell application "ImageGallery" to import POSIX file "/nonexistent.jpg"
 //   on error errMsg number errNum
@@ -37,33 +39,34 @@ import os
 //   end try
 //   → "Error: File not found (/nonexistent.jpg) (-43)"
 //
-// 跟 macOS Photos 真版 AppleScript 字典对齐:
-//   Photos 真版 import file not found → -43 (FnfErr)
-//   Photos 真版 photo/album not found → -1728 (ErrAEEventNotHandled)
-//   Photos 真版 parameter missing → -1701 (ErrAEParamMissed)
+// Aligned with the standard macOS Photos AppleScript dictionary:
+//   Photos import file not found → -43 (FnfErr)
+//   Photos photo/album not found → -1728 (ErrAEEventNotHandled)
+//   Photos parameter missing → -1701 (ErrAEParamMissed)
 enum AppleScriptErrorCode: Int {
-    /// -43 file not found (FnfErr) — POSIX file 路径不存在
+    /// -43 file not found (FnfErr) — the POSIX file path does not exist.
     case fileNotFound = -43
-    /// -1728 can't get reference (ErrAEEventNotHandled) — photo / tag / folder 不存在
+    /// -1728 can't get reference (ErrAEEventNotHandled) — photo / tag / folder does not exist.
     case objectNotFound = -1728
-    /// -1701 parameter missing (ErrAEParamMissed) — AppleScript directParameter 缺
+    /// -1701 parameter missing (ErrAEParamMissed) — AppleScript directParameter is missing.
     case parameterMissing = -1701
-    /// -1708 general AE error (ErrAECantHandle) — 其他未分类错误
+    /// -1708 general AE error (ErrAECantHandle) — any other unclassified error.
     case generalError = -1708
-    /// -100 业务专属: 当前无 single selection (跟 Photos 真版 rating command 行为对齐)
-    ///   Photos 真版 `set rating of photo 1 to 5` 当 photo 1 不存在 → -1728
-    ///   我们的 `set rating` 不指定 photo, 直接对当前 single-selected 评分
-    ///   失败场景: 0 张选中 / 多张选中 → -100
+    /// -100 app-specific: no single selection (aligned with Photos' rating command).
+    ///   Photos `set rating of photo 1 to 5` returns -1728 when photo 1 does not exist.
+    ///   Our `set rating` takes no photo reference and rates the current single
+    ///   selection; failure cases: 0 selected or multiple selected → -100.
     case noSelection = -100
-    /// -101 业务专属: rating 值越界 (0-5 之外)
+    /// -101 app-specific: rating value out of range (outside 0-5).
     case ratingOutOfRange = -101
 }
 
 extension NSScriptCommand {
-    /// 统一设置 AppleScript 错误码和错误消息。
-    /// NSScriptCommand performDefaultImplementation 是 nonisolated override。
-    /// AppKit 正常从主线程调用，但 Swift Testing 可从后台执行此路径；同步切换
-    /// 至主队列后再访问 AppKit 属性，避免错误地承诺当前已在 MainActor。
+    /// Sets the AppleScript error code and message together.
+    /// NSScriptCommand performDefaultImplementation is a nonisolated override.
+    /// AppKit normally invokes it on the main thread, but Swift Testing can run
+    /// this path from a background thread; switch to the main queue synchronously
+    /// before touching AppKit properties instead of falsely assuming MainActor.
     nonisolated func setScriptError(_ code: AppleScriptErrorCode, message: String) {
         let applyError = {
             // These Objective-C properties are KVC-compliant. Accessing them

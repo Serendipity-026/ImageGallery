@@ -1,3 +1,10 @@
+//
+//  PhotoRelinkingService.swift
+//  ImageGallery
+//
+//  Relinks missing photo files to user-chosen replacements in a journaled transaction.
+//
+
 import Foundation
 import SwiftData
 import os
@@ -72,7 +79,8 @@ enum PhotoRelinkingService {
         }
         let filename: String
         if let canonicalExtension, !canonicalExtension.isEmpty {
-            filename = sourceURL.deletingPathExtension().lastPathComponent
+            filename =
+                sourceURL.deletingPathExtension().lastPathComponent
                 + "." + canonicalExtension.lowercased()
         } else {
             filename = sourceURL.lastPathComponent
@@ -112,8 +120,11 @@ enum PhotoRelinkingService {
             didCommit(result)
             // A failed journal removal after commit is not a failed relink:
             // startup will find the persisted Photo and retain its original.
-            do { try await journal.complete() }
-            catch { Logger.app.error("重新定位原片后保留恢复日志: \(error.localizedDescription, privacy: .private)") }
+            do { try await journal.complete() } catch {
+                Logger.app.error(
+                    "Retained recovery journal after relinking the original: \(error.localizedDescription, privacy: .private)"
+                )
+            }
             return result
         } catch {
             // Remove the journal only after compensation succeeds. A backup
@@ -129,7 +140,9 @@ enum PhotoRelinkingService {
                 }
                 try await journal.complete()
             } catch {
-                Logger.app.error("重新定位失败后保留副本恢复日志: \(error.localizedDescription, privacy: .private)")
+                Logger.app.error(
+                    "Retained copy recovery journal after relinking failed: \(error.localizedDescription, privacy: .private)"
+                )
             }
             throw error
         }
@@ -144,16 +157,22 @@ enum PhotoRelinkingService {
         let context = ModelContext(container)
         context.autosaveEnabled = false
         do {
-            guard let photo = try context.fetch(FetchDescriptor<Photo>(
-                predicate: #Predicate { $0.id == photoID }
-            )).first,
-                  photo.fileURL.standardizedFileURL.path == expectedURL.standardizedFileURL.path,
-                  !FileManager.default.isReadableFile(atPath: expectedURL.path) else {
+            guard
+                let photo = try context.fetch(
+                    FetchDescriptor<Photo>(
+                        predicate: #Predicate { $0.id == photoID }
+                    )
+                ).first,
+                photo.fileURL.standardizedFileURL.path == expectedURL.standardizedFileURL.path,
+                !FileManager.default.isReadableFile(atPath: expectedURL.path)
+            else {
                 throw ChangeError.stalePhoto
             }
-            let existing = try context.fetch(FetchDescriptor<PhotoMetadata>(
-                predicate: #Predicate { $0.photoID == photoID }
-            )).first
+            let existing = try context.fetch(
+                FetchDescriptor<PhotoMetadata>(
+                    predicate: #Predicate { $0.photoID == photoID }
+                )
+            ).first
             let publication = LibraryMutationPublication.Transaction(
                 photos: [photo], metadata: existing.map { [$0] } ?? []
             )
@@ -162,25 +181,7 @@ enum PhotoRelinkingService {
                 importedAt: photo.importedAt, preferredSource: preferredTimeSource,
                 readsEXIF: readsEXIF
             )
-            let metadata = existing ?? PhotoMetadata(
-                photoID: photoID, capturedAt: draft.capturedAt,
-                captureDateSource: draft.captureDateSource
-            )
-            if existing == nil { context.insert(metadata) }
-            if metadata.captureDateSource != .userEdited {
-                metadata.capturedAt = draft.capturedAt
-                metadata.captureDateSource = draft.captureDateSource
-            }
-            metadata.fileCreatedAt = draft.fileCreatedAt
-            metadata.originalTimeZoneOffsetMinutes = draft.originalTimeZoneOffsetMinutes
-            metadata.originalDateTimeText = draft.originalDateTimeText
-            metadata.camera = draft.camera
-            metadata.lens = draft.lens
-            metadata.focalLengthMM = draft.focalLengthMM
-            metadata.apertureFNumber = draft.apertureFNumber
-            metadata.exposureSeconds = draft.exposureSeconds
-            metadata.iso = draft.iso
-            metadata.updatedAt = .now
+            let metadata = updateMetadata(existing, draft: draft, photoID: photoID, in: context)
             let result = Result(
                 photoID: photoID, filename: filename, identity: identity,
                 metadata: PhotoMetadataSnapshot(metadata: metadata)
@@ -189,7 +190,8 @@ enum PhotoRelinkingService {
             try beforeSave()
             try Task.checkCancellation()
             guard identity.isCurrent(at: identity.url), storage.isManagedPhotoFile(identity.url),
-                  !FileManager.default.isReadableFile(atPath: expectedURL.path) else {
+                !FileManager.default.isReadableFile(atPath: expectedURL.path)
+            else {
                 throw ChangeError.changedFile
             }
             try context.save()
@@ -199,5 +201,34 @@ enum PhotoRelinkingService {
             context.rollback()
             throw error
         }
+    }
+
+    /// Inserts or updates the metadata row from the replacement's resolved
+    /// draft, keeping an explicit user-edited capture date intact.
+    private static func updateMetadata(
+        _ existing: PhotoMetadata?, draft: PhotoMetadataDraft, photoID: UUID, in context: ModelContext
+    ) -> PhotoMetadata {
+        let metadata =
+            existing
+            ?? PhotoMetadata(
+                photoID: photoID, capturedAt: draft.capturedAt,
+                captureDateSource: draft.captureDateSource
+            )
+        if existing == nil { context.insert(metadata) }
+        if metadata.captureDateSource != .userEdited {
+            metadata.capturedAt = draft.capturedAt
+            metadata.captureDateSource = draft.captureDateSource
+        }
+        metadata.fileCreatedAt = draft.fileCreatedAt
+        metadata.originalTimeZoneOffsetMinutes = draft.originalTimeZoneOffsetMinutes
+        metadata.originalDateTimeText = draft.originalDateTimeText
+        metadata.camera = draft.camera
+        metadata.lens = draft.lens
+        metadata.focalLengthMM = draft.focalLengthMM
+        metadata.apertureFNumber = draft.apertureFNumber
+        metadata.exposureSeconds = draft.exposureSeconds
+        metadata.iso = draft.iso
+        metadata.updatedAt = .now
+        return metadata
     }
 }

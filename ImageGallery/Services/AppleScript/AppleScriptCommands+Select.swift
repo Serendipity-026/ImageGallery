@@ -4,36 +4,36 @@
 //
 //  AppleScript `select` command.
 //  AppleScript: tell application "ImageGallery" to select "UUID-string"
-//  行为: 写入 pending photo id，由 ContentView onAppear 消费。
+//  Behavior: stores a pending photo id that ContentView consumes in onAppear.
 //
-//  关联字段:
-//    - NSScriptCommand (AppKit) — SelectCommand 父类
+//  Related symbols:
+//    - NSScriptCommand (AppKit) — SelectCommand superclass
 //    - UserDefaults pending photo bridge key
-//    - ContentView.onAppear 端 — 消费 UserDefaults 选 photo
+//    - ContentView.onAppear — consumes the pending photo id from UserDefaults
 //
 
-import os
-import Foundation
 import AppKit
+import Foundation
+import os
 
 @objc(SelectCommand)
 nonisolated final class SelectCommand: NSScriptCommand {
     override func performDefaultImplementation() -> Any? {
-        // 缺 directParameter → -1701 parameter missing。
+        // Missing directParameter → -1701 parameter missing.
         guard let directParameter = directParameter else {
-            Logger.app.error("SelectCommand 缺 directParameter")
+            Logger.app.error("SelectCommand missing directParameter")
             setScriptError(.parameterMissing, message: "select command requires a photo ID (UUID)")
             return false
         }
-        // directParameter 不是 String → -1708 general error。
+        // directParameter is not a String → -1708 general error.
         guard let photoId = directParameter as? String else {
-            Logger.app.error("SelectCommand directParameter 不是 String")
+            Logger.app.error("SelectCommand directParameter is not a String")
             setScriptError(.generalError, message: "select requires a string UUID, got \(type(of: directParameter))")
             return false
         }
-        // UUID 格式非法 → -1728 object not found；这里提前给 AppleScript 端反馈。
+        // Malformed UUID → -1728 object not found; fail early so AppleScript gets feedback.
         guard let id = UUID(uuidString: photoId) else {
-            Logger.app.error("SelectCommand photoId 不是合法 UUID: \(photoId, privacy: .private)")
+            Logger.app.error("SelectCommand photoId is not a valid UUID: \(photoId, privacy: .private)")
             setScriptError(.objectNotFound, message: "Invalid UUID: \(photoId)")
             return false
         }

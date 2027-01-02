@@ -354,9 +354,9 @@
     "parameters": 1
   },
   "Services/DuplicateCleanupService.swift::clean": {
-    "branches": 13,
+    "branches": 11,
     "depth": 4,
-    "lines": 135,
+    "lines": 128,
     "parameters": 4
   },
   "Services/DuplicateCleanupService.swift::merge": {
@@ -365,46 +365,28 @@
     "lines": 42,
     "parameters": 7
   },
-  "Services/DuplicateCleanupService.swift::mergeMetadata": {
-    "branches": 11,
-    "depth": 2,
-    "lines": 57,
-    "parameters": 2
-  },
-  "Services/Editing/OriginalEditRetention.swift::releaseAfterPurge": {
-    "branches": 11,
-    "depth": 3,
-    "lines": 38,
-    "parameters": 3
-  },
   "Services/Editing/PhotoRotationCoordinator.swift::enqueue": {
-    "branches": 3,
-    "depth": 3,
-    "lines": 28,
+    "branches": 2,
+    "depth": 2,
+    "lines": 26,
     "parameters": 8
   },
   "Services/Editing/PhotoRotationCoordinator.swift::perform": {
-    "branches": 9,
-    "depth": 3,
-    "lines": 58,
+    "branches": 2,
+    "depth": 2,
+    "lines": 19,
     "parameters": 8
   },
   "Services/FileOperations/FileOperationRecoveryJournal.swift::recoverIncompleteOperations": {
-    "branches": 11,
+    "branches": 9,
     "depth": 3,
-    "lines": 74,
+    "lines": 62,
     "parameters": 2
   },
-  "Services/FileOperations/FileOperationRecoveryJournal.swift::recoverPermanentDeletion": {
-    "branches": 10,
-    "depth": 5,
-    "lines": 37,
-    "parameters": 4
-  },
   "Services/FileOperations/PhotoRelinkingService.swift::commit": {
-    "branches": 5,
+    "branches": 3,
     "depth": 3,
-    "lines": 65,
+    "lines": 54,
     "parameters": 9
   },
   "Services/Intelligence/AIEngineDetection.swift::status": {
@@ -413,71 +395,17 @@
     "lines": 30,
     "parameters": 1
   },
-  "Services/Library/Backup/LibraryBackupService+PackageIO.swift::createSQLiteSnapshot": {
-    "branches": 11,
-    "depth": 4,
-    "lines": 48,
-    "parameters": 3
-  },
-  "Services/Library/Backup/LibraryBackupService+PackageIO.swift::verifyFiles": {
-    "branches": 11,
-    "depth": 3,
-    "lines": 30,
-    "parameters": 4
-  },
   "Services/Library/Backup/LibraryBackupService.swift::createBackup": {
     "branches": 14,
     "depth": 3,
-    "lines": 113,
+    "lines": 112,
     "parameters": 7
-  },
-  "Services/Library/LibraryHealthService.swift::repair": {
-    "branches": 13,
-    "depth": 5,
-    "lines": 68,
-    "parameters": 3
   },
   "Services/Library/LibraryHealthService.swift::scan": {
     "branches": 11,
     "depth": 3,
     "lines": 44,
     "parameters": 1
-  },
-  "Services/Library/LibraryInstanceLock.swift::acquireDescriptor": {
-    "branches": 12,
-    "depth": 2,
-    "lines": 33,
-    "parameters": 2
-  },
-  "Services/Library/LibraryMutationPublication.swift::apply#1": {
-    "branches": 15,
-    "depth": 3,
-    "lines": 32,
-    "parameters": 3
-  },
-  "Services/Library/LibraryMutationPublication.swift::apply#2": {
-    "branches": 11,
-    "depth": 2,
-    "lines": 15,
-    "parameters": 2
-  },
-  "Services/Library/LibraryMutationPublication.swift::hasPendingChanges": {
-    "branches": 16,
-    "depth": 3,
-    "lines": 56,
-    "parameters": 2
-  },
-  "Services/Library/Restore/LibraryRestoreCoordinator.swift::consumePendingRestore": {
-    "branches": 7,
-    "depth": 3,
-    "lines": 62,
-    "parameters": 2
-  },
-  "Services/Library/Restore/LibraryRestoreStoreValidator.swift::validate": {
-    "branches": 13,
-    "depth": 5,
-    "lines": 81,
-    "parameters": 4
   },
   "Services/Library/Restore/LibraryRestoreTransaction.swift::recover": {
     "branches": 12,

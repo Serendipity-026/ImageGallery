@@ -154,7 +154,9 @@ final class RecycleBinService {
         do {
             eligible = try modelContext.fetch(descriptor)
         } catch {
-            Logger.swiftData.error("RecycleBinService.purgeExpired fetch failed, fallback in-memory: \(error.localizedDescription, privacy: .private)")
+            Logger.swiftData.error(
+                "RecycleBinService.purgeExpired fetch failed, fallback in-memory: \(error.localizedDescription, privacy: .private)"
+            )
             // If the explicit predicate fails, fall back to fetching all trashed photos and
             // filtering in memory. Startup may be slower, but retention cleanup still works.
             let fallbackDescriptor = FetchDescriptor<Photo>(
