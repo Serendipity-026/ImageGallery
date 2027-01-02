@@ -116,6 +116,10 @@ private struct DialogFooter<Content: View>: View {
 
     private var preferences = OverlayPreferences()
 
+    init(@ViewBuilder content: () -> Content) {
+        self.content = content()
+    }
+
     var body: some View {
         VStack(spacing: 0) {
             Rectangle()

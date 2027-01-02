@@ -21,6 +21,11 @@ struct FeedbackSurface: ViewModifier {
     @Environment(\.colorScheme) private var colorScheme
     private var preferences = OverlayPreferences()
 
+    init(tone: FeedbackSurfaceTone, isPanel: Bool = false) {
+        self.tone = tone
+        self.isPanel = isPanel
+    }
+
     func body(content: Content) -> some View {
         let style = preferences.rendering
         let backing: OverlayRendering = tone == .critical && style == .material ? .opaque : style
@@ -36,8 +41,9 @@ struct FeedbackSurface: ViewModifier {
                         }
                         if let tint = tone.tint { shape.fill(tint.opacity(FeedbackSurfaceTone.criticalTintOpacity)) }
                     }
-                    .shadow(color: style == .material ? shadow.color : .clear,
-                            radius: shadow.radius, x: shadow.x, y: shadow.y)
+                    .shadow(
+                        color: style == .material ? shadow.color : .clear,
+                        radius: shadow.radius, x: shadow.x, y: shadow.y)
             }
             .overlay {
                 shape.strokeBorder(tone.tint ?? style.border, lineWidth: style.lineWidth)
@@ -83,9 +89,9 @@ extension EnvironmentValues {
 struct MessageHeading<Title: View, Controls: View>: View {
     @Environment(\.colorSchemeContrast) private var contrast
     #if DEBUG
-    @Environment(\.simulateIncreasedContrast) private var simulatedContrast
+        @Environment(\.simulateIncreasedContrast) private var simulatedContrast
     #else
-    private var simulatedContrast: Bool { false }
+        private var simulatedContrast: Bool { false }
     #endif
     let type: ToastType
     var isHistory = false

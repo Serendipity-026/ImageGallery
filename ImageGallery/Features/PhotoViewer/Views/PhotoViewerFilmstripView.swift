@@ -31,6 +31,22 @@ struct PhotoViewerFilmstripView: View {
     private var preferences = OverlayPreferences()
     @Environment(\.accessibilityVoiceOverEnabled) private var isVoiceOverEnabled
 
+    init(
+        photos: [Photo],
+        currentIndex: Int,
+        presentation: PhotoViewerFilmstripPresentation,
+        previewIndex: Binding<Int?>,
+        onDismiss: @escaping () -> Void,
+        onSelect: @escaping (Int) -> Void
+    ) {
+        self.photos = photos
+        self.currentIndex = currentIndex
+        self.presentation = presentation
+        self._previewIndex = previewIndex
+        self.onDismiss = onDismiss
+        self.onSelect = onSelect
+    }
+
     var body: some View {
         ScrollView(.horizontal) {
             LazyHStack(spacing: PhotoViewerFilmstripMetrics.itemSpacing) {
@@ -199,9 +215,10 @@ struct PhotoViewerFilmstripView: View {
         // changes do not alter scrub hit testing, but can otherwise invalidate
         // every visible filmstrip thumbnail during a live window resize.
         guard size.width.isFinite, size.height.isFinite,
-              size.width > 0, size.height > 0,
-              abs(viewportSize.width - size.width) >= 0.5
-                || abs(viewportSize.height - size.height) >= 0.5 else { return }
+            size.width > 0, size.height > 0,
+            abs(viewportSize.width - size.width) >= 0.5
+                || abs(viewportSize.height - size.height) >= 0.5
+        else { return }
         viewportSize = size
     }
 
@@ -216,11 +233,13 @@ struct PhotoViewerFilmstripView: View {
     }
 
     private func commitPreview(_ drag: DragGesture.Value) {
-        guard PhotoViewerFilmstripInteractionPolicy.shouldCommit(
-            previewIndex: previewIndex,
-            currentIndex: currentIndex,
-            isWithinViewport: viewportBounds.contains(drag.location)
-        ), let previewIndex else {
+        guard
+            PhotoViewerFilmstripInteractionPolicy.shouldCommit(
+                previewIndex: previewIndex,
+                currentIndex: currentIndex,
+                isWithinViewport: viewportBounds.contains(drag.location)
+            ), let previewIndex
+        else {
             self.previewIndex = nil
             return
         }

@@ -6,6 +6,8 @@ import SwiftUI
 struct ViewerChromeCapsuleSurface: ViewModifier {
     private var preferences = OverlayPreferences()
 
+    init() {}
+
     func body(content: Content) -> some View {
         let style = preferences.rendering
         content
