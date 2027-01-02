@@ -92,6 +92,12 @@ class TestingConfigurationContractTests(unittest.TestCase):
         self.assertIn("name: coverage-${{ github.run_id }}", workflow)
         self.assertIn("GITHUB_STEP_SUMMARY", workflow)
 
+    def test_ci_static_analysis_timeout_keeps_headroom(self) -> None:
+        workflow = WORKFLOW.read_text(encoding="utf-8")
+        match = re.search(r"static-analysis:.*?timeout-minutes:\s*(\d+)", workflow, re.S)
+        self.assertIsNotNone(match, "Static Analysis job needs an explicit timeout")
+        self.assertGreaterEqual(int(match.group(1)), 5)
+
 
 if __name__ == "__main__":
     unittest.main()

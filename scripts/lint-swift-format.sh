@@ -67,18 +67,31 @@ else
         echo "base ref not found: $REF" >&2
         exit 2
       fi
+      # Compare the two trees directly instead of using a three-dot diff: CI
+      # checks out with a shallow history, where three-dot diffs fail with
+      # "no merge base" and would otherwise masquerade as "no files".
+      if ! changed="$(git diff --name-only --diff-filter=ACMR "$REF" HEAD -- '*.swift')"; then
+        echo "cannot diff $REF against HEAD" >&2
+        exit 2
+      fi
       while IFS= read -r path; do
-        if [ -f "$path" ]; then
+        if [ -n "$path" ] && [ -f "$path" ]; then
           files+=("$path")
         fi
-      done < <(git diff --name-only --diff-filter=ACMR "${REF}...HEAD" -- '*.swift')
+      done <<< "$changed"
       ;;
     head)
+      # A shallow checkout exposes HEAD as a root commit, so diff-tree would
+      # list the whole tree. Only lint when the parent commit is available.
+      if ! git rev-parse --verify --quiet HEAD^ >/dev/null; then
+        echo "HEAD has no parent in this clone (shallow checkout?); skipping incremental lint." >&2
+        exit 0
+      fi
       while IFS= read -r path; do
         if [ -f "$path" ]; then
           files+=("$path")
         fi
-      done < <(git diff-tree --no-commit-id --name-only -r --root HEAD -- '*.swift')
+      done < <(git diff-tree --no-commit-id --name-only -r HEAD -- '*.swift')
       ;;
     *)
       while IFS= read -r path; do

@@ -128,10 +128,16 @@ class CommentStyleContractTests(unittest.TestCase):
         self.assertNotIn("swift-format format", script)
         self.assertIn("--changed-since", script)
         self.assertIn("--head-commit", script)
+        # Shallow CI checkouts have no merge base: compare the two trees
+        # directly and refuse to pass silently when the diff itself fails.
+        self.assertNotIn("${REF}...HEAD", script)
+        self.assertIn('--diff-filter=ACMR "$REF" HEAD', script)
+        self.assertIn("git rev-parse --verify --quiet HEAD^", script)
         workflow = (SCRIPTS.parent / ".github/workflows/test.yml").read_text(encoding="utf-8")
         self.assertIn("Lint changed Swift files", workflow)
         self.assertIn("scripts/lint-swift-format.sh --changed-since", workflow)
         self.assertIn("scripts/lint-swift-format.sh --head-commit", workflow)
+        self.assertIn('EVENT_NAME" = "workflow_dispatch"', workflow)
 
 
 if __name__ == "__main__":

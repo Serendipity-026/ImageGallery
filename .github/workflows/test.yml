@@ -58,7 +58,9 @@ jobs:
   static-analysis:
     name: Static Analysis
     runs-on: ubuntu-latest
-    timeout-minutes: 3
+    # The job has taken 112-184 s on hosted runners; keep headroom so a slow
+    # checkout cannot cancel a gate that already passed.
+    timeout-minutes: 10
 
     steps:
       - name: Checkout
@@ -164,6 +166,10 @@ jobs:
           PUSH_BEFORE_SHA: ${{ github.event.before }}
         run: |
           base=""
+          if [ "$EVENT_NAME" = "workflow_dispatch" ]; then
+            echo "Manual dispatch has no change set; the format gate runs on push and pull_request."
+            exit 0
+          fi
           if [ "$EVENT_NAME" = "pull_request" ]; then
             base="$PR_BASE_SHA"
           elif [ "$EVENT_NAME" = "push" ]; then
