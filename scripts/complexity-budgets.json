@@ -143,12 +143,6 @@
     "lines": 48,
     "parameters": 3
   },
-  "Features/PhotoViewer/Views/Inspector/BatchPhotoInfoInspectorView.swift::membershipMenu": {
-    "branches": 4,
-    "depth": 6,
-    "lines": 37,
-    "parameters": 4
-  },
   "Features/PhotoViewer/Views/Inspector/PhotoInfoInspectorRows.swift::albumMenu": {
     "branches": 3,
     "depth": 6,

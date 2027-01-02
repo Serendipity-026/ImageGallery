@@ -171,32 +171,40 @@ struct BatchPhotoInfoInspectorView: View {
                 .font(Typography.panelFieldLabel)
                 .foregroundStyle(Surface.textSecondary)
                 .frame(width: PhotoInfoInspectorMetrics.labelWidth, alignment: .leading)
-            Menu {
-                if items.isEmpty {
-                    Text(Copy.Library.batchInfoNoItems)
-                } else {
-                    ForEach(items) { item in
-                        Button {
-                            item.action(item.state.nextMembership)
-                        } label: {
-                            Label(item.title, systemImage: item.state.symbolName)
-                        }
-                        .accessibilityValue(item.state.accessibilityValue)
-                    }
-                }
-            } label: {
-                Label(summaryText(for: items), systemImage: symbol)
-                    .font(Typography.panelFieldValue)
-                    .lineLimit(1)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-            }
-            .inspectorMenuControl()
-            .help(summaryText(for: items))
-            .accessibilityLabel(title)
-            .accessibilityValue(summaryText(for: items))
-            .accessibilityIdentifier(
-                title == Copy.Panel.inspectorLabelTags ? "batchPhotoInfoTags" : "batchPhotoInfoAlbums")
+            membershipMenuControl(symbol: symbol, items: items)
+                .inspectorMenuControl()
+                .help(summaryText(for: items))
+                .accessibilityLabel(title)
+                .accessibilityValue(summaryText(for: items))
+                .accessibilityIdentifier(
+                    title == Copy.Panel.inspectorLabelTags ? "batchPhotoInfoTags" : "batchPhotoInfoAlbums")
         }
+    }
+
+    private func membershipMenuControl(symbol: String, items: [BatchInspectorMenuItem]) -> some View {
+        Menu {
+            if items.isEmpty {
+                Text(Copy.Library.batchInfoNoItems)
+            } else {
+                ForEach(items) { item in
+                    membershipMenuButton(for: item)
+                }
+            }
+        } label: {
+            Label(summaryText(for: items), systemImage: symbol)
+                .font(Typography.panelFieldValue)
+                .lineLimit(1)
+                .frame(maxWidth: .infinity, alignment: .leading)
+        }
+    }
+
+    private func membershipMenuButton(for item: BatchInspectorMenuItem) -> some View {
+        Button {
+            item.action(item.state.nextMembership)
+        } label: {
+            Label(item.title, systemImage: item.state.symbolName)
+        }
+        .accessibilityValue(item.state.accessibilityValue)
     }
 
     private func summaryText(for items: [BatchInspectorMenuItem]) -> String {
