@@ -51,6 +51,39 @@ class ShellScriptContractTests(unittest.TestCase):
         self.assertIn("FAIL: UI smoke 失败（exit 65", completed.stdout)
         self.assertIn("结果包: /tmp/Smoke.xcresult）", completed.stdout)
 
+    def test_ui_smoke_script_supports_the_full_suite_mode(self) -> None:
+        script = SCRIPTS / "run-ui-smoke.sh"
+        source = script.read_text(encoding="utf-8")
+        self.assertIn("--suite) SUITE=1 ;;", source)
+        self.assertIn("Suite.xcresult", source)
+        self.assertIn("ui-suite.log", source)
+        self.assertIn('${ONLY_FLAGS[@]+"${ONLY_FLAGS[@]}"}', source)
+        messages = [
+            line.strip()
+            for line in source.splitlines()
+            if line.strip().startswith('echo "PASS: UI suite') or line.strip().startswith('echo "FAIL: UI suite')
+        ]
+        self.assertEqual(len(messages), 2)
+        probe = "\n".join(
+            [
+                "set -uo pipefail",
+                "status=65",
+                "RESULT_BUNDLE=/tmp/Suite.xcresult",
+                "LOG=/tmp/ui-suite.log",
+                *messages,
+            ]
+        )
+        completed = subprocess.run(
+            ["/bin/bash", "-c", probe],
+            capture_output=True,
+            text=True,
+            env={**os.environ, "LC_ALL": "en_US.UTF-8"},
+        )
+        self.assertEqual(completed.returncode, 0, completed.stderr)
+        self.assertIn("PASS: UI suite 通过", completed.stdout)
+        self.assertIn("FAIL: UI suite 失败（exit 65", completed.stdout)
+        self.assertIn("结果包: /tmp/Suite.xcresult）", completed.stdout)
+
 
 if __name__ == "__main__":
     unittest.main()

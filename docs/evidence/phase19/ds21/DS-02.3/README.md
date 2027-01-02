@@ -24,7 +24,7 @@
 ## 复测方法
 
 - [数字排版测试](../../../../../ImageGalleryTests/UI/NumericTypographyTests.swift)使用 NSHostingView 实测 PDF 第 1、9、10、99、100、120 页的宽度，以及 10 小时时间码在秒、分、小时变化时的宽度。对比 1 月 1 日与 11 月 11 日，检查常见文件大小是否适合 76 pt 列宽。
-- [播放时间测试](../../../../../ImageGalleryTests/Presentation/Viewer/MediaPlaybackTimeTests.swift)覆盖无效时长、超出范围的位置与小时位数变化。[播放实窗](../../../../../ImageGalleryUITests/Viewer/Playback/MediaPlaybackUITest.swift)在实际音视频播放前后比较时间码宽度、右边缘与播放按钮中心，容差 0.5 pt。紧凑窗口打开详情后检查控件边界和重叠。
+- [播放时间测试](../../../../../ImageGalleryTests/Presentation/Viewer/MediaPlaybackTimeTests.swift)覆盖无效时长、超出范围的位置与小时位数变化。[播放实窗](../../../../../ImageGalleryUITests/Viewer/Playback/MediaPlaybackUITestBase.swift)在实际音视频播放前后比较时间码宽度、右边缘与播放按钮中心，容差 0.5 pt。紧凑窗口打开详情后检查控件边界和重叠。
 - [混合素材测试](../../../../../ImageGalleryUITests/Viewer/MixedViewerSequenceTests.swift)检查五行大小与日期列边界、同一行的文字中心和跨媒体切换。另运行列表右键菜单、简中排版、批量详情和图片翻页测试。
 - 本轮长时播放和多页 PDF 跨位使用组件测量。实窗样本为短音视频和单页 PDF。原生标题中的数字由系统排版，实窗验证了翻图后详情按钮的位置，未验证原生标题字形等宽。
 

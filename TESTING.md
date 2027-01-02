@@ -127,7 +127,7 @@ macOS 自带的菜单与工具栏标题（文件、设置…、窗口、服务�
 
 最新提交（包括重构、治理与文档提交）必须在 `test` workflow 的 `Build and Test` job 上通过运行时测试：该 job 按 `ImageGallery.xctestplan` 的 `Simplified Chinese` 与 `English` 两个配置各运行一遍 `ImageGalleryTests`，上传 `xcresult-<run_id>` 与 `coverage-<run_id>`，并因工程开启 warnings-as-errors 而对 Swift 告警失败。PR 模板与[发布检查清单 §4.3](docs/v1.0-release-checklist.md#43-发布前运行时验证必做)要求附上 run URL / xcresult；静态门禁全绿不能替代运行时结果。本机无法启动测试会话时，以推送后 CI 结果为准。
 
-UI 冒烟在可交互图形会话运行 `scripts/run-ui-smoke.sh`（8 个主链路用例）；发布前必跑并记录环境、耗时与结果包（见发布检查清单 §4.3）。CI 托管 runner 无交互桌面，仅能通过 `workflow_dispatch` 且 `ui_tests=true` 手动触发完整 UI 套件。
+UI 冒烟在可交互图形会话运行 `scripts/run-ui-smoke.sh`（8 个主链路用例）；完整 `ImageGalleryUITests` 目标用同一脚本的 `--suite`（跳过用例筛选，产物为 `Suite.xcresult` 与 `ui-suite.log`，耗时明显更长，适合发布候选或夜间在图形会话运行）。发布前必跑冒烟并记录环境、耗时与结果包（见发布检查清单 §4.3）。CI 托管 runner 无交互桌面，仅能通过 `workflow_dispatch` 且 `ui_tests=true` 手动触发完整 UI 套件。
 
 ## 本轮回归场景
 
@@ -260,6 +260,9 @@ xcodebuild \
 
 # 4b. UI 冒烟子集（可交互图形会话；快速验证选择/删除、回收站、导入、查看器、色标）
 scripts/run-ui-smoke.sh
+
+# 4c. 完整 UI 套件（可交互图形会话；发布候选或夜间运行，耗时明显更长）
+scripts/run-ui-smoke.sh --suite
 
 # 5. Release 配置和项目门禁
 xcodebuild \
