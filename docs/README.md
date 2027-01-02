@@ -58,6 +58,7 @@
 | 设置页 | [settings-polish-plan](reviews/ImageGallery-settings-polish-plan-2026-12-02.md)、[p2-settings](evidence/p2-settings-2026-12-03/) | P0 / P1 / P2 已落地 |
 | P0 可访问性 | [p0-accessibility-audit](reviews/ImageGallery-p0-accessibility-audit-2026-12-02.md)、[p0-audit](evidence/p0-audit-2026-12-02/) | 已实施；侧栏焦点环为已知取舍 |
 | 范围空状态 | [p1a-empty-state](evidence/p1a-empty-state-2026-12-03/) | 音频 / 视频 / 文档 / 网页按范围给文案 |
+| 工程基础质量 | [2026-12-31 审查](reviews/2026-12-31-foundation-quality-audit.md)、[2027-01-01 审查](reviews/2027-01-01-foundation-quality-review.md) | 治理项按落地状态表推进；当前门禁与指标见[工程健康](quality/engineering-health.md) |
 
 > 这些是过程记录，不是任务队列。当前 EH / FS / NP 任务状态仍以 `docs/plans/master-plan.md` 为准。
 
