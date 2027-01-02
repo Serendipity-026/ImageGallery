@@ -48,7 +48,9 @@ struct BatchPhotoInfoInspectorView: View {
                                 .font(Typography.panelFieldLabel)
                                 .foregroundStyle(Surface.textSecondary)
                                 .frame(width: PhotoInfoInspectorMetrics.labelWidth, alignment: .leading)
-                            InspectorColorLabelMenu(selection: summary.colorLabel, identifier: "batchPhotoInfoColorLabel", onSet: onSetColorLabel)
+                            InspectorColorLabelMenu(
+                                selection: summary.colorLabel, identifier: "batchPhotoInfoColorLabel",
+                                onSet: onSetColorLabel)
                         }
                         membershipMenu(
                             title: Copy.Panel.inspectorLabelTags,
@@ -139,8 +141,12 @@ struct BatchPhotoInfoInspectorView: View {
             DatePicker(
                 String(localized: "inspectorMaterialDate", defaultValue: "素材日期"),
                 selection: Binding(
-                    get: { summary.captureDate ?? photos.first.map { metadataByPhotoID[$0.id]?.capturedAt ?? $0.importedAt } ?? .now },
-                    set: onSetCaptureDate
+                    get: {
+                        summary.captureDate ?? photos.first.map {
+                            metadataByPhotoID[$0.id]?.capturedAt ?? $0.importedAt
+                        } ?? .now
+                    },
+                    set: { onSetCaptureDate($0) }
                 ),
                 displayedComponents: [.date, .hourAndMinute]
             )
@@ -188,7 +194,8 @@ struct BatchPhotoInfoInspectorView: View {
             .help(summaryText(for: items))
             .accessibilityLabel(title)
             .accessibilityValue(summaryText(for: items))
-            .accessibilityIdentifier(title == Copy.Panel.inspectorLabelTags ? "batchPhotoInfoTags" : "batchPhotoInfoAlbums")
+            .accessibilityIdentifier(
+                title == Copy.Panel.inspectorLabelTags ? "batchPhotoInfoTags" : "batchPhotoInfoAlbums")
         }
     }
 
@@ -196,13 +203,16 @@ struct BatchPhotoInfoInspectorView: View {
         let shared = items.filter { $0.state == .all }.map(\.title)
         if !shared.isEmpty {
             let value = shared.joined(separator: ", ")
-            return items.contains(where: { $0.state == .some }) ? value + " · " + Copy.Library.batchInfoMixedValue : value
+            return items.contains(where: { $0.state == .some })
+                ? value + " · " + Copy.Library.batchInfoMixedValue : value
         }
-        return items.contains(where: { $0.state == .some }) ? Copy.Library.batchInfoMixedValue : Copy.Library.batchInfoNoneValue
+        return items.contains(where: { $0.state == .some })
+            ? Copy.Library.batchInfoMixedValue : Copy.Library.batchInfoNoneValue
     }
 
     private var selectedMaterialCount: String {
-        String.localizedStringWithFormat(String(localized: "inspectorSelectedMaterials", defaultValue: "已选 %lld 项素材"), photos.count)
+        String.localizedStringWithFormat(
+            String(localized: "inspectorSelectedMaterials", defaultValue: "已选 %lld 项素材"), photos.count)
     }
 
     @ViewBuilder
@@ -273,13 +283,16 @@ struct BatchPhotoInfoSummary: Equatable {
         captureDate = dates.count == 1 ? dates.first : nil
         // Only image and video dimensions describe the source material;
         // document and audio preview sizes are not material dimensions.
-        showsDimensions = !photos.isEmpty && photos.allSatisfy {
-            PhotoInfoInspectorPresentation.showsImageMeasurements(for: $0.fileURL) && $0.width > 0 && $0.height > 0
-        }
+        showsDimensions =
+            !photos.isEmpty
+            && photos.allSatisfy {
+                PhotoInfoInspectorPresentation.showsImageMeasurements(for: $0.fileURL) && $0.width > 0 && $0.height > 0
+            }
         if showsDimensions {
-            let dimensions = Set(photos.map { photo in
-                Copy.Panel.imageDimensions(width: photo.width, height: photo.height)
-            })
+            let dimensions = Set(
+                photos.map { photo in
+                    Copy.Panel.imageDimensions(width: photo.width, height: photo.height)
+                })
             dimensionsText = dimensions.count == 1 ? dimensions.first ?? "—" : Copy.Library.batchInfoMixedValue
         } else {
             dimensionsText = "—"
@@ -310,12 +323,14 @@ struct BatchPhotoInfoSummary: Equatable {
                 albumMembershipCounts[albumID, default: 0] += 1
             }
         }
-        tagStates = Dictionary(uniqueKeysWithValues: tagMembershipCounts.map { id, count in
-            (id, Self.state(count, total: photoCount))
-        })
-        albumStates = Dictionary(uniqueKeysWithValues: albumMembershipCounts.map { id, count in
-            (id, Self.state(count, total: photoCount))
-        })
+        tagStates = Dictionary(
+            uniqueKeysWithValues: tagMembershipCounts.map { id, count in
+                (id, Self.state(count, total: photoCount))
+            })
+        albumStates = Dictionary(
+            uniqueKeysWithValues: albumMembershipCounts.map { id, count in
+                (id, Self.state(count, total: photoCount))
+            })
     }
 
     var ratingText: String {
