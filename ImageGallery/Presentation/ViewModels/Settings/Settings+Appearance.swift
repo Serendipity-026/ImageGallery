@@ -38,12 +38,12 @@ extension UserSettings {
         set { accentColorID = newValue.rawValue }
     }
 
-    /// SettingsView Picker 直接绑定 ViewMode enum。
+    /// SettingsView Picker binds directly to the ViewMode enum.
     var appViewMode: ViewMode {
         get { ViewMode(rawValue: viewModeRaw) ?? .grid }
         set { viewModeRaw = newValue.rawValue }
     }
-    /// SettingsView Picker 直接绑定 TrashRetentionDays enum。
+    /// SettingsView Picker binds directly to the TrashRetentionDays enum.
     var appTrashRetentionDays: TrashRetentionDays {
         get { TrashRetentionDays(rawValue: trashRetentionDays) ?? .defaultValue }
         set { trashRetentionDays = newValue.rawValue }

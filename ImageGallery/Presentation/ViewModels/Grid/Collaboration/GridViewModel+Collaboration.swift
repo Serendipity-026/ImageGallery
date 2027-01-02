@@ -10,13 +10,13 @@
 import Foundation
 
 extension GridViewModel {
-    /// 批量导出进行中的进度；非 nil 时主窗口展示导出进度 banner。
+    /// Progress of an in-flight batch export; when non-nil the main window shows an export progress banner.
     var exportProgress: ExportProgress? {
         get { exportSession.progress }
         set { exportSession.progress = newValue }
     }
 
-    /// 当前真正用于派生照片列表的查询。它有意落后于输入框中的文本。
+    /// The query actually used to derive the photo list. It intentionally lags behind the text in the search field.
     var presentedSearchText: String { searchPresenter.presentedText }
 
     // Keep the live position available to navigation immediately. Only the

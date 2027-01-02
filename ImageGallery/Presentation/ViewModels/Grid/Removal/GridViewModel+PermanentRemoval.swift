@@ -1,3 +1,8 @@
+//
+//  GridViewModel+PermanentRemoval.swift
+//  ImageGallery
+//
+
 import Foundation
 
 extension GridViewModel {
@@ -5,7 +10,8 @@ extension GridViewModel {
     /// Never call exitImmersive here: it would select the deleted Viewer ID.
     func reconcilePermanentRemoval(_ purge: LibraryMutationPublication.Purge) {
         removalTombstones.record(purge)
-        let previousOrder = photoCache.isVisibleValid
+        let previousOrder =
+            photoCache.isVisibleValid
             ? removalTombstones.orderedIDs(in: photoCache.visiblePhotos) : nil
         let previousSelection = selection
         let previousAnchor = scrollAnchorPhotoID

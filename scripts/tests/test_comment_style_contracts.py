@@ -97,6 +97,29 @@ class CommentStyleContractTests(unittest.TestCase):
         )
         self.assertEqual(errors, [])
 
+    def test_baseline_only_lists_files_that_still_need_paydown(self) -> None:
+        root = SCRIPTS.parent
+        legacy = CHECKER["load_baseline"](SCRIPTS / "comment-style-baseline.json")
+        repaid: list[str] = []
+        for relative in sorted(legacy):
+            path = root / relative
+            if not path.is_file():
+                repaid.append(f"{relative} (missing)")
+                continue
+            source = path.read_text(encoding="utf-8")
+            missing_header = not CHECKER["has_standard_header"](path, source)
+            cjk = any(
+                CHECKER["CJK_PATTERN"].search(comment)
+                for comment in CHECKER["comment_texts"](source)
+            )
+            if not missing_header and not cjk:
+                repaid.append(relative)
+        self.assertEqual(
+            repaid,
+            [],
+            "files that are already compliant must be removed from comment-style-baseline.json",
+        )
+
     def test_stats_report_baseline_and_cjk_backlog(self) -> None:
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)

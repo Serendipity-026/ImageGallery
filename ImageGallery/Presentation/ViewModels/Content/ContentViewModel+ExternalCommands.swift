@@ -1,3 +1,8 @@
+//
+//  ContentViewModel+ExternalCommands.swift
+//  ImageGallery
+//
+
 import Foundation
 import os
 

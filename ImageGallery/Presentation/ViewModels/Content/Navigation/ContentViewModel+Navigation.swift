@@ -50,7 +50,7 @@ extension ContentViewModel {
     /// Records user-driven sidebar changes so toolbar back/forward can replay them.
     func pushSidebarHistory(_ oldSelection: SidebarSelection?) {
         if navigationSession.backStack.last != oldSelection {
-            // backStack 不爆栈 — 最多 50 个 (够日常用, 防止 memory)
+            // Cap backStack at 50 entries to bound memory; plenty for everyday navigation.
             if navigationSession.backStack.count >= SidebarNavigationSession.historyLimit {
                 navigationSession.backStack.removeFirst()
             }

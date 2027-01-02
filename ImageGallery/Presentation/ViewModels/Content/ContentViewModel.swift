@@ -6,8 +6,8 @@
 //  toasts, and persistent error presentation.
 
 import Foundation
-import SwiftUI
 import SwiftData
+import SwiftUI
 import UniformTypeIdentifiers
 import os
 
@@ -38,7 +38,7 @@ final class ContentViewModel {
     @ObservationIgnored private var mutationObservation: LibraryMutationPublication.Token?
     @ObservationIgnored private weak var observedMutationContext: ModelContext?
 
-    /// 跨子模型共享 undo manager (grid + importVM + core 都能用)
+    /// Undo manager shared across sub-models (grid + importVM + core).
     var undoManager: ImageGalleryUndoManager
 
     /// Window-scoped tasks, monitors, and one-shot lifecycle guards.
@@ -120,7 +120,7 @@ final class ContentViewModel {
 
     // MARK: - Core Actions
 
-    /// 切换当前排序方向
+    /// Toggles the current sort direction
     func toggleSortDirection() {
         grid.sortOption = grid.sortOption.toggledDirection
     }
@@ -180,7 +180,8 @@ final class ContentViewModel {
 
     private func observeLibraryMutations() {
         guard let context = modelContext else {
-            mutationObservation = nil; observedMutationContext = nil
+            mutationObservation = nil
+            observedMutationContext = nil
             return
         }
         guard observedMutationContext !== context || mutationObservation == nil else { return }
@@ -188,14 +189,18 @@ final class ContentViewModel {
             grid.removalTombstones.reset()
         }
         observedMutationContext = context
-        mutationObservation = LibraryMutationPublication.observe(context, didPurge: { [weak self, weak context] purge in
-            guard let self, let context, self.modelContext === context else { return }
-            self.undoManager.invalidateHistory(for: purge.photoIDs)
-            self.grid.reconcilePermanentRemoval(purge)
-        }) { [weak self, weak context] in
-            guard let self, let context, self.modelContext === context else { return }
-            self.grid.refreshRelationSnapshots()
-            self.grid.invalidatePhotoData()
-        }
+        mutationObservation = LibraryMutationPublication.observe(
+            context,
+            didPurge: { [weak self, weak context] purge in
+                guard let self, let context, self.modelContext === context else { return }
+                self.undoManager.invalidateHistory(for: purge.photoIDs)
+                self.grid.reconcilePermanentRemoval(purge)
+            },
+            didPublish: { [weak self, weak context] in
+                guard let self, let context, self.modelContext === context else { return }
+                self.grid.refreshRelationSnapshots()
+                self.grid.invalidatePhotoData()
+            }
+        )
     }
 }

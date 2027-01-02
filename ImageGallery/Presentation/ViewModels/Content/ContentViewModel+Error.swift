@@ -13,7 +13,7 @@ extension ContentViewModel {
     ///   - .transient → enqueueToast (auto-dismiss 5s, undoAction nil)
     ///   - .persistent → storageErrorMessage = userMessage (banner retry/dismiss)
     ///   - .fatal → fatalErrorBinding = (message: userMessage, recovery: error.recovery)
-    ///   - 任何 severity → Logger.app.error 记录 technicalDetail (含 Error.description)
+    ///   - Any severity -> Logger.app.error logs technicalDetail (including Error.description)
     func present(_ error: AppError) {
         Logger.app.error("AppError present: \(error.technicalDetail ?? error.userMessage, privacy: .private)")
 
@@ -58,7 +58,7 @@ extension ContentViewModel {
 }
 
 /// Fatal error alert data for the main window.
-    // swift6-mode-scan: ignore unchecked_sendable_misuse ErrorRecovery 含 () -> Void closure, Swift 6 mode 不允许 closure 默认 Sendable, 用 @unchecked escape hatch
+// swift6-mode-scan: ignore unchecked_sendable_misuse ErrorRecovery holds a () -> Void closure, which Swift 6 mode does not treat as Sendable by default; uses @unchecked as an escape hatch
 // Sync discipline: UI alert state confined to the @MainActor ContentViewModel; recovery closure follows its main-actor isolation.
 struct FatalErrorBinding: Equatable, @unchecked Sendable {
     let message: String

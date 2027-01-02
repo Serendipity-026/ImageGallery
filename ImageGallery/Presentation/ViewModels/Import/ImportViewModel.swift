@@ -5,22 +5,22 @@
 //  Import business model for starting imports, drag-and-drop import,
 //  duplicate detection, batch import, and progress tracking.
 //
-//  关键约束:
-//    - @MainActor + @Observable + final class (同 ContentViewModel / GridViewModel)
-//    - Dependencies 只暴露导入需要的上下文、目标相簿和错误出口
-//    - Dependencies 同时提供错误和 Toast 输出
+//  Key constraints:
+//    - @MainActor + @Observable + final class (same as ContentViewModel / GridViewModel)
+//    - Dependencies only exposes the context, target album, and error output needed for import
+//    - Dependencies also provides error and Toast output
 //
-//  不在 ImportViewModel (仍 ContentViewModel / GridViewModel):
+//  Not in ImportViewModel (still in ContentViewModel / GridViewModel):
 //    - sidebarSelection / filterState / viewMode / window (Core)
 //    - selection / visiblePhotos / batch ops / smartFolder (GridViewModel)
 //    - toastQueue / undoManager / enqueueToast (Core services)
 //
 
 import Foundation
-import SwiftUI
 import SwiftData
+import SwiftUI
 
-/// Import 业务模型 — 启动、拖入、重复检测、批量导入和进度。
+/// Import business model — start, drop, duplicate detection, batch import, and progress.
 @MainActor
 @Observable
 final class ImportViewModel {
@@ -57,21 +57,22 @@ final class ImportViewModel {
     /// Narrow collaboration boundary supplied by the owning window model.
     @ObservationIgnored var dependencies: Dependencies
 
-    /// UserSettings 引用；startImport 读取 defaultImportLocation 等导入设置。
+    /// UserSettings reference; startImport reads defaultImportLocation and other import settings.
     @ObservationIgnored let settings: UserSettings
 
     /// App-managed originals storage supplied by the owning window model.
     @ObservationIgnored let photoStorage: PhotoStorage
 
-    @ObservationIgnored var webDownload: @Sendable (WebImageImportRequest) async throws -> URL = WebImageDownloadService.download
+    @ObservationIgnored var webDownload: @Sendable (WebImageImportRequest) async throws -> URL = WebImageDownloadService
+        .download
 
     /// Window-scoped operation state. Public compatibility bridges below keep
     /// views and callers independent from this container's implementation.
     let sessionState = ImportSessionState()
 
-    // MARK: - Import 状态字段
+    // MARK: - Import state fields
 
-    /// 导入进度。
+    /// Import progress.
     var importProgress: ImportProgress? {
         get { sessionState.progress }
         set {
@@ -100,7 +101,7 @@ final class ImportViewModel {
         get { sessionState.startedAt }
         set { sessionState.startedAt = newValue }
     }
-    /// 当前 import task；cancelImport 用它中断进行中的导入。
+    /// Current import task; cancelImport uses it to interrupt an in-flight import.
     var currentImportTask: Task<Void, Never>? {
         get { sessionState.task }
         set { sessionState.task = newValue }
@@ -122,9 +123,9 @@ final class ImportViewModel {
         self.photoStorage = photoStorage
         self.dependencies = dependencies
     }
-    // MARK: - 启动导入 (在 +Core.swift / Web/ImportWebCoordinator.swift)
-    // MARK: - 重复检测 (在 +Operations.swift / +Duplicates.swift)
-    // MARK: - 实际导入 (在 +Execution.swift)
-    // MARK: - 拖入导入 (在 +Drop.swift)
-    // MARK: - 会话开始与收尾 (在 +Session.swift)
+    // MARK: - Starting import (in +Core.swift / Web/ImportWebCoordinator.swift)
+    // MARK: - Duplicate detection (in +Operations.swift / +Duplicates.swift)
+    // MARK: - Actual import (in +Execution.swift)
+    // MARK: - Drop import (in +Drop.swift)
+    // MARK: - Session start and teardown (in +Session.swift)
 }

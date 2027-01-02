@@ -6,8 +6,8 @@
 //
 
 import Foundation
-import SwiftUI
 import SwiftData
+import SwiftUI
 
 extension ContentViewModel {
     func makeRecycleBinService(operation: RecycleBinOperation) -> RecycleBinService? {
@@ -34,24 +34,27 @@ extension ContentViewModel {
         let capturedPhoto = photo
         let undo: () -> Bool = { [weak self] in
             guard let self,
-                  let service = self.makeRecycleBinService(operation: .restore) else { return false }
+                let service = self.makeRecycleBinService(operation: .restore)
+            else { return false }
             let restored = service.restore(capturedPhoto)
             self.grid.invalidatePhotoData()
             return restored
         }
         let redo: () -> Bool = { [weak self] in
             guard let self,
-                  let service = self.makeRecycleBinService(operation: .recycle) else { return false }
+                let service = self.makeRecycleBinService(operation: .recycle)
+            else { return false }
             let recycled = service.recycle(capturedPhoto)
             self.grid.invalidatePhotoData()
             return recycled
         }
-        undoManager.registerUndoOnlyResult(description: Copy.Batch.undoDeleteOne, affectedPhotoIDs: [photo.id], undo: undo, redo: redo)
+        undoManager.registerUndoOnlyResult(
+            description: Copy.Batch.undoDeleteOne, affectedPhotoIDs: [photo.id], undo: undo, redo: redo)
         enqueueToast(
             Copy.Action.movedToRecycleBin(retentionDays: settings.trashRetentionDays),
             type: .info,
             duration: .normal,
-            // Toast 与 ⌘Z 走同一个 undo stack，避免恢复后仍显示可撤销。
+            // Toast and ⌘Z share the same undo stack, so a restored item is no longer shown as undoable.
             undoAction: undoManager.undoActionForCurrentEntry()
         )
     }

@@ -10,10 +10,10 @@ import SwiftUI
 import os
 
 extension UserSettings {
-    /// 启动时 resolve bookmark 一次。
-    /// 失败不抛；仅写 importLocationResolvedPath 缓存。
-    /// - stale: 缓存路径保留，下次 startImport 清理。
-    /// - 其他错误: 缓存 nil，UI 显示 "未设置"。
+    /// Resolves the bookmark once at startup.
+    /// Does not throw on failure; only writes the importLocationResolvedPath cache.
+    /// - stale: keep the cached path; the next startImport clears it.
+    /// - other errors: cache nil; the UI shows "Not Set".
     func resolveImportLocationBookmarkIfNeeded() {
         guard let bookmarkData = importLocationBookmark else { return }
         do {
@@ -23,7 +23,8 @@ extension UserSettings {
                 Logger.app.warning("importLocationBookmark resolve isStale=true, 启动后再由 startImport 清掉")
             }
         } catch {
-            Logger.app.warning("importLocationBookmark 启动 resolve 失败: \(String(describing: error), privacy: .private), 缓存为 nil")
+            Logger.app.warning(
+                "importLocationBookmark 启动 resolve 失败: \(String(describing: error), privacy: .private), 缓存为 nil")
             importLocationResolvedPath = nil
         }
     }

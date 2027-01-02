@@ -5,11 +5,10 @@
 //  Duplicate confirmation decisions for a pending import batch.
 //
 
-
 import Foundation
 
 extension ImportViewModel {
-    // MARK: - 重复检测
+    // MARK: - Duplicate detection
 
     func confirmSkipDuplicates() {
         let existing = Set(importDuplicateCheck?.existing ?? [])
@@ -29,9 +28,12 @@ extension ImportViewModel {
         } else if !skippedURLs.isEmpty {
             lastImportReport = ImportReport(
                 startedAt: importSessionStartedAt ?? .now,
-                entries: sessionState.downloadFailures + skippedURLs.map {
-                    ImportReport.Entry(filename: sessionState.webSources[$0]?.suggestedFilename ?? $0.lastPathComponent, outcome: .skipped)
-                }, isWebImport: sessionState.isWebImport
+                entries: sessionState.downloadFailures
+                    + skippedURLs.map {
+                        ImportReport.Entry(
+                            filename: sessionState.webSources[$0]?.suggestedFilename ?? $0.lastPathComponent,
+                            outcome: .skipped)
+                    }, isWebImport: sessionState.isWebImport
             )
             clearImportSessionContext()
         }

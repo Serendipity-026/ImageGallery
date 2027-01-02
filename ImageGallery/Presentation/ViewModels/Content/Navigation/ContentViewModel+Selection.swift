@@ -16,7 +16,7 @@ extension ContentViewModel {
         return key
     }
 
-    /// 序列化 SidebarSelection
+    /// Serializes SidebarSelection
     func serializeSelection(_ selection: SidebarSelection?) -> String {
         guard let selection = selection else { return "all" }
         switch selection {
@@ -33,11 +33,11 @@ extension ContentViewModel {
         case .tag(let id): return "tag:\(id.uuidString)"
         case .recentlyDeleted: return "recentlyDeleted"
         case .smartFolder(let id): return "smartFolder:\(id.uuidString)"
-        @unknown default:           return "all"
+        @unknown default: return "all"
         }
     }
 
-    /// 恢复 SidebarSelection
+    /// Restores SidebarSelection
     /// This intentionally restores folder/tag/smart-folder UUIDs without fetching.
     /// Missing models are handled later by current selection resolution.
     func restoreSelection(_ key: String) -> SidebarSelection? {
@@ -51,31 +51,27 @@ extension ContentViewModel {
         case "albums": return .albums
         case "tags": return .tags
         case "recentlyDeleted": return .recentlyDeleted
-        default:
-            if key.hasPrefix("disk:"), let id = UUID(uuidString: String(key.dropFirst(5))),
-               DiskFolders.shared.root(id) != nil { return .diskFolder(id) }
-            if key.hasPrefix("media:"), let kind = LibraryMediaKind(rawValue: String(key.dropFirst(6))) {
-                return .media(kind)
-            }
-            if key.hasPrefix("folder:") {
-                let uuidStr = String(key.dropFirst(7))
-                if let uuid = UUID(uuidString: uuidStr) {
-                    return .folder(uuid)
-                }
-            }
-            if key.hasPrefix("tag:") {
-                let uuidStr = String(key.dropFirst(4))
-                if let uuid = UUID(uuidString: uuidStr) {
-                    return .tag(uuid)
-                }
-            }
-            if key.hasPrefix("smartFolder:") {
-                let uuidStr = String(key.dropFirst(12))
-                if let uuid = UUID(uuidString: uuidStr) {
-                    return .smartFolder(uuid)
-                }
-            }
-            return .all
+        default: return restorePrefixedSelection(key) ?? .all
         }
+    }
+
+    private func restorePrefixedSelection(_ key: String) -> SidebarSelection? {
+        if key.hasPrefix("disk:"), let id = UUID(uuidString: String(key.dropFirst(5))),
+            DiskFolders.shared.root(id) != nil
+        {
+            return .diskFolder(id)
+        }
+        if key.hasPrefix("media:"), let kind = LibraryMediaKind(rawValue: String(key.dropFirst(6))) {
+            return .media(kind)
+        }
+        if let uuid = uuid(after: "folder:", in: key) { return .folder(uuid) }
+        if let uuid = uuid(after: "tag:", in: key) { return .tag(uuid) }
+        if let uuid = uuid(after: "smartFolder:", in: key) { return .smartFolder(uuid) }
+        return nil
+    }
+
+    private func uuid(after prefix: String, in key: String) -> UUID? {
+        guard key.hasPrefix(prefix) else { return nil }
+        return UUID(uuidString: String(key.dropFirst(prefix.count)))
     }
 }

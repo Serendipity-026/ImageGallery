@@ -11,14 +11,14 @@ import AppKit
 import Foundation
 
 extension GridViewModel {
-    /// 批量导出。选择目录后，在后台逐张复制文件，主线程只更新进度。
+    /// Batch export. After the user picks a directory, files are copied one by one on a background task and the main thread only updates progress.
     func batchExport() {
         guard !exportSession.isRunning else { return }
         let photosToExport = selectedPhotosInVisible
         guard !photosToExport.isEmpty else { return }
-        // 1) 弹目录选择 panel
+        // 1) Present the directory chooser panel
         guard let destDir = runExportPanel() else { return }
-        // 2) 后台异步复制，逐张更新进度
+        // 2) Copy asynchronously in the background and update progress per file
         exportSession.start(
             photos: photosToExport,
             destination: destDir,
@@ -26,14 +26,14 @@ extension GridViewModel {
         )
     }
 
-    /// 取消当前导出。已开始复制的文件会完成，未开始的文件会停止。
+    /// Cancels the current export. Files already being copied finish; files not yet started are skipped.
     func cancelExport() {
         exportSession.cancel()
     }
 
-    /// 弹 NSOpenPanel 让用户选导出目录。
-    /// - 返回 nil 表示用户取消
-    /// - canChooseDirectories + canCreateDirectories: macOS 标准 export panel
+    /// Presents an NSOpenPanel for the user to choose the export directory.
+    /// - Returns nil when the user cancels
+    /// - canChooseDirectories + canCreateDirectories: standard macOS export panel
     private func runExportPanel() -> URL? {
         let panel = NSOpenPanel()
         panel.title = Copy.Batch.exportPanelTitle

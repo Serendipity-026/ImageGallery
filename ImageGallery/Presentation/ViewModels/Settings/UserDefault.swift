@@ -13,20 +13,20 @@ import Foundation
 
 /// UserDefaults-backed property wrapper for non-optional values.
 ///
-/// 用法:
+/// Usage:
 /// ```
 /// @UserDefault("keyName", default: 42)
 /// var someValue: Int
 /// ```
 ///
-/// 行为:
-/// - `wrappedValue` get: 缺 key 或类型不匹配时返回 `defaultValue` (跟 field 声明默认值等价)
-/// - `wrappedValue` set: 自动 UserDefaults 持久化
-/// - `defaults` 参数: 默认 .standard; 测试传 isolated suite
+/// Behavior:
+/// - `wrappedValue` get: returns `defaultValue` when the key is missing or the type mismatches (same as the field's declared default)
+/// - `wrappedValue` set: persists to UserDefaults automatically
+/// - `defaults` parameter: .standard by default; tests pass an isolated suite
 ///
-/// 适用:
-/// - String/Int/Double/Bool: T 直接用
-/// - String?/Data? 等: 用 OptionalUserDefault
+/// Applicable to:
+/// - String/Int/Double/Bool: use T directly
+/// - String?/Data? etc.: use OptionalUserDefault
 @propertyWrapper
 struct UserDefault<Value>: Sendable {
     let key: String
@@ -41,7 +41,7 @@ struct UserDefault<Value>: Sendable {
 
     var wrappedValue: Value {
         get {
-            // 缺 key 走 defaultValue; 类型不匹配也走 defaultValue (防御)
+            // Missing key falls back to defaultValue; type mismatch also falls back to defaultValue (defensive)
             if let value = defaults.object(forKey: key) as? Value {
                 return value
             }
@@ -55,13 +55,13 @@ struct UserDefault<Value>: Sendable {
 
 /// UserDefaults-backed property wrapper for optional values.
 ///
-/// 行为:
-/// - 缺 key 返回 nil
-/// - 设 nil: removeObject (跟旧 didSet defaults.set(nil) 等价 — UserDefaults 都会 remove key)
-/// - 设非 nil: defaults.set
+/// Behavior:
+/// - Missing key returns nil
+/// - Setting nil: removeObject (equivalent to the old didSet defaults.set(nil) — UserDefaults removes the key either way)
+/// - Setting non-nil: defaults.set
 ///
-/// 适用:
-/// - String?/Data?: T = String/Data 直接用
+/// Applicable to:
+/// - String?/Data?: use T = String/Data directly
 @propertyWrapper
 struct OptionalUserDefault<Value>: Sendable {
     let key: String

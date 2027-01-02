@@ -72,7 +72,7 @@ final class NativePhotoGridLayoutState {
             host.settleGridLayout()
         }
     }
-    /// 网格本体。查看器打开时要向它索取缩略图的屏幕矩形，作为转场起点。
-    /// weak：layoutState 的生命周期属于 SwiftUI，网格由 AppKit 持有。
+    /// The grid view itself. When the viewer opens it asks for a thumbnail's screen rect as the transition source frame.
+    /// weak: SwiftUI owns layoutState, AppKit owns the grid.
     weak var gridView: (any NativePhotoGridViewportHost)?
 }

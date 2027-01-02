@@ -8,11 +8,11 @@
 //  The initializer assigns a SettingsLoader snapshot; loading, normalization
 //  and legacy import-location bookmark migration live in SettingsLoader.swift.
 //
-//  命名: SwiftUI 自带 Settings scene (ImageGalleryApp.swift:92 用作 `Settings { SettingsView() }`),
-//  所以本类改名 UserSettings, 但 ContentViewModel 里 `var settings = UserSettings()` 字段仍叫 settings (调用点短)
+//  Naming: SwiftUI already has a Settings scene (ImageGalleryApp.swift:92 uses `Settings { SettingsView() }`),
+//  so this class is named UserSettings, while ContentViewModel still calls the `var settings = UserSettings()` field settings (shorter at call sites)
 //
-//  注意: @Observable macro 只支持 class 不支持 struct, 所以 UserSettings 是 final class
-//  (而不是 @Observable struct 拷贝值语义——我们需要引用语义让 view 订阅变化)
+//  Note: the @Observable macro only supports classes, not structs, so UserSettings is a final class
+//  (rather than an @Observable struct with value semantics — we need reference semantics so views observe changes)
 //
 
 import Foundation
@@ -22,42 +22,42 @@ import SwiftUI
 @MainActor
 @Observable
 final class UserSettings {
-    /// 默认 .standard；测试可注入 isolated suite。
+    /// Defaults to .standard; tests can inject an isolated suite.
     private let defaults: UserDefaults
 
     // MARK: - UserDefaults-backed fields
 
-    /// 当前视图模式。
+    /// Current view mode.
     var viewModeRaw: String = ViewMode.grid.rawValue {
         didSet { defaults.set(viewModeRaw, forKey: UserDefaultsKeys.viewModeRaw) }
     }
 
-    /// 侧栏可见性。
+    /// Sidebar visibility.
     var showSidebar: Bool = true {
         didSet { defaults.set(showSidebar, forKey: UserDefaultsKeys.showSidebar) }
     }
 
-    /// 详情面板可见性。
+    /// Inspector visibility.
     var showDetail: Bool = true {
         didSet { defaults.set(showDetail, forKey: UserDefaultsKeys.showDetail) }
     }
 
-    /// 强调色。
+    /// Accent color.
     var accentColorID: String = AccentColor.system.rawValue {
         didSet { defaults.set(accentColorID, forKey: UserDefaultsKeys.accentColorID) }
     }
 
-    /// 回收站保留天数。
+    /// Trash retention days.
     var trashRetentionDays: Int = TrashRetentionDays.defaultValue.rawValue {
         didSet { defaults.set(trashRetentionDays, forKey: UserDefaultsKeys.trashRetentionDays) }
     }
 
-    /// 外观模式。
+    /// Appearance mode.
     var appearanceMode: Int = AppearanceMode.defaultValue.rawValue {
         didSet { defaults.set(appearanceMode, forKey: UserDefaultsKeys.appearanceMode) }
     }
 
-    /// 缩略图尺寸。
+    /// Thumbnail size.
     var thumbnailSize: Double = Double(ThumbnailSizingPolicy.defaultSize) {
         didSet {
             let clamped = ThumbnailSizingPolicy.clamp(thumbnailSize)
@@ -68,27 +68,27 @@ final class UserSettings {
         }
     }
 
-    /// 侧栏选中项。
+    /// Selected sidebar item.
     var sidebarSelection: String = "all" {
         didSet { defaults.set(sidebarSelection, forKey: UserDefaultsKeys.sidebarSelection) }
     }
 
-    /// 默认排序选项。
+    /// Default sort option.
     var sortOption: String = SortOption.filenameAsc.rawValue {
         didSet { defaults.set(sortOption, forKey: UserDefaultsKeys.sortOption) }
     }
 
-    /// 侧栏列宽持久化
+    /// Sidebar column width persistence
     var sidebarColumnWidth: Double = 220 {
         didSet { defaults.set(sidebarColumnWidth, forKey: UserDefaultsKeys.sidebarColumnWidth) }
     }
 
-    /// 筛选面板的用户首选宽度；窗口过窄时显示宽度可暂时小于该值。
+    /// User-preferred width of the filter panel; the displayed width may be temporarily smaller when the window is narrow.
     var filterInspectorWidth: Double = 320 {
         didSet { defaults.set(filterInspectorWidth, forKey: UserDefaultsKeys.filterInspectorWidth) }
     }
 
-    /// 详情面板列宽。
+    /// Inspector column width.
     var detailColumnWidth: Double = 360 {
         didSet { defaults.set(detailColumnWidth, forKey: UserDefaultsKeys.detailColumnWidth) }
     }
@@ -99,17 +99,17 @@ final class UserSettings {
     /// Legacy import toggle, read during migration but no longer persisted.
     var autoGenerateThumbnails: Bool = true
 
-    /// 默认导出格式。
+    /// Default export format.
     var defaultExportFormat: String = ExportFormat.defaultValue.rawValue {
         didSet { defaults.set(defaultExportFormat, forKey: UserDefaultsKeys.defaultExportFormat) }
     }
 
-    /// 默认导出质量 (0.0-1.0)。
+    /// Default export quality (0.0-1.0).
     var defaultExportQuality: Double = 0.9 {
         didSet { defaults.set(defaultExportQuality, forKey: UserDefaultsKeys.defaultExportQuality) }
     }
 
-    /// 滚动锚点 photo ID；空字符串按 nil 处理。
+    /// Scroll anchor photo ID; an empty string is treated as nil.
     var scrollAnchorPhotoID: String? = nil {
         didSet { defaults.set(scrollAnchorPhotoID, forKey: UserDefaultsKeys.scrollAnchorPhotoID) }
     }
@@ -119,23 +119,23 @@ final class UserSettings {
         didSet { defaults.set(legacyMigrationFailed, forKey: UserDefaultsKeys.legacyMigrationFailed) }
     }
 
-    /// UI 语言。
+    /// UI language.
     var language: String = Language.zhHans.rawValue {
         didSet { defaults.set(language, forKey: UserDefaultsKeys.language) }
     }
 
-    /// 字号缩放。
+    /// Font scale.
     var fontScale: String = FontScale.defaultValue.rawValue {
         didSet { defaults.set(fontScale, forKey: UserDefaultsKeys.fontScale) }
     }
 
-    /// typed FontScale 计算属性，跟 raw `fontScale` 双向同步。
+    /// Typed FontScale computed property, kept in sync with the raw `fontScale` in both directions.
     var appFontScale: FontScale {
         get { FontScale(rawValue: fontScale) ?? .defaultValue }
         set { fontScale = newValue.rawValue }
     }
 
-    /// SettingsView 上次打开的分类。
+    /// Last category opened in SettingsView.
     var lastSettingsCategory: String = SettingsCategory.general.rawValue {
         didSet { defaults.set(lastSettingsCategory, forKey: UserDefaultsKeys.lastSettingsCategory) }
     }
@@ -146,46 +146,46 @@ final class UserSettings {
         didSet { defaults.set(showsAdvancedSettings, forKey: UserDefaultsKeys.showsAdvancedSettings) }
     }
 
-    /// bookmark 解析出来的实际路径；跟 defaultImportLocation 区别:
-    ///   - defaultImportLocation = 用户设置的路径 (可能 .fileURL 旧格式, 启动时 resolve)
-    ///   - importLocationResolvedPath = bookmark resolve 出的真实路径 (UI 显示 + 比较)
-    ///   ImportViewModel.startImport L60/115/123 写入
+    /// Actual path resolved from the bookmark; differs from defaultImportLocation:
+    ///   - defaultImportLocation = user-set path (may be the legacy .fileURL format, resolved at startup)
+    ///   - importLocationResolvedPath = real path resolved from the bookmark (UI display + comparison)
+    ///   Written by ImportViewModel.startImport L60/115/123
     var importLocationResolvedPath: String? = nil {
         didSet { defaults.set(importLocationResolvedPath, forKey: UserDefaultsKeys.importLocationResolvedPath) }
     }
 
-    /// 默认导入位置路径字符串；路径给 UI 显示，bookmark 给 security-scoped 访问。
+    /// Default import location path string; the path is shown in the UI and the bookmark grants security-scoped access.
     var defaultImportLocation: String? = nil {
         didSet { defaults.set(defaultImportLocation, forKey: UserDefaultsKeys.defaultImportLocation) }
     }
 
-    /// 默认导入位置 security-scoped bookmark；跟 defaultImportLocation 配对使用。
+    /// Security-scoped bookmark for the default import location; paired with defaultImportLocation.
     var importLocationBookmark: Data? = nil {
         didSet { defaults.set(importLocationBookmark, forKey: UserDefaultsKeys.importLocationBookmark) }
     }
 
-    /// 缩略图间距 (pt) — 范围 2-16, 默认 4
+    /// Thumbnail spacing (pt) — range 2-16, default 4
     var thumbnailSpacing: Double = 4 {
         didSet { defaults.set(thumbnailSpacing, forKey: UserDefaultsKeys.thumbnailSpacing) }
     }
 
-    /// 缩略图圆角 (pt) — 范围 0-16, 默认 4
+    /// Thumbnail corner radius (pt) — range 0-16, default 4
     var thumbnailCornerRadius: Double = 4 {
         didSet { defaults.set(thumbnailCornerRadius, forKey: UserDefaultsKeys.thumbnailCornerRadius) }
     }
 
-    /// 是否显示文件名 (cell 底部 label)
+    /// Whether to show file names (label at the bottom of each cell)
     var showFilename: Bool = false {
         didSet { defaults.set(showFilename, forKey: UserDefaultsKeys.showFilename) }
     }
 
-    /// 是否在缩略图右上角显示素材类型（图片/视频/音频/文档/网页）
+    /// Whether to show the media kind badge at the top-right corner of a thumbnail (image/video/audio/document/web page)
     var showKindBadges: Bool = true {
         didSet { defaults.set(showKindBadges, forKey: UserDefaultsKeys.showKindBadges) }
     }
 
-    /// 图片是否也显示「图片」角标。默认关闭：图片本身已足够明确，
-    /// 一屏十几张照片全挂上同一个标签只会增加噪音。
+    /// Whether images also show the "Image" badge. Off by default: images are already self-evident,
+    /// and tagging a screenful of photos with the same label only adds noise.
     var showImageKindBadges: Bool = false {
         didSet { defaults.set(showImageKindBadges, forKey: UserDefaultsKeys.showImageKindBadges) }
     }
@@ -196,24 +196,24 @@ final class UserSettings {
     /// must not write deprecated keys back after migration removes them.
     var asyncThumbnailCache: Bool = true
 
-    /// 缩略图缓存质量 — 3 档 low/medium/high
+    /// Thumbnail cache quality — 3 levels: low/medium/high
     var thumbnailCacheQuality: Int = ThumbnailCacheQuality.defaultValue.rawValue {
         didSet { defaults.set(thumbnailCacheQuality, forKey: UserDefaultsKeys.thumbnailCacheQuality) }
     }
 
-    /// 导入时是否读取 EXIF — 决定 defaultTimeSource 是否生效
+    /// Whether to read EXIF on import — controls whether defaultTimeSource takes effect
     var readEXIF: Bool = true
 
-    /// 导入时默认时间来源 — 3 选项 exif/createdAt/importedAt
+    /// Default time source on import — 3 options: exif/createdAt/importedAt
     var defaultTimeSource: String = DefaultTimeSource.defaultValue.rawValue
 
-    /// 导入时复制原图；false 时只在数据库引用原路径。
+    /// Copy originals on import; when false, only the original path is referenced in the database.
     var copyOnImport: Bool = true
 
-    /// 保留原始文件路径。
+    /// Keep the original file path.
     var keepOriginalPath: Bool = false
 
-    /// 检测缺失文件。
+    /// Detect missing files.
     var detectMissingFiles: Bool = true
 
     /// Album-list presentation belongs to the current library experience, but

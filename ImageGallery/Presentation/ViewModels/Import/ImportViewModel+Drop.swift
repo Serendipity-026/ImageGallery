@@ -11,12 +11,12 @@ import UniformTypeIdentifiers
 import os
 
 extension ImportViewModel {
-    /// 拖入时支持的图像扩展名。
+    /// Image extensions accepted on drop.
     /// Reuses the importer's whitelist so drag-and-drop stays in sync with the
     /// core import pipeline (including RAW formats).
     nonisolated static let supportedImageExtensions: Set<String> = ImageImporter.supportedImageExtensions
 
-    /// Finder 拖拽导入
+    /// Finder drag-and-drop import
     func handleDrop(providers: [NSItemProvider]) -> Bool {
         // OSAllocatedUnfairLock provides synchronization and Sendable conformance
         // for URL collection across provider callbacks.
@@ -31,7 +31,8 @@ extension ImportViewModel {
             provider.loadDataRepresentation(forTypeIdentifier: "public.file-url") { data, _ in
                 defer { group.leave() }
                 guard let data = data,
-                      let url = URL(dataRepresentation: data, relativeTo: nil) else { return }
+                    let url = URL(dataRepresentation: data, relativeTo: nil)
+                else { return }
                 let expanded = Self.expandFolders([url])
                 collector.urls.withLock { $0.append(contentsOf: expanded) }
             }
@@ -39,11 +40,15 @@ extension ImportViewModel {
 
         group.notify(queue: .main) {
             let snapshotURLs = collector.urls.withLock { $0 }
-            let imageURLs = snapshotURLs.filter { ImageImporter.supportedFileExtensions.contains($0.pathExtension.lowercased()) }
+            let imageURLs = snapshotURLs.filter {
+                ImageImporter.supportedFileExtensions.contains($0.pathExtension.lowercased())
+            }
             guard !imageURLs.isEmpty else {
-                self.lastImportReport = ImportReport(startedAt: .now, entries: [
-                    .init(filename: "导入", outcome: .failed, reason: Copy.Import.importNoImagesFound)
-                ])
+                self.lastImportReport = ImportReport(
+                    startedAt: .now,
+                    entries: [
+                        .init(filename: "导入", outcome: .failed, reason: Copy.Import.importNoImagesFound)
+                    ])
                 return
             }
             self.runImportWithDuplicateCheck(urls: imageURLs)
@@ -52,9 +57,9 @@ extension ImportViewModel {
         return true
     }
 
-    /// 递归展开文件夹。nonisolated 因为只访问 FileManager，不访问 MainActor state。
+    /// Recursively expands folders. nonisolated because it only touches FileManager and no MainActor state.
     nonisolated static func expandFolders(_ urls: [URL]) -> [URL] {
-        // 防 symlink 循环。
+        // Guard against symlink loops.
         var visited = Set<URL>()
         var result: [URL] = []
         expandFolders(urls, into: &result, visited: &visited)

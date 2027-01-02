@@ -22,7 +22,7 @@
 import Foundation
 import SwiftUI
 
-/// Grid 业务模型 — 选择、可见照片、批量操作和单张操作。
+/// Grid business model — selection, visible photos, batch operations, and single-item operations.
 @MainActor
 @Observable
 final class GridViewModel {
@@ -59,9 +59,9 @@ final class GridViewModel {
     /// back to one column before the first layout pass resolves.
     var gridColumnCount: Int { max(1, nativeGridLayoutState.columnCount ?? 1) }
 
-    // MARK: - Grid 业务字段
+    // MARK: - Grid business fields
 
-    /// 多选状态；派生 selectedPhotos / selectionCount。
+    /// Multi-selection state; derives selectedPhotos and selectionCount.
     var selection = SelectionState() {
         didSet {
             // The active selection is the user's current browsing context.
@@ -77,18 +77,17 @@ final class GridViewModel {
     }
     /// Library keyboard target, separate from persistent selection.
     var keyboardFocusedPhotoID: UUID? = nil
-    /// 搜索框文本；toolbar 和过滤逻辑共同使用。
+    /// Search field text; shared by the toolbar and the filtering logic.
     ///
-    /// 输入本身始终即时显示，但结果会在短暂停顿后再替换。这样大图库连续
-    /// 输入时可以保留上一组缩略图，避免每次按键都让画布重新排版或短暂清空。
+    /// Input is always displayed immediately, but results replace the list after a short pause. This lets a
+    /// large library keep the previous thumbnails while typing continuously, without relayout or a brief empty canvas on every keystroke.
     var searchText = "" {
         didSet {
             scheduleSearchPresentation()
         }
     }
 
-
-    // MARK: - @Query 缓存
+    // MARK: - @Query cache
 
     @ObservationIgnored var allPhotos: [Photo] = []
     @ObservationIgnored let removalTombstones = PhotoRemovalTombstones()
@@ -102,28 +101,27 @@ final class GridViewModel {
     @ObservationIgnored let albumIndex = GridAlbumIndex()
     @ObservationIgnored let collectionOverviewIndex = GridCollectionOverviewIndex()
 
-    // MARK: - Sidebar 派生 flag
+    // MARK: - Sidebar derived flags
 
+    // MARK: - Sheet / Dialog state
 
-    // MARK: - Sheet / Dialog 状态
-
-    /// 批量删除确认 dialog。
+    /// Batch delete confirmation dialog.
     var showingBatchDeleteConfirm = false
-    /// 批量重命名 sheet。
+    /// Batch rename sheet.
     var showingBatchRenameSheet = false
     var showingCaptureDateEditor = false
     var captureDateDraft = Date()
-    /// Markup (PencilKit 标注) sheet。
+    /// Markup (PencilKit annotation) sheet.
     var showingMarkupSheet = false
-    /// nil = picker hidden, 非空 = sheet 显示并弹 NSSharingServicePicker。
+    /// nil = picker hidden; non-nil = sheet presented with NSSharingServicePicker.
     var sharingURLs: [URL]?
     /// Share request throttle timestamp.
     @ObservationIgnored var lastShareRequestTime: Date?
-    /// 智能文件夹创建 sheet。
+    /// Smart folder creation sheet.
     var showingNewSmartFolderSheet = false
-    /// sheet 打开时快照当前 filter，避免打开后 toolbar filter 改动干扰预览。
+    /// Captures the current filter when the sheet opens so toolbar filter edits made afterward do not affect the preview.
     var pendingSmartFolderFilter: FilterState? = nil
-    /// 清空回收站确认 dialog。
+    /// Empty Trash confirmation dialog.
     var showingEmptyTrashConfirm = false
     /// Permanent deletion is irreversible, including when it originates from
     /// the Viewer. Keep its confirmation separate from the reversible
@@ -133,7 +131,7 @@ final class GridViewModel {
     /// purge from being launched twice while its file transaction is staged.
     @ObservationIgnored var permanentDeletionInFlightIDs: Set<UUID> = []
     var duplicateCleanupInFlight = false
-    /// 新建文件夹 alert。
+    /// New folder alert.
     var showingNewFolderAlert = false
     var newFolderName = ""
     var newFolderParentID: UUID? = nil
@@ -150,7 +148,7 @@ final class GridViewModel {
     var showingRenameSmartFolderAlert = false
     var renameSmartFolderName = ""
     var renameSmartFolderID: UUID?
-    /// 沉浸式大图状态；UUID 可作为 NavigationStack path element。
+    /// Immersive photo state; the UUID works as a NavigationStack path element.
     @ObservationIgnored var viewerReturnSelection: SelectionState?
     var immersivePhotoID: UUID? = nil {
         didSet {
@@ -189,18 +187,18 @@ final class GridViewModel {
         return sequence
     }
 
-    /// 从 immersivePhotoID + 当前查看器顺序派生当前沉浸式照片。
+    /// Derives the current immersive photo from immersivePhotoID and the current viewer order.
     var immersivePhoto: Photo? {
         guard let id = immersivePhotoID else { return nil }
         return visiblePhotos.first { $0.id == id && LibraryMediaKind.isRenderableInViewer($0.fileURL) }
     }
-    /// 当前沉浸式照片在当前查看器顺序中的位置。
+    /// Position of the current immersive photo within the current viewer order.
     var immersiveIndex: Int {
         guard let id = immersivePhotoID else { return 0 }
         return immersivePhotos.firstIndex(where: { $0.id == id }) ?? 0
     }
 
-    /// 搜索自动建议用的最近搜索词。
+    /// Recent search terms used for search suggestions.
     var recentSearches: [String] = []
     /// Monotonically increases whenever photo metadata that affects filtering,
     /// sorting, selection, or sidebar statistics changes.  SwiftData model
@@ -208,12 +206,9 @@ final class GridViewModel {
     /// cannot reliably detect an in-place metadata edit.
     var photoDataRevision: UInt = 0
 
+    // MARK: - Selection derivation
 
-    // MARK: - 选中派生
-
-
-    // MARK: - 状态栏 / 详情面板数据
-
+    // MARK: - Status bar / detail panel data
 
     // MARK: - Init
 

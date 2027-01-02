@@ -23,11 +23,11 @@ extension GridViewModel {
     /// Grid navigation bound to this model.
     var navigator: GridNavigationCoordinator { GridNavigationCoordinator(grid: self) }
 
-    /// 进入沉浸式查看；`immersivePhotoID` 是单一真相源。
+    /// Enters immersive viewing; `immersivePhotoID` is the single source of truth.
     @discardableResult
     func enterImmersive(_ photo: Photo) -> Bool { navigator.enterImmersive(photo) }
 
-    /// 退出沉浸式查看。
+    /// Exits immersive viewing.
     func exitImmersive() { navigator.exitImmersive() }
 
     func enterImmersiveFromSelection() { navigator.enterImmersiveFromSelection() }
@@ -35,19 +35,19 @@ extension GridViewModel {
     @discardableResult
     func openRecentPhoto(at url: URL) -> Bool { navigator.openRecentPhoto(at: url) }
 
-    /// 清除所有筛选。
+    /// Clears all filters.
     func resetFilters() { navigator.resetFilters() }
 
-    /// Delete 键处理
+    /// Handles the Delete key
     func handleDelete() { navigator.handleDelete() }
 
-    /// 3 视图共用 tap 处理。
+    /// Shared tap handling for the three views.
     func handleTap(_ photo: Photo) { navigator.handleTap(photo) }
 
-    /// 上一张
+    /// Previous item
     func goPrev() { navigator.goPrev() }
 
-    /// 下一张
+    /// Next item
     func goNext() { navigator.goNext() }
 
     /// Direction-aware movement for the window-level keyboard fallback. Passes
@@ -56,12 +56,12 @@ extension GridViewModel {
         navigator.moveSelection(direction, columns: gridColumnCount)
     }
 
-    /// ⌘+ 放大
+    /// ⌘+ zoom in
     func zoomIn() { navigator.zoomIn() }
 
-    /// ⌘- 缩小
+    /// ⌘- zoom out
     func zoomOut() { navigator.zoomOut() }
 
-    /// ⌘0 reset zoom — 设回默认缩略图密度。
+    /// ⌘0 reset zoom — restores the default thumbnail density.
     func resetThumbnailSize() { navigator.resetThumbnailSize() }
 }

@@ -191,12 +191,6 @@
     "lines": 44,
     "parameters": 1
   },
-  "Presentation/ViewModels/Content/Navigation/ContentViewModel+Selection.swift::restoreSelection": {
-    "branches": 17,
-    "depth": 4,
-    "lines": 38,
-    "parameters": 1
-  },
   "Presentation/ViewModels/Content/Navigation/ContentViewModel+Selection.swift::serializeSelection": {
     "branches": 14,
     "depth": 2,

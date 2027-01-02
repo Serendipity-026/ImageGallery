@@ -347,9 +347,10 @@ enum SettingsLoader {
         defaults: UserDefaults
     ) {
         guard settings.importLocationBookmark == nil,
-              let legacyString = defaults.string(forKey: UserDefaultsKeys.deprecatedDefaultImportLocationString),
-              !legacyString.isEmpty,
-              let legacyURL = URL(string: legacyString) else { return }
+            let legacyString = defaults.string(forKey: UserDefaultsKeys.deprecatedDefaultImportLocationString),
+            !legacyString.isEmpty,
+            let legacyURL = URL(string: legacyString)
+        else { return }
 
         // Prefer security-scoped bookmark, then fall back to a regular bookmark for tests.
         do {
@@ -361,9 +362,11 @@ enum SettingsLoader {
             settings.importLocationBookmark = bookmark
             defaults.removeObject(forKey: UserDefaultsKeys.deprecatedDefaultImportLocationString)
             settings.defaultImportLocation = nil
-            Logger.app.info("defaultImportLocation migration \(legacyString, privacy: .private) → bookmark (legacy 升级成功, security-scoped)")
+            Logger.app.info(
+                "defaultImportLocation migration \(legacyString, privacy: .private) → bookmark (legacy 升级成功, security-scoped)"
+            )
         } catch {
-            // Fallback: 普通 bookmark (无 .withSecurityScope)。
+            // Fallback: plain bookmark (without .withSecurityScope).
             do {
                 let fallbackBookmark = try legacyURL.bookmarkData(
                     options: [],
@@ -373,11 +376,15 @@ enum SettingsLoader {
                 settings.importLocationBookmark = fallbackBookmark
                 defaults.removeObject(forKey: UserDefaultsKeys.deprecatedDefaultImportLocationString)
                 settings.defaultImportLocation = nil
-                Logger.app.info("defaultImportLocation migration \(legacyString, privacy: .private) → bookmark (legacy 升级成功, 普通 fallback, 跨 launch 失效但当前 session OK)")
+                Logger.app.info(
+                    "defaultImportLocation migration \(legacyString, privacy: .private) → bookmark (legacy 升级成功, 普通 fallback, 跨 launch 失效但当前 session OK)"
+                )
             } catch {
-                // 旧路径通常已失效；保留旧 string，让 ImportViewModel 下次导入时清理并提示。
-                Logger.app.warning("legacy defaultImportLocation migration \(legacyString, privacy: .private) 无法升级为 bookmark: \(String(describing: error), privacy: .private)")
-                // 启动期无法直接弹 toast，用 @Observable 标志位交给 ContentViewModel。
+                // The old path is usually stale; keep the old string so ImportViewModel can clean it up and notify on the next import.
+                Logger.app.warning(
+                    "legacy defaultImportLocation migration \(legacyString, privacy: .private) 无法升级为 bookmark: \(String(describing: error), privacy: .private)"
+                )
+                // A toast cannot be shown directly during launch; pass an @Observable flag to ContentViewModel.
                 settings.legacyMigrationFailed = true
             }
         }

@@ -4,11 +4,11 @@
 //
 //  Restores user settings to their default values.
 //
-//  关联字段 (主 file + extension):
+//  Related fields (main file + extension):
 //    - defaults: UserDefaults (L37)
 //    - *.defaultValue (Models/{TrashRetentionDays,AppearanceMode,AccentColor,ExportFormat,FontScale}.swift)
-//    - didSet 在 reset 内会触发 → 写回 UserDefaults (与 init 行为一致, didSet 不在 init 触发)
-//    - 不重置 scrollAnchorPhotoID — per-window 状态, 不应被一键抹掉
+//    - didSet fires inside reset and writes back to UserDefaults (same as init behavior; didSet does not fire in init)
+//    - Does not reset scrollAnchorPhotoID — per-window state that must not be wiped by a one-click reset
 //
 
 import Foundation
@@ -17,7 +17,7 @@ import SwiftUI
 extension UserSettings {
     // MARK: - Reset
 
-    /// 恢复全局设置；不重置 scrollAnchorPhotoID 这类 per-window 状态。
+    /// Restores global settings; leaves per-window state such as scrollAnchorPhotoID untouched.
     func reset() {
         resetViewingPreferences()
         resetLibraryPreferences()
@@ -41,7 +41,7 @@ extension UserSettings {
         albumPinnedIDs = []
         albumCoverPhotoIDs = [:]
         albumFolderStateData = nil
-        // scrollAnchorPhotoID 不在 reset 范围——是 per-window 状态
+        // scrollAnchorPhotoID is out of scope for reset — it is per-window state
     }
 
     /// Restores only controls exposed on the Viewing settings page.

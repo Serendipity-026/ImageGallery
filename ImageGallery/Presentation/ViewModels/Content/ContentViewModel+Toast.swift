@@ -32,8 +32,9 @@ extension ContentViewModel {
             coalescingKey: coalescingKey
         )
         if let coalescingKey,
-           let visible = toastQueue.first,
-           visible.coalescingKey == coalescingKey {
+            let visible = toastQueue.first,
+            visible.coalescingKey == coalescingKey
+        {
             // Preserve the identity so SwiftUI does not replay the entrance
             // animation or accessibility announcement for each repeat.
             toastQueue[0] = ToastInfo(
@@ -91,7 +92,7 @@ extension ContentViewModel {
         }
     }
 
-    /// 兼容旧 showToast 调用
+    /// Compatibility shim for legacy showToast callers
     func showToast(
         _ message: String,
         type: ToastType = .info,
