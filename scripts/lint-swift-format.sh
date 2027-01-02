@@ -1,10 +1,18 @@
 #!/usr/bin/env bash
 # Read-only swift-format lint for changed Swift files (or explicit paths).
 #
-# This optional gate never rewrites sources. It compliments the repository's
-# own gates (run-static-analysis.py, bug-scan.py) by surfacing whitespace and
-# structure drift on the files you touched. Run with `--all` for the full tree
-# or pass file paths explicitly.
+# This gate never rewrites sources. It complements the repository's own gates
+# (run-static-analysis.py, bug-scan.py) by surfacing whitespace and structure
+# drift on the files you touched. CI runs the --changed-since mode on every
+# push and pull request so changed files must be clean, without requiring the
+# legacy tree to be reformatted at once.
+#
+# Usage:
+#   scripts/lint-swift-format.sh                     # changed vs HEAD + untracked
+#   scripts/lint-swift-format.sh --changed-since REF # changed between REF and HEAD
+#   scripts/lint-swift-format.sh --head-commit       # files changed by HEAD
+#   scripts/lint-swift-format.sh --all               # every Swift file in the tree
+#   scripts/lint-swift-format.sh FILE...             # explicit files
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
@@ -15,23 +23,71 @@ if ! xcrun --find swift-format >/dev/null 2>&1; then
   exit 2
 fi
 
+MODE="worktree"
+REF=""
+explicit=()
+while [ "$#" -gt 0 ]; do
+  case "$1" in
+    --all) MODE="all" ;;
+    --changed-since)
+      if [ "$#" -lt 2 ]; then
+        echo "--changed-since needs a git ref" >&2
+        exit 2
+      fi
+      MODE="since"
+      REF="$2"
+      shift
+      ;;
+    --head-commit) MODE="head" ;;
+    -h|--help)
+      sed -n '2,15p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'
+      exit 0
+      ;;
+    --*)
+      echo "unknown option: $1" >&2
+      exit 2
+      ;;
+    *) explicit+=("$1") ;;
+  esac
+  shift
+done
+
 files=()
-if [ "$#" -gt 0 ]; then
-  for arg in "$@"; do
-    if [ "$arg" = "--all" ]; then
+if [ "${#explicit[@]}" -gt 0 ]; then
+  files=("${explicit[@]}")
+else
+  case "$MODE" in
+    all)
       while IFS= read -r path; do
         files+=("$path")
       done < <(find ImageGallery ImageGalleryTests ImageGalleryUITests Shared NativeHost -name '*.swift' 2>/dev/null | sort)
-    else
-      files+=("$arg")
-    fi
-  done
-else
-  while IFS= read -r path; do
-    if [ -f "$path" ]; then
-      files+=("$path")
-    fi
-  done < <(git diff --name-only HEAD -- '*.swift'; git ls-files --others --exclude-standard -- '*.swift')
+      ;;
+    since)
+      if ! git rev-parse --verify --quiet "${REF}^{commit}" >/dev/null; then
+        echo "base ref not found: $REF" >&2
+        exit 2
+      fi
+      while IFS= read -r path; do
+        if [ -f "$path" ]; then
+          files+=("$path")
+        fi
+      done < <(git diff --name-only --diff-filter=ACMR "${REF}...HEAD" -- '*.swift')
+      ;;
+    head)
+      while IFS= read -r path; do
+        if [ -f "$path" ]; then
+          files+=("$path")
+        fi
+      done < <(git diff-tree --no-commit-id --name-only -r --root HEAD -- '*.swift')
+      ;;
+    *)
+      while IFS= read -r path; do
+        if [ -f "$path" ]; then
+          files+=("$path")
+        fi
+      done < <(git diff --name-only HEAD -- '*.swift'; git ls-files --others --exclude-standard -- '*.swift')
+      ;;
+  esac
 fi
 
 if [ "${#files[@]}" -eq 0 ]; then

@@ -5,13 +5,26 @@ type: audit
 status: accepted
 version: 1.0
 created: 2026-12-13
-updated: 2026-12-17
+updated: 2027-01-02
 scope: Phase 18.6
 ---
 
 # 工程健康度与长期可维护性
 
 2026-12-13 · Phase 18.6 · [主计划](../plans/master-plan.md)唯一维护执行状态。以证据判定，未测不计作通过。数据丢失、严重并发错误或构建失败阻止交付。
+
+## 2027-01-02 · 注释规范基线跟踪
+
+`python3 scripts/check-comment-style.py --stats` 输出当前存量豁免与待偿还量：
+
+| 指标 | 2027-01-02 数值 |
+|---|---:|
+| 生产 Swift 文件 | 584 |
+| `comment-style-baseline.json` 豁免文件 | 554 |
+| 含中文注释的文件（全部在豁免内） | 188 |
+| 缺标准文件头的文件（全部在豁免内） | 213 |
+
+新增文件必须带标准文件头、英文注释与 `// Sync discipline:`；存量文件按"触碰即偿还"处理：对某个存量文件做实质改动时，补标准文件头并把该文件注释改为英文，随后从基线移除，基线数量只减不增。CI 的 `Build and Test` job 对本次 push/PR 改动或新增的 Swift 文件运行 `scripts/lint-swift-format.sh --changed-since <base>`（`swift-format lint --strict`，只读，无 diff 基线时退回 `--head-commit`），不要求整库一次性重排格式。
 
 ## 2026-12-17 · Phase 19 轻量复核
 

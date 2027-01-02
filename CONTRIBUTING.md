@@ -153,10 +153,13 @@ automatically. You do **not** need to edit `project.pbxproj` by hand.
   never throw at runtime (`Bundle.main.url(forResource:)`). `#Preview` bodies
   and `#if DEBUG` scaffolding are exempt; use `do / catch` + `Logger.X.error`
   + toast everywhere else.
-- **Optional format check** — `scripts/lint-swift-format.sh` runs
-  `swift-format lint` in read-only mode on changed Swift files (pass paths or
-  `--all`). Configuration lives in `.swift-format` (4 spaces, 120 columns).
-  It never rewrites sources and is not part of the required CI gates.
+- **Format check** — `scripts/lint-swift-format.sh` runs
+  `swift-format lint --strict` in read-only mode. The CI `Build and Test` job
+  lints the Swift files changed by every push or pull request
+  (`--changed-since <base>`, falling back to `--head-commit`), so changed files
+  must be clean; run it locally before pushing. `--all` lints the legacy tree
+  and is advisory. Configuration lives in `.swift-format` (4 spaces, 120
+  columns). It never rewrites sources.
 - **No bare `catch { }` blocks** that swallow errors silently. Always
   log via `Logger.<subsystem>.error` and either surface a toast or
   propagate.
@@ -223,10 +226,13 @@ delete history unless removing dead code.
 
 **Comment language.** New code, file headers and doc comments are written in
 English. User-facing text goes through `Copy` / the String Catalog, never raw
-literals in source. Legacy Chinese comments stay as history; translate a
-comment block when you rewrite it. `scripts/check-comment-style.py` requires
-new files (anything outside `scripts/comment-style-baseline.json`) to carry
-the standard header and English-only comments.
+literals in source. `scripts/check-comment-style.py` requires new files
+(anything outside `scripts/comment-style-baseline.json`) to carry the standard
+header and English-only comments. The baseline only shrinks ("touch and repay"):
+when you substantially change a legacy file, add the standard header, translate
+its comments to English, and remove it from the baseline. Run
+`python3 scripts/check-comment-style.py --stats` to see the backlog tracked in
+[docs/quality/engineering-health.md](./docs/quality/engineering-health.md).
 
 **`@unchecked Sendable`.** Every declaration carries a `// Sync discipline:`
 comment naming the lock, queue or isolation domain that protects its shared
@@ -338,6 +344,13 @@ Every PR must:
    ```
    Output must be `0 HIGH findings`. New HIGH patterns found by your PR
    must be either fixed or marked `bug-scan-allow:` with justification.
+6. **Latest commit passes the runtime gate** — attach the `test` workflow
+   run URL (the `Build and Test` job runs `ImageGalleryTests` under both the
+   `Simplified Chinese` and `English` test-plan configurations and uploads
+   `xcresult-<run_id>`). This applies to refactor, governance and docs commits
+   too; static gates alone do not prove runtime behavior. For user-visible
+   changes, run `scripts/run-ui-smoke.sh` in a graphical session (or trigger the
+   `ui-test` workflow) and record the outcome.
 
 Test naming convention:
 - `test_<thing>_<expectedBehavior>` for the happy path
@@ -425,7 +438,10 @@ Same as commit prefix: `V6.85 short summary — what + why`.
 - [ ] `bug-scan.py --check` returns 0 HIGH
 - [ ] `ruby scripts/release-gate.rb` returns 0 (only required when touching `pbxproj`, entitlements, privacy manifest, or `release.yml`; V6.95.1 后 7 gates)
 - [ ] `xcodebuild ... build` succeeds
-- [ ] `xcodebuild ... test` (50 unit suites) passes
+- [ ] `scripts/lint-swift-format.sh` is clean for the changed Swift files (enforced incrementally in CI)
+- [ ] Latest commit passed the `test` workflow runtime job — run URL / xcresult attached (required for governance/refactor commits too)
+- [ ] `xcodebuild ... test` passes (CI runs `ImageGalleryTests` in both zh-Hans and en test-plan configurations)
+- [ ] UI smoke ran for user-visible changes (`scripts/run-ui-smoke.sh`) or N/A with reason
 - [ ] `xcodebuild ... -only-testing:ImageGalleryUITests test` passes
 - [ ] New code has unit tests (pure functions) or XCUITest (UI flows)
 - [ ] No raw `print` / `NSLog` — use `Logger.<subsystem>`

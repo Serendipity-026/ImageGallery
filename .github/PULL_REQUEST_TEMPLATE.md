@@ -54,6 +54,8 @@ labels: ["needs-review"]
 
 - [ ] `./bug-scan.py --check` returns 0 HIGH
 - [ ] `xcodebuild -project ImageGallery.xcodeproj -scheme ImageGallery -destination 'platform=macOS' build` succeeds
+- [ ] Latest commit passed the CI runtime tests — attach the `test` workflow run URL / `xcresult-<run_id>` (required for refactor, governance and docs PRs too)
+- [ ] UI smoke ran for user-visible changes (`scripts/run-ui-smoke.sh` in a graphical session) or N/A with reason
 - [ ] Manually tested in Xcode: <what you clicked / typed / expected to see>
 
 ## PR checklist (per CONTRIBUTING.md)

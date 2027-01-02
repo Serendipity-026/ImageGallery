@@ -154,6 +154,33 @@ jobs:
         # bare "future Xcode project file format" error.
         run: xcodebuild -version
 
+      - name: Lint changed Swift files
+        # Incremental format gate: only files touched by this push/PR must be
+        # swift-format clean. The legacy tree keeps its existing formatting
+        # until those files are edited (see docs/quality/engineering-health.md).
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          PUSH_BEFORE_SHA: ${{ github.event.before }}
+        run: |
+          base=""
+          if [ "$EVENT_NAME" = "pull_request" ]; then
+            base="$PR_BASE_SHA"
+          elif [ "$EVENT_NAME" = "push" ]; then
+            base="$PUSH_BEFORE_SHA"
+          fi
+          if [ -n "$base" ] && [ "$base" != "0000000000000000000000000000000000000000" ]; then
+            if ! git cat-file -e "${base}^{commit}" 2>/dev/null; then
+              git fetch --no-tags --depth=1 origin "$base" || true
+            fi
+            if git cat-file -e "${base}^{commit}" 2>/dev/null; then
+              scripts/lint-swift-format.sh --changed-since "$base"
+              exit 0
+            fi
+          fi
+          echo "Diff base unavailable; linting the Swift files changed by HEAD instead."
+          scripts/lint-swift-format.sh --head-commit
+
       - name: Cache DerivedData
         uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
         with:

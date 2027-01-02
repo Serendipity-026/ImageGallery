@@ -113,6 +113,34 @@ def write_baseline(root: Path, baseline_path: Path) -> int:
     return 0
 
 
+def baseline_stats(root: Path, baseline_path: Path) -> dict[str, int]:
+    """Count the paydown backlog tracked by ``docs/quality/engineering-health.md``."""
+    legacy = load_baseline(baseline_path)
+    production = production_files(root)
+    stats = {
+        "productionFiles": len(production),
+        "legacyBaseline": len(legacy),
+        "filesWithCJKComments": 0,
+        "filesMissingHeader": 0,
+        "legacyFilesWithCJKComments": 0,
+        "legacyFilesMissingHeader": 0,
+    }
+    for path in production:
+        source = path.read_text(encoding="utf-8")
+        has_cjk = any(CJK_PATTERN.search(comment) for comment in comment_texts(source))
+        has_header = has_standard_header(path, source)
+        relative = relative_to_root(path, root)
+        if has_cjk:
+            stats["filesWithCJKComments"] += 1
+            if relative in legacy:
+                stats["legacyFilesWithCJKComments"] += 1
+        if not has_header:
+            stats["filesMissingHeader"] += 1
+            if relative in legacy:
+                stats["legacyFilesMissingHeader"] += 1
+    return stats
+
+
 def check_tree(root: Path, baseline_path: Path) -> list[str]:
     legacy = load_baseline(baseline_path)
     errors: list[str] = []
@@ -127,10 +155,18 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--root", type=Path, default=REPO_ROOT)
     parser.add_argument("--baseline", type=Path, default=DEFAULT_BASELINE)
     parser.add_argument("--update-baseline", action="store_true")
+    parser.add_argument(
+        "--stats",
+        action="store_true",
+        help="print baseline and CJK-comment metrics as JSON, then exit",
+    )
     args = parser.parse_args(argv)
     root = args.root.resolve()
     if args.update_baseline:
         return write_baseline(root, args.baseline)
+    if args.stats:
+        print(json.dumps(baseline_stats(root, args.baseline), indent=2, sort_keys=True))
+        return 0
     errors = check_tree(root, args.baseline)
     print(f"Comment style checked: {len(production_files(root))} production Swift files")
     for message in errors:

@@ -97,6 +97,28 @@ class CommentStyleContractTests(unittest.TestCase):
         )
         self.assertEqual(errors, [])
 
+    def test_stats_report_baseline_and_cjk_backlog(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            source = root / "ImageGallery/Domain/Compliant.swift"
+            source.parent.mkdir(parents=True)
+            source.write_text(VALID_FILE.replace("Probe.swift", "Compliant.swift"), encoding="utf-8")
+            legacy = root / "ImageGallery/Domain/Legacy.swift"
+            legacy.write_text("struct Legacy {\n    // 中文注释\n    let value = 1\n}\n", encoding="utf-8")
+            baseline = self._baseline(root, ["ImageGallery/Domain/Legacy.swift"])
+            stats = CHECKER["baseline_stats"](root, baseline)
+            self.assertEqual(
+                stats,
+                {
+                    "productionFiles": 2,
+                    "legacyBaseline": 1,
+                    "filesWithCJKComments": 1,
+                    "filesMissingHeader": 1,
+                    "legacyFilesWithCJKComments": 1,
+                    "legacyFilesMissingHeader": 1,
+                },
+            )
+
     def test_swift_format_config_is_read_only_and_matches_repo_style(self) -> None:
         config = json.loads((SCRIPTS.parent / ".swift-format").read_text(encoding="utf-8"))
         self.assertEqual(config["indentation"], {"spaces": 4})
@@ -104,6 +126,12 @@ class CommentStyleContractTests(unittest.TestCase):
         script = (SCRIPTS / "lint-swift-format.sh").read_text(encoding="utf-8")
         self.assertIn("swift-format lint --strict", script)
         self.assertNotIn("swift-format format", script)
+        self.assertIn("--changed-since", script)
+        self.assertIn("--head-commit", script)
+        workflow = (SCRIPTS.parent / ".github/workflows/test.yml").read_text(encoding="utf-8")
+        self.assertIn("Lint changed Swift files", workflow)
+        self.assertIn("scripts/lint-swift-format.sh --changed-since", workflow)
+        self.assertIn("scripts/lint-swift-format.sh --head-commit", workflow)
 
 
 if __name__ == "__main__":

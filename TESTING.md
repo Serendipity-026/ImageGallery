@@ -123,6 +123,12 @@ macOS 自带的菜单与工具栏标题（文件、设置…、窗口、服务�
 
 显式验证三语的测试（`Phase6VisualAndLocalizationTest`、`DesignGalleryUITest`、`LocalizedFilterPanelUITest` 等）保留各自的语言矩阵字面量；夹具文件名、markdown 内容、失败诊断说明仍可使用中文，不属于待解析的产品文案。
 
+## 运行时测试门槛
+
+最新提交（包括重构、治理与文档提交）必须在 `test` workflow 的 `Build and Test` job 上通过运行时测试：该 job 按 `ImageGallery.xctestplan` 的 `Simplified Chinese` 与 `English` 两个配置各运行一遍 `ImageGalleryTests`，上传 `xcresult-<run_id>` 与 `coverage-<run_id>`，并因工程开启 warnings-as-errors 而对 Swift 告警失败。PR 模板与[发布检查清单 §4.3](docs/v1.0-release-checklist.md#43-发布前运行时验证必做)要求附上 run URL / xcresult；静态门禁全绿不能替代运行时结果。本机无法启动测试会话时，以推送后 CI 结果为准。
+
+UI 冒烟在可交互图形会话运行 `scripts/run-ui-smoke.sh`（8 个主链路用例）；发布前必跑并记录环境、耗时与结果包（见发布检查清单 §4.3）。CI 托管 runner 无交互桌面，仅能通过 `workflow_dispatch` 且 `ui_tests=true` 手动触发完整 UI 套件。
+
 ## 本轮回归场景
 
 [产品成熟度提升计划](docs/design/PRODUCT-MATURITY-PLAN-2026-12-12.md)中，恢复和导入场景对应 Phase 15，辅助功能断言对应 Phase 16，播放与焦点对应 Phase 17。视觉复验对应 Phase 18，后续交互、工作流、性能与交付验收见 Phase 19–22。
