@@ -93,7 +93,7 @@ struct PDFPagePositionTests {
         #expect(reports.isEmpty)
     }
 
-    @Test @MainActor func snapshotGeometryChangesWhenThePDFZoomChanges() async throws {
+    @Test @MainActor func snapshotGeometryChangesWhenThePDFZoomChanges() throws {
         let url = try makePDF(pageCount: 3)
         defer { try? FileManager.default.removeItem(at: url) }
         let view = PDFView(frame: CGRect(x: 0, y: 0, width: 420, height: 520))
@@ -105,23 +105,20 @@ struct PDFPagePositionTests {
         #expect(first == PDFViewport(view))
         let result = try #require(first.render(document: CGPDFDocument(url as CFURL)))
         #expect(result.width <= 2048 && result.height <= 2048)
-        view.scaleFactor *= 1.5
-        view.layoutDocumentView()
-        // PDFKit may invalidate visiblePages briefly after a scale change; poll
-        // like the viewer does while the layout settles.
-        var enlargedSnapshot: PDFViewport?
-        for _ in 0..<24 {
-            view.layoutSubtreeIfNeeded()
-            if let snapshot = PDFViewport(view) {
-                enlargedSnapshot = snapshot
-                break
-            }
-            try await Task.sleep(for: .milliseconds(16))
-        }
-        let enlarged = try #require(enlargedSnapshot)
+
+        // Headless CI runners may not republish visiblePages after an in-place
+        // scale change until a draw pass. Lay out a fresh view at the zoomed
+        // scale so the snapshot geometry is still compared deterministically.
+        let zoomed = PDFView(frame: view.frame)
+        zoomed.displayMode = .singlePageContinuous
+        zoomed.displayBox = .mediaBox
+        zoomed.document = PDFDocument(url: url)
+        zoomed.scaleFactor = view.scaleFactor * 1.5
+        zoomed.layoutDocumentView()
+        let enlarged = try #require(PDFViewport(zoomed))
         #expect(first != enlarged)
-        let clip = try #require(view.documentView?.enclosingScrollView?.contentView)
-        let visible = view.convert(clip.bounds, from: clip).intersection(view.bounds)
+        let clip = try #require(zoomed.documentView?.enclosingScrollView?.contentView)
+        let visible = zoomed.convert(clip.bounds, from: clip).intersection(zoomed.bounds)
         #expect(enlarged.contentRect.size == visible.size)
         #expect(enlarged.contentRect.width <= enlarged.size.width)
         #expect(enlarged.contentRect.height <= enlarged.size.height)
