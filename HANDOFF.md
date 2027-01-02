@@ -14,7 +14,7 @@
 
 - `master` 是唯一远端分支且为默认分支；push 触发的 `test` workflow 运行 `Static Analysis`、`Build and Test`（增量格式门禁 + build + zh-Hans/en 两配置 `ImageGalleryTests` + 覆盖率下限）、`Bug Pattern Scan`、`Browser Extension Tests`。
 - 本机 Xcode 27.3 与 CI Xcode 26.6 有工具链差异（详见[运行时验证记录](docs/quality/runtime-verification-log.md)）；本机 `test-without-building` 会话无法稳定启动，完整单元测试以 CI 结果为准。
-- 托管 runner 无法运行完整 UI 套件（无交互桌面，超时且全部为 snapshot 超时）；`ui_tests=true` 仅作诊断入口，UI 冒烟需在可交互图形会话执行 `scripts/run-ui-smoke.sh` 并登记结果。
+- 托管 runner 无法运行完整 UI 套件（无交互桌面，超时且全部为 snapshot 超时）；`ui_tests=true` 仅作诊断入口。UI 冒烟需在你自己登录的 Terminal.app 会话执行 `scripts/run-ui-smoke.sh`（agent shell 中 runner 会 `signal abrt`）。2027-01-02 已在 macOS 27.3.1 / Xcode 27.3 对 `818fbf58` 跑过一轮：8 个用例全部通过，但首个测试配置的 runner 启动超时，重跑两配置均过之前该结果仅算 English 配置通过，细节见运行时验证记录。
 - `docs/evidence/` 存量为冻结证据（`check-tracked-asset-budget.py` 当前 640 个 ≥256KB 资产 / 357.8 MB，预算 420 MB），新增大二进制先压缩或外置。
 - 发布侧唯一外部阻塞是 Developer ID 证书与公证凭据（NP-805）；Release 配置下的沙盒、书签与 Time Machine 属性仍需签名版人工复验。
 

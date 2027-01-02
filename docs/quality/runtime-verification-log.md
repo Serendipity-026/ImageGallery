@@ -28,10 +28,22 @@ scope: ImageGalleryTests / ImageGalleryUITests
 | 2027-01-02 | `af2c50c8` | CI `Static Analysis` + `Build and Test`（DiskBrowser WIP 清理：增量格式门禁首次对 14 个触碰 Swift 文件真实执行 + zh-Hans/en 两配置 `ImageGalleryTests`） | 同上 | **通过** | [run 53274124271](https://github.com/Serendipity-026/ImageGallery/actions/runs/53274124271)：`Lint changed Swift files` 输出 `Linting 14 Swift file(s)` 后通过（修复前该门禁在浅克隆下静默空跑），`Build and Test`、`Static Analysis`、`Bug Pattern Scan`、`Browser Extension Tests` 均 success；`complexity-budgets.json` 候选 86→84 |
 | 2027-01-02 | `1f939269` | CI `Static Analysis` + `Build and Test`（DiskBrowser 清理运行时记录） | 同上 | **通过** | [run 53275620923](https://github.com/Serendipity-026/ImageGallery/actions/runs/53275620923)：全部 job success |
 | 2027-01-02 | `32d07a85` | CI `Static Analysis` + `Build and Test`（旧仓库地址迁移；`SettingsLinks` 与 `Wave1A11yCrashTests` 断言同步） | 同上 | **通过** | [run 53278103711](https://github.com/Serendipity-026/ImageGallery/actions/runs/53278103711)：全部 job success；该 run 的覆盖率基线为 `ImageGallery.app` 40.59%（27,416 / 67,538），作为 `scripts/coverage-baseline.json` 的门禁基准 |
+| 2027-01-02 | `818fbf58` | 本机可交互图形会话 UI 冒烟（`scripts/run-ui-smoke.sh`，8 个主链路用例） | MacBook Air（arm64）/ macOS 27.3.1 (26C91) / Xcode 27.3 (27C47)，Terminal.app | 用例 8/8 通过（136.6 s）；`xcodebuild` 整体非零（首配置 runner 启动超时，重试后跑完） | 见下节「本机可交互图形会话 UI 冒烟」；结果包 `Smoke.xcresult` 记录 9 个 test run：English 配置 8 passed / 0 failed，Simplified Chinese 配置 1 failed（runner 初始化失败，非用例断言） |
 
 ## 本机环境限制记录
 
 2027-01-02 在本机尝试 `scripts/run-ui-smoke.sh`：默认构建在当前 Xcode 27.3 环境因 Swift 宏插件沙盒返回 malformed response 而失败；追加 `OTHER_SWIFT_FLAGS='-disable-sandbox'` 后 `build-for-testing` 成功，但 `test-without-building` 的 UI runner 在建立连接前 `signal abrt`（exit 65）。这是本机测试会话限制（与项目既有记录一致），UI 冒烟仍需在可交互图形会话执行。
+
+2027-01-02 傍晚在你自己登录的 Terminal.app 可交互图形会话重跑同一提交（命令 `IG_WORK_DIR=/tmp/ig-ui-smoke-20270102 scripts/run-ui-smoke.sh --keep`），此前在 agent shell 中的 Swift 宏插件沙盒与 runner `signal abrt` 均未复现：`build-for-testing` 成功（未加 `-disable-sandbox`），UI runner 正常启动并执行用例。两者的差异来自启动会话的上下文（终端/桌面会话具备 TCC 与窗口服务器访问），不是产品缺陷；agent shell 中的失败仅代表该执行环境受限。
+
+## 本机可交互图形会话 UI 冒烟
+
+2027-01-02 在 MacBook Air（arm64）、macOS 27.3.1 (26C91)、Xcode 27.3 (27C47) 的 Terminal.app 会话执行 `scripts/run-ui-smoke.sh`，目标提交 `818fbf58`，工作目录 `/tmp/ig-ui-smoke-20270102`：
+
+- 构建：`build-for-testing` 成功（18:16 起，DerivedData 位于工作目录；无需 `-disable-sandbox`）。
+- 用例：8 个冒烟用例全部通过，`Executed 8 tests, with 0 failures (0 unexpected) in 136.623 seconds`（18:19:04–18:21:21）。`Smoke.xcresult` 记录 9 个 test run：`English` 配置 8 passed / 0 failed，`Simplified Chinese` 配置 1 failed，失败项为 `ImageGalleryUITests-Runner (84026)` 的启动错误 `The test runner failed to initialize for UI testing. (Underlying Error: Timed out while enabling automation mode.)`——第一个 runner 在 18:17:26 启动后等待自动化模式 60 s 超时，`xcodebuild` 自动拉起第二个 runner（84297）并从 `English` 配置继续跑完 8 个用例；简化中文配置未实际执行用例。
+- 脚本缺陷：`xcodebuild` 因 runner 初始化失败以非零退出，脚本进入 FAIL 分支打印 `exit $status，日志: ...` 时，macOS 自带的 bash 3.2 在 UTF-8 locale 下把紧跟变量的全角标点并入变量名（报 `status?: unbound variable`，实际变量名含 `，` 的字节），`set -u` 直接中止（exit 127），PASS 分支的 `$RESULT_BUNDLE）` 同样有该问题。已改为 `${...}` 花括号形式并新增 `scripts/tests/test_shell_script_contracts.py` 防止回归；修复后需重跑确认两个测试配置都实际执行。
+- 结论：在交互式图形会话中 XCUITest 可正常执行，UI 冒烟具备可执行路径；首个配置的 `automation mode` 超时属首次启动的自动化授权/初始化等待，重试同一命令即可（重跑会复用工作目录内的 DerivedData）。在修复脚本后重跑并两配置均通过前，本行只证明 8 个用例在 English 配置下通过。
 
 ## 托管 runner 执行完整 UI 套件的结论
 
