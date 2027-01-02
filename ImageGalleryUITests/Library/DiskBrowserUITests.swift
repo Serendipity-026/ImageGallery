@@ -24,6 +24,12 @@ final class DiskBrowserUITests: BaseUITestCase, @unchecked Sendable {
         func viewer(_ name: String) -> XCUIElement {
             app.descendants(matching: .any)["diskViewer-" + name].firstMatch
         }
+        func assertNoZoomButtons(_ name: String) {
+            let controls = viewer(name).buttons
+            for label in [TestCopy.string("zoomPopoverZoomOut"), "适合窗口", TestCopy.string("zoomPopoverZoomIn")] {
+                XCTAssertFalse(controls[label].firstMatch.exists)
+            }
+        }
         let add = app.buttons["addDiskFolder"].firstMatch
         XCTAssertTrue(add.waitForExistence(timeout: 8))
         add.click()
@@ -32,21 +38,35 @@ final class DiskBrowserUITests: BaseUITestCase, @unchecked Sendable {
         app.typeKey("g", modifierFlags: [.command, .shift])
         app.typeText(root.path + "/")
         app.typeKey(.return, modifierFlags: [])
-        panel.buttons["OKButton"].firstMatch.click()
+        let confirm = panel.buttons["OKButton"].firstMatch
+        if confirm.waitForExistence(timeout: 3) { confirm.click() }
         let nested = app.buttons["diskTile-Nested"].firstMatch
         XCTAssertTrue(nested.waitForExistence(timeout: 6))
         XCTAssertTrue(app.buttons["diskTile-Asset.xyz"].firstMatch.exists)
-        layout("列表")
+        app.buttons["libraryToolbarSearchButton"].firstMatch.click()
+        let search = app.textFields["diskSearchField"].firstMatch
+        XCTAssertTrue(search.waitForExistence(timeout: 4))
+        search.click()
+        search.typeText("asset")
+        XCTAssertTrue(nested.waitForNonExistence(timeout: 4))
+        XCTAssertTrue(app.buttons["diskTile-Asset.xyz"].firstMatch.exists)
+        app.typeKey("a", modifierFlags: .command)
+        app.typeKey(.delete, modifierFlags: [])
+        app.typeKey(.return, modifierFlags: [])
+        XCTAssertTrue(nested.waitForExistence(timeout: 4))
+        layout(TestCopy.string("layoutModeList"))
         XCTAssertTrue(app.staticTexts["Asset.xyz"].firstMatch.waitForExistence(timeout: 4))
-        layout("网格")
+        layout(TestCopy.string("layoutModeSquareFit"))
         XCTAssertTrue(nested.waitForExistence(timeout: 4))
         captureDesignWindow("disk-browser")
         app.buttons["diskTile-01.png"].firstMatch.doubleClick()
         let close = viewer("01.png")
         XCTAssertTrue(close.waitForExistence(timeout: 5))
+        assertNoZoomButtons("01.png")
         captureDesignWindow("disk-image")
         app.typeKey(.rightArrow, modifierFlags: [])
         XCTAssertTrue(viewer("02.md").waitForExistence(timeout: 4))
+        assertNoZoomButtons("02.md")
         captureDesignWindow("disk-document")
         for name in ["03.m4a", "04.mp4", "Asset.xyz"] {
             app.typeKey(.rightArrow, modifierFlags: [])
@@ -57,31 +77,40 @@ final class DiskBrowserUITests: BaseUITestCase, @unchecked Sendable {
                 expectation(for: NSPredicate(format: "enabled == true"), evaluatedWith: play)
                 waitForExpectations(timeout: 5)
                 app.typeKey(.space, modifierFlags: [])
-                expectation(for: NSPredicate(format: "label == %@", "暂停"), evaluatedWith: play)
+                expectation(
+                    for: NSPredicate(format: "label == %@", TestCopy.string("mediaPlaybackPause")), evaluatedWith: play)
                 waitForExpectations(timeout: 5)
             }
             captureDesignWindow("disk-" + name)
         }
         app.typeKey(.rightArrow, modifierFlags: [])
         XCTAssertTrue(viewer("Asset.xyz").exists)
+        app.typeKey(.leftArrow, modifierFlags: [])
+        XCTAssertTrue(viewer("04.mp4").waitForExistence(timeout: 4))
+        app.typeKey(.rightArrow, modifierFlags: [])
+        XCTAssertTrue(viewer("Asset.xyz").waitForExistence(timeout: 4))
         app.typeKey(.escape, modifierFlags: [])
         XCTAssertTrue(viewer("Asset.xyz").waitForNonExistence(timeout: 4))
         XCTAssertTrue(app.buttons["diskTile-Asset.xyz"].firstMatch.isSelected)
         nested.doubleClick()
-        layout("列表")
+        layout(TestCopy.string("layoutModeList"))
         XCTAssertTrue(app.staticTexts["Notes.txt"].firstMatch.waitForExistence(timeout: 5))
         try Data([2]).write(to: child.appendingPathComponent("Another.bin"))
         XCTAssertTrue(app.staticTexts["Another.bin"].firstMatch.waitForExistence(timeout: 5))
         app.staticTexts["Notes.txt"].firstMatch.click()
         app.typeKey(.space, modifierFlags: [])
-        let quickLook = app.windows["快速查看"].firstMatch
+        let quickLook = app.windows[TestCopy.string("diskBrowserQuickLook")].firstMatch
         XCTAssertTrue(quickLook.waitForExistence(timeout: 4))
         app.typeKey(.escape, modifierFlags: [])
         XCTAssertTrue(quickLook.waitForNonExistence(timeout: 4))
-        XCTAssertTrue(app.buttons["diskDirectory-Nested"].firstMatch.waitForExistence(timeout: 5))
+        XCTAssertFalse(app.buttons["diskDirectory-" + root.lastPathComponent].firstMatch.exists)
+        XCTAssertFalse(app.buttons["diskDirectory-Nested"].firstMatch.exists)
+        let first = app.staticTexts["Another.bin"].firstMatch.frame
+        let second = app.staticTexts["Notes.txt"].firstMatch.frame
+        XCTAssertGreaterThanOrEqual(second.midY - first.midY, 36, "Rows must reserve space for both thumbnails")
         captureDesignWindow("disk-directory")
-        app.buttons["diskDirectory-" + root.lastPathComponent].firstMatch.click()
-        layout("网格")
+        app.typeKey(.upArrow, modifierFlags: .command)
+        layout(TestCopy.string("layoutModeSquareFit"))
         XCTAssertTrue(nested.waitForExistence(timeout: 4))
         app.buttons["sidebar-allPhotos"].firstMatch.click()
         XCTAssertTrue(nested.waitForNonExistence(timeout: 4))

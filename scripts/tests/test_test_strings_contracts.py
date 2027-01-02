@@ -14,12 +14,10 @@ LANGUAGES = ("zh-Hans", "zh-Hant", "en")
 TEST_COPY_CALL = re.compile(r'TestCopy\.(?:string|format)\(\s*"([^"]+)"')
 TEST_SUPPORT_GROUP_ID = "7E57A0000000000000000001"
 STRING_TOKEN = re.compile(r"//[^\n]*|\"(?:[^\"\\\n]|\\.)*\"")
-# These tests intentionally assert several languages side by side. The disk
-# browser UI test is still part of the in-progress disk-browser change.
+# These regression tests intentionally assert several languages side by side.
 UI_LITERAL_EXEMPTIONS = {
     "ImageGalleryUITests/Regression/Phase6VisualAndLocalizationTest.swift",
     "ImageGalleryUITests/Regression/DesignGalleryUITest.swift",
-    "ImageGalleryUITests/Library/DiskBrowserUITests.swift",
 }
 
 

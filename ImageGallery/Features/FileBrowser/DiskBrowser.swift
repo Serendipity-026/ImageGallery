@@ -1,5 +1,5 @@
-import SwiftUI
 import QuickLook
+import SwiftUI
 
 struct DiskBrowser: View {
     let root: DiskFolder
@@ -10,19 +10,43 @@ struct DiskBrowser: View {
     let select: (SidebarSelection) -> Void
     @State private var access: DirectoryAccess?
     private var directory: URL? { access?.directory(path) }
-    @State private var items: [DiskItem] = []
-    @State private var previewURLs: [URL] = []
+    @State private var listing: DiskListing?
+    @State private var results = DiskResults()
+    private var items: [DiskItem] { results.items }
     @State private var selection: URL?
     @State private var preview: URL?
+    private var enclosingFolder: SidebarSelection? {
+        if !path.isEmpty { return .diskFolder(root.id, Array(path.dropLast())) }
+        guard !root.isVolume else { return nil }
+        let folders = DiskFolders.shared
+        let hierarchy = DiskHierarchy(volumes: folders.sources, grants: folders.roots)
+        guard let node = hierarchy.node(at: root.path), node.depth > 0 else { return nil }
+        return hierarchy.node(at: node.url.deletingLastPathComponent().path)?.id
+    }
+
     private var grid: Bool { model.viewMode == .grid }
     private var tileWidth: CGFloat { model.grid.thumbnailSize }
     @State private var viewing: URL?
+    @FocusState private var searchFocused: Bool
     @FocusState private var gridFocused: Bool
     @State private var failure: String?
     @State private var loading = true
     @State private var revision = 0
     @State private var monitor: DiskDirectoryWatch?
     @State private var changeTask: Task<Void, Never>?
+
+    private struct DisplayRequest: Equatable {
+        let listingID: UUID?
+        let sort: SortOption
+        let filter: FilterState
+        let query: String
+    }
+
+    private var displayRequest: DisplayRequest {
+        DisplayRequest(
+            listingID: listing?.id, sort: model.grid.sortOption,
+            filter: model.filterState, query: query)
+    }
 
     private func stopWatching() {
         changeTask?.cancel()
@@ -41,7 +65,9 @@ struct DiskBrowser: View {
                 } actions: {
                     Button(Copy.Feedback.storageRetry) { revision += 1 }
                     Button(Copy.Library.diskBrowserReselectFolder) {
-                        DiskFolders.shared.choose(replacing: root.isVolume ? nil : root.id, at: directory) { select(.diskFolder($0)) }
+                        DiskFolders.shared.choose(replacing: root.isVolume ? nil : root.id, at: directory) {
+                            select(.diskFolder($0))
+                        }
                     }
                 }
             } else if loading && items.isEmpty {
@@ -51,7 +77,10 @@ struct DiskBrowser: View {
                     ContentUnavailableView {
                         Label(Copy.Library.diskBrowserNoMatchingFiles, systemImage: "magnifyingglass")
                     } actions: {
-                        Button(Copy.Library.diskBrowserClearSearchAndFilters) { query = ""; model.filterState = FilterState() }
+                        Button(Copy.Library.diskBrowserClearSearchAndFilters) {
+                            query = ""
+                            model.filterState = FilterState()
+                        }
                     }
                 } else {
                     ContentUnavailableView(Copy.Library.diskBrowserEmptyFolder, systemImage: "folder")
@@ -70,7 +99,7 @@ struct DiskBrowser: View {
                             gridFocused = grid
                         }
                     }
-                    .quickLookPreview($preview, in: previewURLs)
+                    .quickLookPreview($preview, in: results.files)
                 }
             }
         }
@@ -78,38 +107,56 @@ struct DiskBrowser: View {
         .disabled(viewing != nil)
         .accessibilityHidden(viewing != nil)
         .overlay {
-            if let viewing, let index = previewURLs.firstIndex(of: viewing),
-               let item = items.first(where: { $0.url == viewing }) {
-                DiskAssetViewer(item: item, index: index, count: previewURLs.count) { offset in
-                    let next = index + offset
-                    guard previewURLs.indices.contains(next) else { return }
-                    selection = previewURLs[next]
-                    self.viewing = selection
-                } close: { self.viewing = nil }
+            if let index = results.fileIndex(for: viewing), let item = results.item(for: viewing) {
+                DiskAssetViewer(item: item, index: index, count: results.files.count) { offset in
+                    if let next = results.adjacent(to: viewing, offset: offset) {
+                        viewing = next
+                    }
+                } close: {
+                    selection = viewing
+                    viewing = nil
+                }
             }
         }
         .background {
-            if viewing == nil {
+            if viewing == nil && !showingSearch {
                 Group {
-                    Button(Copy.Library.diskBrowserEnclosingFolder) { select(.diskFolder(root.id, Array(path.dropLast()))) }
-                        .disabled(path.isEmpty).keyboardShortcut(.upArrow, modifiers: .command)
+                    Button(Copy.Library.diskBrowserEnclosingFolder) {
+                        if let enclosingFolder { select(enclosingFolder) }
+                    }
+                    .disabled(enclosingFolder == nil).keyboardShortcut(.upArrow, modifiers: .command)
                     Button(Copy.Library.diskBrowserQuickLook) { preview = selection }
-                        .disabled(selection.map { !previewURLs.contains($0) } ?? true)
+                        .disabled(results.fileIndex(for: selection) == nil)
                         .keyboardShortcut(.space, modifiers: [])
                     Button(Copy.Library.diskBrowserRefresh) { revision += 1 }.keyboardShortcut("r")
                 }
                 .frame(width: 0, height: 0).clipped().opacity(0).accessibilityHidden(true)
             }
         }
-        .popover(isPresented: $showingSearch, attachmentAnchor: .point(.topTrailing)) {
-            TextField(Copy.Library.diskBrowserSearchPlaceholder, text: $query)
-                .textFieldStyle(.roundedBorder).frame(width: 260).padding(Spacing.md)
-                .onSubmit { showingSearch = false }
+        .overlay(alignment: .topTrailing) {
+            if showingSearch {
+                TextField(Copy.Library.diskBrowserSearchPlaceholder, text: $query)
+                    .accessibilityIdentifier("diskSearchField")
+                    .autocorrectionDisabled()
+                    .textFieldStyle(.roundedBorder)
+                    .frame(width: 260)
+                    .focused($searchFocused)
+                    .onAppear { searchFocused = true }
+                    .onSubmit { showingSearch = false }
+                    .onExitCommand {
+                        query = ""
+                        showingSearch = false
+                    }
+                    .padding(Spacing.sm)
+                    .background(.regularMaterial, in: RoundedRectangle(cornerRadius: Radius.md))
+                    .padding(Spacing.md)
+            }
+        }
+        .onChange(of: searchFocused) { _, focused in
+            if !focused { showingSearch = false }
         }
         .onChange(of: viewing) { _, value in model.diskViewerURL = value }
-        .onChange(of: query) { revision += 1 }
-        .onChange(of: model.grid.sortOption) { revision += 1 }
-        .onChange(of: model.filterState) { revision += 1 }
+        .task(id: displayRequest) { await updateResults(displayRequest) }
         .task(id: revision) { await readDirectory() }
         .onDisappear {
             stopWatching()
@@ -143,11 +190,14 @@ struct DiskBrowser: View {
             .tag(item.id)
         }
         .listStyle(.inset)
-        .contextMenu(forSelectionType: URL.self) { _ in } primaryAction: { ids in
-            if let item = items.first(where: { ids.contains($0.url) }) { open(item) }
+        .environment(\.defaultMinListRowHeight, 44)
+        .transaction { $0.disablesAnimations = true }
+        .contextMenu(forSelectionType: URL.self) { _ in
+        } primaryAction: { ids in
+            if let item = results.item(for: ids.first) { open(item) }
         }
         .onKeyPress(.return) {
-            guard let item = items.first(where: { $0.url == selection }) else { return .ignored }
+            guard let item = results.item(for: selection) else { return .ignored }
             open(item)
             return .handled
         }
@@ -156,7 +206,10 @@ struct DiskBrowser: View {
     @ViewBuilder private func menu(_ item: DiskItem) -> some View {
         Button(item.directory ? Copy.Library.diskBrowserOpenFolder : Copy.Library.diskBrowserOpenFile) { open(item) }
         if !item.directory {
-            Button(Copy.Library.diskBrowserQuickLook) { selection = item.url; preview = item.url }
+            Button(Copy.Library.diskBrowserQuickLook) {
+                selection = item.url
+                preview = item.url
+            }
         }
         Button(Copy.Navigation.revealInFinder) { NSWorkspace.shared.activateFileViewerSelecting([item.url]) }
     }
@@ -165,37 +218,70 @@ struct DiskBrowser: View {
         GeometryReader { geometry in
             let columns = max(1, Int((geometry.size.width - 20) / (tileWidth + 16)))
             ScrollView {
-                LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: Spacing.lg), count: columns), spacing: 18) {
-                    ForEach(items) { item in
-                        DiskTile(item: item, selected: selection == item.id, height: tileWidth * 0.76)
-                            .id(item.id)
-                            .onTapGesture(count: 2) { open(item) }
-                            .onTapGesture { selection = item.id; gridFocused = true }
-                            .accessibilityAction { open(item) }
-                            .contextMenu { menu(item) }
-                    }
-                }.padding(18)
+                gridContent(columns: columns)
             }
             .focusable().focusEffectDisabled().focused($gridFocused)
             .onKeyPress(keys: [.leftArrow, .rightArrow, .upArrow, .downArrow, .return]) { key in
-                guard viewing == nil, !items.isEmpty, key.modifiers.isDisjoint(with: [.command, .option]) else { return .ignored }
-                let current = items.firstIndex { $0.id == selection }
-                if key.key == .return {
-                    if let current { open(items[current]) }
-                    return .handled
-                }
-                let delta = key.key == .leftArrow ? -1 : key.key == .rightArrow ? 1 : key.key == .upArrow ? -columns : columns
-                let next = current.map { min(items.count - 1, max(0, $0 + delta)) } ?? 0
-                selection = items[next].id
-                reader.scrollTo(items[next].id)
-                return .handled
+                handleGridKey(key, columns: columns, reader: reader)
             }
         }
     }
 
+    private func gridContent(columns: Int) -> some View {
+        LazyVGrid(
+            columns: Array(repeating: GridItem(.flexible(), spacing: Spacing.lg), count: columns), spacing: 18
+        ) {
+            ForEach(items) { item in
+                gridTile(item)
+            }
+        }.padding(18)
+    }
+
+    private func gridTile(_ item: DiskItem) -> some View {
+        DiskTile(item: item, selected: selection == item.id, height: tileWidth * 0.76)
+            .id(item.id)
+            .onTapGesture(count: 2) { open(item) }
+            .onTapGesture {
+                selection = item.id
+                gridFocused = true
+            }
+            .accessibilityAction { open(item) }
+            .contextMenu { menu(item) }
+    }
+
+    private func handleGridKey(_ key: KeyPress, columns: Int, reader: ScrollViewProxy) -> KeyPress.Result {
+        guard viewing == nil, !items.isEmpty, key.modifiers.isDisjoint(with: [.command, .option]) else {
+            return .ignored
+        }
+        let current = results.row(for: selection)
+        if key.key == .return {
+            if let current { open(items[current]) }
+            return .handled
+        }
+        let delta: Int
+        switch key.key {
+        case .leftArrow: delta = -1
+        case .rightArrow: delta = 1
+        case .upArrow: delta = -columns
+        default: delta = columns
+        }
+        let next = current.map { min(items.count - 1, max(0, $0 + delta)) } ?? 0
+        selection = items[next].id
+        reader.scrollTo(items[next].id)
+        return .handled
+    }
+
     private func open(_ item: DiskItem) {
-        if item.directory { select(.diskFolder(root.id, path + [item.name])) }
-        else { selection = item.url; viewing = item.url }
+        if item.directory {
+            if let grant = DiskFolders.shared.roots.first(where: { $0.path == item.url.path }) {
+                select(.diskFolder(grant.id))
+            } else {
+                select(.diskFolder(root.id, path + [item.name]))
+            }
+        } else {
+            selection = item.url
+            viewing = item.url
+        }
     }
 
     private func readDirectory() async {
@@ -232,33 +318,69 @@ struct DiskBrowser: View {
                 }
             }
             let sort = model.grid.sortOption
-            let filter = model.filterState
-            let keyword = query
             let worker = Task.detached(priority: .userInitiated) {
-                let entries = try DiskItem.read(directory, root: access.url, sort: sort, filter: filter, query: keyword)
-                return (items: entries, files: entries.filter { !$0.directory }.map(\.url))
+                try DiskListing(directory: directory, root: access.url, order: sort)
             }
-            let result = try await withTaskCancellationHandler {
+            let snapshot = try await withTaskCancellationHandler {
                 try await worker.value
-            } onCancel: { worker.cancel() }
+            } onCancel: {
+                worker.cancel()
+            }
             guard !Task.isCancelled, request == revision else { return }
-            if let viewing, !result.files.contains(viewing) { self.viewing = nil }
-            items = result.items
-            previewURLs = result.files
-            if let selection, !items.contains(where: { $0.url == selection }) { self.selection = nil }
-            if let preview, !items.contains(where: { $0.url == preview }) { self.preview = nil }
             failure = nil
+            listing = snapshot
         } catch {
             guard !Task.isCancelled, request == revision else { return }
             stopWatching()
+            listing = nil
             viewing = nil
-            items = []
-            previewURLs = []
+            results = DiskResults()
             selection = nil
             preview = nil
             failure = Copy.Library.diskBrowserReadFailurePrefix + "\n" + error.localizedDescription
             access = nil
+            loading = false
         }
+    }
+
+    private func updateResults(_ request: DisplayRequest) async {
+        guard let snapshot = listing, snapshot.id == request.listingID else { return }
+        do {
+            let updated = try await display(snapshot, request: request)
+            guard !Task.isCancelled, request == displayRequest else { return }
+            apply(updated, from: snapshot)
+        } catch is CancellationError {
+            return
+        } catch {
+            guard request == displayRequest else { return }
+            failure = error.localizedDescription
+            loading = false
+        }
+    }
+
+    private func display(
+        _ snapshot: DiskListing,
+        request: DisplayRequest
+    ) async throws -> (listing: DiskListing, results: DiskResults) {
+        let worker = Task.detached(priority: .userInitiated) {
+            () throws -> (listing: DiskListing, results: DiskResults) in
+            var ordered = snapshot
+            let visible = try ordered.results(sort: request.sort, filter: request.filter, query: request.query)
+            return (ordered, try DiskResults(visible))
+        }
+        return try await withTaskCancellationHandler {
+            try await worker.value
+        } onCancel: {
+            worker.cancel()
+        }
+    }
+
+    private func apply(_ updated: (listing: DiskListing, results: DiskResults), from snapshot: DiskListing) {
+        if snapshot.order != updated.listing.order { listing = updated.listing }
+        if let viewing, updated.results.fileIndex(for: viewing) == nil { self.viewing = nil }
+        if let selection, updated.results.row(for: selection) == nil { self.selection = nil }
+        if let preview, updated.results.fileIndex(for: preview) == nil { self.preview = nil }
+        results = updated.results
         loading = false
     }
 }

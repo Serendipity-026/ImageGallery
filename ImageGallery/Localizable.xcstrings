@@ -24990,11 +24990,6 @@
       "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "下一个" } },
       "zh-Hant" : { "stringUnit" : { "state" : "translated", "value" : "下一個" } }
     } },
-    "diskViewerZoomToFit" : { "localizations" : {
-      "en" : { "stringUnit" : { "state" : "translated", "value" : "Zoom to Fit" } },
-      "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "适合窗口" } },
-      "zh-Hant" : { "stringUnit" : { "state" : "translated", "value" : "符合視窗大小" } }
-    } },
     "diskTreeCollapse" : { "localizations" : {
       "en" : { "stringUnit" : { "state" : "translated", "value" : "Collapse" } },
       "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "折叠" } },
@@ -25016,9 +25011,9 @@
       "zh-Hant" : { "stringUnit" : { "state" : "translated", "value" : "授權存取資料夾" } }
     } },
     "diskTreeRemoveFromSidebar" : { "localizations" : {
-      "en" : { "stringUnit" : { "state" : "translated", "value" : "Remove from Sidebar" } },
-      "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "从侧栏移除" } },
-      "zh-Hant" : { "stringUnit" : { "state" : "translated", "value" : "從側邊欄移除" } }
+      "en" : { "stringUnit" : { "state" : "translated", "value" : "Forget Saved Folder Access" } },
+      "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "移除已保存的文件夹授权" } },
+      "zh-Hant" : { "stringUnit" : { "state" : "translated", "value" : "移除已儲存的檔案夾授權" } }
     } }
   },
   "version" : "1.0"

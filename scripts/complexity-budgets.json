@@ -113,23 +113,11 @@
     "lines": 43,
     "parameters": 1
   },
-  "Features/FileBrowser/DiskBrowser.swift::fileGrid": {
-    "branches": 3,
-    "depth": 5,
-    "lines": 31,
-    "parameters": 1
-  },
   "Features/FileBrowser/DiskBrowser.swift::readDirectory": {
-    "branches": 15,
+    "branches": 12,
     "depth": 5,
-    "lines": 63,
+    "lines": 58,
     "parameters": 0
-  },
-  "Features/FileBrowser/DiskDirectory.swift::read": {
-    "branches": 17,
-    "depth": 4,
-    "lines": 44,
-    "parameters": 6
   },
   "Features/PhotoViewer/Playback/MediaPlaybackSession+Shortcuts.swift::handleMediaShortcut": {
     "branches": 11,

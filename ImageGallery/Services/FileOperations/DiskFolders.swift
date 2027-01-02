@@ -26,20 +26,24 @@ final class DiskFolders {
     private let key = "fileBrowser.roots.v1"
     private(set) var roots: [DiskFolder]
     private(set) var volumes: [DiskFolder] = []
-    var sources: [DiskFolder] { volumes.filter { volume in !roots.contains { $0.path == volume.path } } + roots }
+    // Bookmarks grant access to real locations. Only mounted volumes are roots.
+    var sources: [DiskFolder] { volumes }
     var error: String?
 
     func refreshVolumes() async {
         let mounted = await Task.detached(priority: .utility) {
             let keys: Set<URLResourceKey> = [.volumeLocalizedNameKey, .volumeUUIDStringKey]
-            let urls = FileManager.default.mountedVolumeURLs(includingResourceValuesForKeys: Array(keys),
-                                                             options: [.skipHiddenVolumes]) ?? []
+            let urls =
+                FileManager.default.mountedVolumeURLs(
+                    includingResourceValuesForKeys: Array(keys),
+                    options: [.skipHiddenVolumes]) ?? []
             return urls.compactMap { url -> DiskFolder? in
                 guard url.path == "/" || url.deletingLastPathComponent().path == "/Volumes" else { return nil }
                 let info = try? url.resourceValues(forKeys: keys)
                 let name = info?.volumeLocalizedName ?? (url.path == "/" ? "Macintosh HD" : url.lastPathComponent)
-                return DiskFolder(id: info?.volumeUUIDString.flatMap(UUID.init(uuidString:)) ?? UUID(),
-                                  path: url.path, bookmark: Data(), volumeName: name)
+                return DiskFolder(
+                    id: info?.volumeUUIDString.flatMap(UUID.init(uuidString:)) ?? UUID(),
+                    path: url.path, bookmark: Data(), volumeName: name)
             }.sorted { $0.path < $1.path }
         }.value
         guard !Task.isCancelled else { return }
@@ -51,7 +55,9 @@ final class DiskFolders {
         roots = defaults.data(forKey: key).flatMap { try? JSONDecoder().decode([DiskFolder].self, from: $0) } ?? []
     }
 
-    func root(_ id: UUID) -> DiskFolder? { sources.first { $0.id == id } }
+    func root(_ id: UUID) -> DiskFolder? {
+        roots.first { $0.id == id } ?? volumes.first { $0.id == id }
+    }
 
     func choose(replacing id: UUID? = nil, at directory: URL? = nil, selected: @escaping (UUID) -> Void) {
         let panel = NSOpenPanel()
@@ -66,8 +72,7 @@ final class DiskFolders {
             guard response == .OK, let url = panel.url else { return }
             let scoped = url.startAccessingSecurityScopedResource()
             defer { if scoped { url.stopAccessingSecurityScopedResource() } }
-            do { selected(try self.add(url, replacing: id)) }
-            catch { self.error = error.localizedDescription }
+            do { selected(try self.add(url, replacing: id)) } catch { self.error = error.localizedDescription }
         }
     }
 
@@ -88,8 +93,7 @@ final class DiskFolders {
     }
 
     func remove(_ id: UUID) {
-        do { try save(roots.filter { $0.id != id }) }
-        catch { self.error = error.localizedDescription }
+        do { try save(roots.filter { $0.id != id }) } catch { self.error = error.localizedDescription }
     }
 
     private func save(_ entries: [DiskFolder]) throws {

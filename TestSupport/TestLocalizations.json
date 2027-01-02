@@ -1342,9 +1342,9 @@
       "zh-Hant": "展開"
     },
     "diskTreeRemoveFromSidebar": {
-      "en": "Remove from Sidebar",
-      "zh-Hans": "从侧栏移除",
-      "zh-Hant": "從側邊欄移除"
+      "en": "Forget Saved Folder Access",
+      "zh-Hans": "移除已保存的文件夹授权",
+      "zh-Hant": "移除已儲存的檔案夾授權"
     },
     "diskViewerBackToFolder": {
       "en": "Back to Folder",
@@ -1360,11 +1360,6 @@
       "en": "Previous",
       "zh-Hans": "上一个",
       "zh-Hant": "上一個"
-    },
-    "diskViewerZoomToFit": {
-      "en": "Zoom to Fit",
-      "zh-Hans": "适合窗口",
-      "zh-Hant": "符合視窗大小"
     },
     "done": {
       "en": "Done",

@@ -9,7 +9,7 @@ extension PhotosSidebar {
             order += [.all, .recent7Days, .largeFiles]
         }
 
-        if diskFoldersExpanded { order += diskTree.rows(diskFolders.sources).map(\.id) }
+        if diskFoldersExpanded { order += diskTree.rows(diskHierarchy).map(\.id) }
 
         // File types have no disclosure state; they are always visible.
         order += [
@@ -49,7 +49,8 @@ extension PhotosSidebar {
     ) {
         for albumFolder in albumFolderState.folders(in: parentID) {
             guard !path.contains(albumFolder.id),
-                  expandedAlbumFolderIDs.contains(albumFolder.id) else { continue }
+                expandedAlbumFolderIDs.contains(albumFolder.id)
+            else { continue }
             let nextPath = path.union([albumFolder.id])
             appendVisibleAlbumFolderSelections(parentID: albumFolder.id, path: nextPath, into: &order)
             appendProjectSelections(in: albumFolder.id, path: nextPath, into: &order)
