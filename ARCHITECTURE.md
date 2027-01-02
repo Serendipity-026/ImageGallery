@@ -148,7 +148,7 @@ ImageGalleryApp
 
 `ContentViewModel` 是主窗口业务门面，按职责拆分 extension，并组合：
 
-- `GridViewModel`：可见照片、选择、排序、筛选与网格导航；导出会话、滚动锚点发布、搜索呈现、缩略图刷新令牌、语音播报与窗口级网格布局状态（`NativePhotoGridLayoutState`）由 `Grid/Collaboration/` 下的协作对象持有。元数据编辑（评分、色标、标签、备注、拍摄日期）、文件编辑（重命名、批量重命名、旋转）与删除流程（回收站、永久删除、重复清理）分别由 `GridMetadataEditor`、`GridAssetEditor`、`GridRemovalCoordinator` 承担，通过 `grid.metadataEditor` / `assetEditor` / `removalCoordinator` 访问且不持有自身状态。布局状态通过 `NativePhotoGridViewportHost` 协议调用 AppKit 网格，不反向引用 Scenes。
+- `GridViewModel`：网格状态门面，保留可观察字段与轻量转发；导出会话、滚动锚点发布、搜索呈现、缩略图刷新令牌、语音播报与窗口级网格布局状态（`NativePhotoGridLayoutState`）由 `Grid/Collaboration/` 下的协作对象持有。元数据编辑（评分、色标、标签、备注、拍摄日期）、文件编辑（重命名、批量重命名、旋转）与删除流程（回收站、永久删除、重复清理）分别由 `GridMetadataEditor`、`GridAssetEditor`、`GridRemovalCoordinator` 承担，通过 `grid.metadataEditor` / `assetEditor` / `removalCoordinator` 访问。`Grid/Data/` 的 `GridPhotoDataCoordinator`、`GridSelectionDerivation`、`GridLibraryStatistics` 承担可见照片派生、选择派生与统计（`photoData` / `selectionDerivation` / `statistics`）；`Grid/Navigation/` 的 `GridNavigationCoordinator` 与 `GridSidebarEntityResolver` 承担查看器/键盘导航与侧栏实体解析（`navigator` / `sidebarEntities`）；`Grid/Organization/GridAlbumCoordinator` 承担移动与相簿成员操作（`albumCoordinator`）。协作对象不持有自身状态。布局状态通过 `NativePhotoGridViewportHost` 协议调用 AppKit 网格，不反向引用 Scenes。
 - `ContentViewModel` 另有两个无状态协作对象：`sidebarEditor`（`ContentSidebarEditor`）承担相簿、智能相簿与标签 CRUD，`fileAvailability`（`ContentFileAvailabilityCoordinator`）承担外部文件监控、可用性刷新与原片重链接。
 - `ImportViewModel`：导入进度与导入结果；浏览器页面、单图与批量导入由 `webImport`（`ImportWebCoordinator`）承担。
 - `UserSettings`：用户偏好、外观、视图模式和缩略图档位。
