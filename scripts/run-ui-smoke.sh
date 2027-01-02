@@ -63,11 +63,14 @@ xcodebuild \
   -derivedDataPath "$DERIVED_DATA" \
   SWIFT_TREAT_WARNINGS_AS_ERRORS=YES \
   build-for-testing >"$LOG" 2>&1 || {
-  echo "FAIL: build-for-testing 失败，日志: $LOG"
+  echo "FAIL: build-for-testing 失败，日志: ${LOG}"
   tail -n 20 "$LOG"
   exit 1
 }
 
+# Brace every variable that is followed by CJK punctuation: macOS /bin/bash 3.2
+# pulls the multibyte characters into the variable name under a UTF-8 locale
+# and aborts with "status?: unbound variable" when `set -u` is active.
 echo "▶ UI smoke (${#SMOKE_TESTS[@]} 个用例) …"
 xcodebuild \
   -project ImageGallery.xcodeproj \
@@ -81,9 +84,9 @@ xcodebuild \
 status=$?
 
 if [ "$status" -eq 0 ]; then
-  echo "PASS: UI smoke 通过（结果包: $RESULT_BUNDLE）"
+  echo "PASS: UI smoke 通过（结果包: ${RESULT_BUNDLE}）"
 else
-  echo "FAIL: UI smoke 失败（exit $status，日志: $LOG，结果包: $RESULT_BUNDLE）"
+  echo "FAIL: UI smoke 失败（exit ${status}，日志: ${LOG}，结果包: ${RESULT_BUNDLE}）"
   tail -n 20 "$LOG"
 fi
 
